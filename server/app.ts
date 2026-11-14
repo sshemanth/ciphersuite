@@ -57,22 +57,14 @@ function parseCookies(cookieHeader: string | undefined): Record<string, string> 
   return out;
 }
 
+// req.ip only reads X-Forwarded-For when 'trust proxy' is on (see createApp),
+// so a client cannot fake its address to dodge the rate limits.
 function getClientIp(req: Request): string {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.trim()) {
-    return forwarded.split(',')[0].trim();
-  }
-  return req.socket?.remoteAddress ?? 'unknown';
-}
-
-function isHttpsRequest(req: Request): boolean {
-  if (req.secure) return true;
-  const proto = req.headers['x-forwarded-proto'];
-  return typeof proto === 'string' && proto.split(',')[0].trim().toLowerCase() === 'https';
+  return req.ip ?? 'unknown';
 }
 
 function setSessionCookie(req: Request, res: Response, token: string): void {
-  const secureFlag = isHttpsRequest(req) ? '; Secure' : '';
+  const secureFlag = req.secure ? '; Secure' : '';
   res.setHeader(
     'Set-Cookie',
     `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=604800${secureFlag}`
@@ -80,7 +72,7 @@ function setSessionCookie(req: Request, res: Response, token: string): void {
 }
 
 function clearSessionCookie(req: Request, res: Response): void {
-  const secureFlag = isHttpsRequest(req) ? '; Secure' : '';
+  const secureFlag = req.secure ? '; Secure' : '';
   res.setHeader(
     'Set-Cookie',
     `${COOKIE_NAME}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0${secureFlag}`
@@ -103,6 +95,8 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   const aiRateLimit = options.aiRateLimit ?? 25;
 
   app.disable('x-powered-by');
+  // Only behind a reverse proxy (nginx, a load balancer) should its X-Forwarded-For be believed.
+  if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
   app.use(express.json({ limit: '1mb' }));
 
   // Baseline security headers for every response

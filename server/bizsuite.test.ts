@@ -187,17 +187,17 @@ test('CSRF Origin enforcement and auth rate limiting return 403 and 429', async 
     });
     assert.equal(csrfRes.status, 403);
 
-    // Exceeding authRateLimit (3) triggers 429
+    // Exceeding authRateLimit (3) triggers 429, even when each try fakes a new X-Forwarded-For
     for (let i = 0; i < 3; i++) {
       await fetch(`${baseUrl}/api/auth/login`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': `203.0.113.${i}` },
         body: JSON.stringify({ email: 'demo@example.com', password: 'wrong-password' }),
       });
     }
     const rateLimited = await fetch(`${baseUrl}/api/auth/login`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '203.0.113.99' },
       body: JSON.stringify({ email: 'demo@example.com', password: 'wrong-password' }),
     });
     assert.equal(rateLimited.status, 429);
