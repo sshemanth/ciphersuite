@@ -20,22 +20,22 @@ interface LandingPageProps {
 
 const SECURITY_PILLARS = [
   {
-    title: '01. Row-Level Company Isolation',
+    title: 'Row-level company isolation',
     detail:
       'Every business table stores a foreign-keyed company_id and every SQL query, search, export, and automation rule filters strictly by the signed-in tenant.',
   },
   {
-    title: '02. scrypt Passwords & Hashed Sessions',
+    title: 'scrypt passwords and hashed sessions',
     detail:
       'User passwords use salted 64-byte scrypt digests with timing-safe comparison. Cookie tokens are stored strictly as SHA-256 hashes with 7-day expiration.',
   },
   {
-    title: '03. Origin CSRF, Rate Limits & RBAC',
+    title: 'Origin checks, rate limits and roles',
     detail:
       'Mutating API routes verify same-origin headers, enforce sliding-window rate limits on auth and AI endpoints, and block staff accounts from destructive deletes.',
   },
   {
-    title: '04. Immutable Audit Log & Formula-Safe CSV',
+    title: 'Audit log and formula-safe CSV',
     detail:
       'Every sign-in, permission edit, candidate hire, stock movement, and finance change writes to an immutable per-company audit trail with CSV injection escaping.',
   },
@@ -60,7 +60,7 @@ export function LandingPage({
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
           <a
             href="#overview"
-            className="font-display text-xl font-bold tracking-tight text-[#0F2A4A] whitespace-nowrap shrink-0"
+            className="font-display text-xl font-semibold tracking-tight text-[#0F2A4A] whitespace-nowrap shrink-0"
           >
             BizSuite
           </a>
@@ -102,7 +102,7 @@ export function LandingPage({
                 onClick={onOpenWorkspace}
                 className="h-9 px-4 rounded bg-[#0F2A4A] hover:bg-[#1B3E68] text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
               >
-                Open Workspace
+                Open workspace
               </button>
             ) : (
               <button
@@ -110,7 +110,7 @@ export function LandingPage({
                 onClick={onEnterLogin}
                 className="h-9 px-4 rounded bg-[#0F2A4A] hover:bg-[#1B3E68] text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
               >
-                Sign In
+                Sign in
               </button>
             )}
           </div>
@@ -122,19 +122,18 @@ export function LandingPage({
         <section id="overview" className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-12 lg:pt-14 lg:pb-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
             <div className="lg:col-span-6 flex flex-col justify-center">
-              <p className="font-mono text-xs uppercase tracking-[0.06em] text-[#186777] font-medium">
-                Multi-Tenant Enterprise Operations
+              <p className="font-mono text-xs text-[#186777] font-medium">
+                Business software for growing companies
               </p>
               <h1
                 className="font-display font-semibold tracking-[-0.025em] leading-[1.08] text-[#0F2A4A] mt-3 [text-wrap:balance]"
                 style={{ fontSize: 'clamp(2.25rem, 3.8vw, 3.35rem)' }}
               >
-                One isolated building. Ten operating floors for your entire company.
+                One building for your company. A floor for every department.
               </h1>
               <p className="text-base sm:text-[17px] text-[#43474E] leading-relaxed mt-5 max-w-xl">
-                Every customer company provisions its own isolated tenant across CRM, Finance, HR,
-                Inventory, Projects, Support, Recruitment, Automation, and an AI executive briefing
-                assistant scoped strictly to each team member&apos;s permitted floors.
+                CRM, finance, HR, inventory, projects, support and hiring in one workspace. Each
+                company&apos;s data stays separate, and each person only sees the floors you give them
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -154,7 +153,7 @@ export function LandingPage({
                     disabled={demoLoading}
                     className="inline-flex items-center gap-2 h-11 px-6 rounded bg-[#0F2A4A] hover:bg-[#1B3E68] disabled:opacity-60 text-white text-sm font-semibold transition-colors whitespace-nowrap"
                   >
-                    <span>{demoLoading ? 'Opening Demo Workspace...' : 'Explore Live Demo'}</span>
+                    <span>{demoLoading ? 'Opening demo…' : 'Try the live demo'}</span>
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </button>
                 )}
@@ -164,7 +163,7 @@ export function LandingPage({
                   onClick={onEnterSignup}
                   className="h-11 px-5 rounded border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-sm font-semibold text-[#0F2A4A] transition-colors whitespace-nowrap"
                 >
-                  Create Company Workspace
+                  Create a workspace
                 </button>
               </div>
             </div>
@@ -180,7 +179,7 @@ export function LandingPage({
                 />
                 <div className="pt-3 border-t border-[#CBD5E1]/80 flex flex-wrap items-center justify-between gap-2 text-xs text-[#43474E]">
                   <span className="font-medium text-[#0F2A4A]">
-                    Floor-Isolated Tenant Model
+                    One floor per department
                   </span>
                   <span className="font-mono text-[11px] text-[#5A6578]">
                     HR · CRM · Finance · Inventory · Projects · Support
@@ -193,47 +192,47 @@ export function LandingPage({
           {/* 4-Column Quantified Architecture Strip */}
           <div className="mt-10 grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="ep-card p-4 sm:p-5">
-              <span className="font-mono text-[11px] uppercase tracking-[0.04em] text-[#5A6578]">
-                Operating Modules
+              <span className="font-mono text-[11px] text-[#5A6578]">
+                Departments
               </span>
-              <p className="font-display text-2xl sm:text-[28px] font-semibold text-[#0F2A4A] tabular-nums mt-1">
-                10 Floors
+              <p className="font-display text-2xl sm:text-[28px] font-medium text-[#0F2A4A] tabular-nums mt-1">
+                10
               </p>
               <p className="text-xs text-[#5A6578] mt-1">
-                Unified schema from CRM to Recruitment
+                One database from CRM to hiring
               </p>
             </div>
             <div className="ep-card p-4 sm:p-5">
-              <span className="font-mono text-[11px] uppercase tracking-[0.04em] text-[#5A6578]">
-                Tenant Separation
+              <span className="font-mono text-[11px] text-[#5A6578]">
+                Data separation
               </span>
-              <p className="font-display text-2xl sm:text-[28px] font-semibold text-[#186777] tabular-nums mt-1">
-                100% Scoped
+              <p className="font-display text-2xl sm:text-[28px] font-medium text-[#0F2A4A] tabular-nums mt-1">
+                Per company
               </p>
               <p className="text-xs text-[#5A6578] mt-1">
-                Every SQL query enforces company_id
+                Every query filters by company
               </p>
             </div>
             <div className="ep-card p-4 sm:p-5">
-              <span className="font-mono text-[11px] uppercase tracking-[0.04em] text-[#5A6578]">
-                Access Governance
+              <span className="font-mono text-[11px] text-[#5A6578]">
+                Roles
               </span>
-              <p className="font-display text-2xl sm:text-[28px] font-semibold text-[#0F2A4A] tabular-nums mt-1">
-                3 Role Tiers
+              <p className="font-display text-2xl sm:text-[28px] font-medium text-[#0F2A4A] tabular-nums mt-1">
+                3
               </p>
               <p className="text-xs text-[#5A6578] mt-1">
-                Admin, Manager, Staff + per-floor matrix
+                Admin, manager and staff, set per floor
               </p>
             </div>
             <div className="ep-card p-4 sm:p-5">
-              <span className="font-mono text-[11px] uppercase tracking-[0.04em] text-[#5A6578]">
-                Session &amp; Audit
+              <span className="font-mono text-[11px] text-[#5A6578]">
+                Sessions
               </span>
-              <p className="font-display text-2xl sm:text-[28px] font-semibold text-[#D97736] tabular-nums mt-1">
+              <p className="font-display text-2xl sm:text-[28px] font-medium text-[#0F2A4A] tabular-nums mt-1">
                 SHA-256
               </p>
               <p className="text-xs text-[#5A6578] mt-1">
-                Hashed cookies + immutable audit log
+                Hashed cookies and a full audit log
               </p>
             </div>
           </div>
@@ -243,15 +242,14 @@ export function LandingPage({
         <section id="departments" className="border-t border-[#E2E8F0] bg-white py-14 lg:py-18">
           <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
             <div className="max-w-2xl">
-              <p className="font-mono text-xs uppercase tracking-[0.06em] text-[#186777] font-medium">
-                Department Floor Blueprint
+              <p className="font-mono text-xs text-[#186777] font-medium">
+                Departments
               </p>
               <h2 className="font-display text-2xl sm:text-4xl font-semibold tracking-[-0.02em] text-[#0F2A4A] mt-2 [text-wrap:balance]">
-                Inspect every operating floor before you sign in
+                See every floor before you sign in
               </h2>
               <p className="text-sm sm:text-base text-[#43474E] mt-2">
-                Select any floor to preview its dedicated workspace, cross-department triggers, and
-                role-scoped controls.
+                Pick a floor to see what it holds and how it connects to the others
               </p>
             </div>
 
@@ -281,7 +279,7 @@ export function LandingPage({
                         />
                         <div className="min-w-0">
                           <div className="text-sm font-semibold truncate">
-                            {spec.floorNumber}. {spec.name}
+                            {spec.name}
                           </div>
                           <div
                             className={`text-xs truncate ${
@@ -318,7 +316,7 @@ export function LandingPage({
 
                   <div className="md:col-span-6 space-y-4">
                     <div>
-                      <span className="font-mono text-xs font-medium uppercase tracking-[0.05em] text-[#186777]">
+                      <span className="font-mono text-xs font-medium text-[#186777]">
                         Floor {activeSpec.floorNumber} · {activeSpec.shortName}
                       </span>
                       <h3 className="font-display text-2xl font-semibold text-[#0F2A4A] mt-1">
@@ -349,7 +347,7 @@ export function LandingPage({
                         className="inline-flex items-center gap-1.5 h-9 px-4 rounded bg-[#0F2A4A] hover:bg-[#1B3E68] text-white text-xs font-semibold transition-colors whitespace-nowrap"
                       >
                         <span>
-                          {isAuthenticated ? 'Open in Workspace' : `Try ${activeSpec.shortName} in Demo`}
+                          {isAuthenticated ? 'Open in workspace' : `Try ${activeSpec.shortName} in the demo`}
                         </span>
                         <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -359,8 +357,8 @@ export function LandingPage({
 
                 {/* All 9 Isometric Rooms Visual Strip */}
                 <div className="mt-6 pt-5 border-t border-[#E2E8F0]">
-                  <p className="font-mono text-[11px] uppercase tracking-[0.04em] text-[#5A6578] mb-3">
-                    All Department Rooms
+                  <p className="font-mono text-[11px] text-[#5A6578] mb-3">
+                    All departments
                   </p>
                   <div className="grid grid-cols-3 sm:grid-cols-9 gap-2">
                     {LANDING_FLOOR_ORDER.map((key) => {
@@ -397,7 +395,7 @@ export function LandingPage({
                             imgClassName="w-full h-full object-contain"
                             fallbackLabel={spec.shortName}
                           />
-                          <span className="block font-mono text-[10px] text-[#111C2C] whitespace-nowrap mt-1">
+                          <span className="block font-mono text-[11px] text-[#111C2C] whitespace-nowrap mt-1">
                             {tileLabel[key] ?? spec.shortName}
                           </span>
                         </button>
@@ -416,11 +414,11 @@ export function LandingPage({
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-6 space-y-6">
                 <div>
-                  <p className="font-mono text-xs uppercase tracking-[0.06em] text-[#186777] font-medium">
-                    Hardened Multi-Tenant Security
+                  <p className="font-mono text-xs text-[#186777] font-medium">
+                    Security
                   </p>
                   <h2 className="font-display text-2xl sm:text-4xl font-semibold tracking-[-0.02em] text-[#0F2A4A] mt-2 [text-wrap:balance]">
-                    Defense-in-depth from login door to database row
+                    Protected from the login page to the database row
                   </h2>
                 </div>
 
@@ -451,7 +449,7 @@ export function LandingPage({
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                     <div>
                       <h3 className="font-display text-base font-semibold text-[#0F2A4A]">
-                        Connected Campus, Strict Tenant Boundaries
+                        Connected departments, separate companies
                       </h3>
                       <p className="text-xs text-[#5A6578] mt-0.5">
                         Recruitment hires onboard into HR, Won deals spawn Project tasks, and Stock
@@ -471,11 +469,11 @@ export function LandingPage({
           <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             <div>
               <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-[-0.02em] [text-wrap:balance]">
-                Launch a clean company tenant or test role-scoped access immediately
+                Set up your company, or try the demo first
               </h2>
               <p className="text-sm text-[#D4E3FF]/85 mt-2 max-w-2xl">
-                Provision a fresh organization in seconds, or sign into Meridian Dynamics Corp as an
-                Admin, Operations Manager, or CRM-only Sales Staff member.
+                Create your company in a minute, or explore the demo company as an admin, an
+                operations manager or a sales rep who only sees CRM
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -484,14 +482,14 @@ export function LandingPage({
                 onClick={onEnterSignup}
                 className="h-10 px-5 rounded bg-white hover:bg-[#F1F5F9] text-[#0F2A4A] text-sm font-semibold transition-colors whitespace-nowrap"
               >
-                Create Company Account
+                Create an account
               </button>
               <button
                 type="button"
                 onClick={isAuthenticated ? onOpenWorkspace : onEnterLogin}
                 className="h-10 px-5 rounded border border-white/25 hover:bg-white/10 text-white text-sm font-semibold transition-colors whitespace-nowrap"
               >
-                {isAuthenticated ? 'Return to Workspace' : 'Sign In'}
+                {isAuthenticated ? 'Back to workspace' : 'Sign in'}
               </button>
             </div>
           </div>
@@ -500,7 +498,7 @@ export function LandingPage({
 
       <footer className="bg-white border-t border-[#E2E8F0] py-6">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-4 text-xs text-[#5A6578]">
-          <span className="font-display font-bold text-sm text-[#0F2A4A]">BizSuite</span>
+          <span className="font-display font-semibold text-sm text-[#0F2A4A]">BizSuite</span>
           <div className="flex flex-wrap items-center gap-5">
             <a href="#overview" className="hover:text-[#0F2A4A]">
               Overview
@@ -512,10 +510,10 @@ export function LandingPage({
               Security
             </a>
             <button type="button" onClick={onEnterLogin} className="hover:text-[#0F2A4A]">
-              Sign In
+              Sign in
             </button>
           </div>
-          <span>Multi-Tenant SQLite · RBAC · Audit Log · Executive Precision</span>
+          <span>SQLite · Role-based access · Audit log</span>
         </div>
       </footer>
     </div>

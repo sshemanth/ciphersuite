@@ -1,5 +1,6 @@
-import { AlertTriangle, CheckCircle2, Clock, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, XCircle } from 'lucide-react';
 
+// Finished or healthy states.
 const GOOD = new Set([
   'active',
   'approved',
@@ -11,27 +12,18 @@ const GOOD = new Set([
   'resolved',
   'received',
   'hired',
-  'open',
 ]);
 
-const WARN = new Set([
-  'pending',
-  'in_progress',
-  'negotiation',
-  'proposal',
-  'offer',
-  'ordered',
-  'high',
-  'on_leave',
-  'paused',
-  'planning',
-  'screening',
-  'interview',
-  'lead',
-  'qualified',
-]);
+// States that are waiting on someone.
+const ATTENTION = new Set(['pending', 'high', 'on_leave', 'paused']);
 
 const BAD = new Set(['overdue', 'rejected', 'lost', 'declined', 'cancelled', 'critical']);
+
+// Everything else (lead, qualified, proposal, in progress, open...) is a normal
+// step in a workflow, so it gets a neutral badge without an icon.
+
+const BASE =
+  'inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-xs font-medium capitalize whitespace-nowrap';
 
 export function BizStatusBadge({ value }: { value: string }) {
   const normalized = String(value ?? '').toLowerCase();
@@ -39,17 +31,17 @@ export function BizStatusBadge({ value }: { value: string }) {
 
   if (BAD.has(normalized)) {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[#FECACA] bg-[#FEE2E2] text-[#991B1B] font-mono text-[11px] font-medium capitalize whitespace-nowrap">
+      <span className={`${BASE} border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]`}>
         <XCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
         <span>{display}</span>
       </span>
     );
   }
 
-  if (WARN.has(normalized)) {
+  if (ATTENTION.has(normalized)) {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[#FDE68A] bg-[#FEF3C7] text-[#92400E] font-mono text-[11px] font-medium capitalize whitespace-nowrap">
-        <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />
+      <span className={`${BASE} border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]`}>
+        <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
         <span>{display}</span>
       </span>
     );
@@ -57,7 +49,7 @@ export function BizStatusBadge({ value }: { value: string }) {
 
   if (GOOD.has(normalized)) {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-800 font-mono text-[11px] font-medium capitalize whitespace-nowrap">
+      <span className={`${BASE} border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]`}>
         <CheckCircle2 className="w-3 h-3 shrink-0" aria-hidden="true" />
         <span>{display}</span>
       </span>
@@ -65,8 +57,7 @@ export function BizStatusBadge({ value }: { value: string }) {
   }
 
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[#D8E3F9] bg-[#F0F3FF] text-[#0F2A4A] font-mono text-[11px] font-medium capitalize whitespace-nowrap">
-      <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
+    <span className={`${BASE} border-[#E2E8F0] bg-[#F8FAFC] text-[#43474E]`}>
       <span>{display}</span>
     </span>
   );
