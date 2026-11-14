@@ -239,9 +239,10 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     if (apiKey) {
       try {
         const hsBaseUrl =
-          process.env.HYPERSWITCH_ENV === 'production'
+          process.env.HYPERSWITCH_API_URL ||
+          (process.env.HYPERSWITCH_ENV === 'production'
             ? 'https://api.hyperswitch.io'
-            : 'https://sandbox.hyperswitch.io';
+            : 'https://sandbox.hyperswitch.io');
 
         const customerId = `cust_${email.replace(/[^a-zA-Z0-9]/g, '_').slice(0, 32)}`;
         const hsRes = await fetch(`${hsBaseUrl}/payments`, {
