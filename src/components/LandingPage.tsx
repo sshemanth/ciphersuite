@@ -5,6 +5,7 @@ import {
   Building2,
   CheckCircle2,
   Cpu,
+  CreditCard,
   Database,
   Layers,
   Lock,
@@ -33,6 +34,7 @@ interface LandingPageProps {
   onEnterSignup: () => void;
   onOpenWorkspace: () => void;
   onLaunchDemo: () => void;
+  onOpenContact?: () => void;
 }
 
 const SECURITY_PILLARS = [
@@ -119,6 +121,7 @@ export function LandingPage({
   onEnterSignup,
   onOpenWorkspace,
   onLaunchDemo,
+  onOpenContact,
 }: LandingPageProps) {
   const [selectedFloor, setSelectedFloor] = useState<ModuleKey>('crm');
   const [activeWorkflowIndex, setActiveWorkflowIndex] = useState(0);
@@ -176,6 +179,15 @@ export function LandingPage({
             >
               Security
             </a>
+            {onOpenContact && (
+              <button
+                type="button"
+                onClick={onOpenContact}
+                className="hover:text-[#0F2A4A] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Contact &amp; Payments
+              </button>
+            )}
           </nav>
 
           <div className="flex items-center gap-3 shrink-0">
@@ -275,6 +287,17 @@ export function LandingPage({
                       >
                         Provision Tenant Instance
                       </button>
+
+                      {onOpenContact && (
+                        <button
+                          type="button"
+                          onClick={onOpenContact}
+                          className="h-11 px-4 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white text-sm font-semibold text-[#0F2A4A] transition-all whitespace-nowrap cursor-pointer shadow-xs hover:shadow-sm inline-flex items-center gap-2"
+                        >
+                          <CreditCard className="w-4 h-4 text-[#0284C7]" />
+                          <span>Contact &amp; Pilot</span>
+                        </button>
+                      )}
                     </>
                   )}
                 </div>
@@ -706,6 +729,18 @@ export function LandingPage({
                   <p className="text-xs text-[#166534] leading-relaxed">
                     Reduce software spend from <strong className="line-through">${totalLegacyCost}/mo</strong> down to <strong>${cipherSuiteCost}/mo</strong> per user, with zero API connector fees.
                   </p>
+                  {onOpenContact && (
+                    <div className="pt-2">
+                      <button
+                        type="button"
+                        onClick={onOpenContact}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#15803D] hover:text-[#166534] hover:underline cursor-pointer"
+                      >
+                        <span>Calculate Custom Deployment or Book Pilot</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -867,6 +902,16 @@ export function LandingPage({
                   >
                     Provision Tenant Instance
                   </button>
+                  {onOpenContact && (
+                    <button
+                      type="button"
+                      onClick={onOpenContact}
+                      className="inline-flex items-center gap-2 h-11 px-5 rounded-lg border border-white/25 hover:border-white/50 bg-white/10 hover:bg-white/20 text-white text-sm font-semibold transition-all whitespace-nowrap cursor-pointer"
+                    >
+                      <CreditCard className="w-4 h-4 text-[#38BDF8]" aria-hidden="true" />
+                      <span>Contact Sales &amp; Pilot</span>
+                    </button>
+                  )}
                 </>
               )}
             </div>
@@ -894,6 +939,15 @@ export function LandingPage({
               <a href="#security" className="hover:text-[#0F2A4A] transition-colors">
                 Security
               </a>
+              {onOpenContact && (
+                <button
+                  type="button"
+                  onClick={onOpenContact}
+                  className="hover:text-[#0F2A4A] transition-colors cursor-pointer"
+                >
+                  Contact &amp; Payments
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onEnterLogin}

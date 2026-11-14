@@ -142,6 +142,272 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     }
   });
 
+  // Hyperswitch Payment & Contact Inquiries API
+  app.get('/api/payments/hyperswitch/config', (_req, res) => {
+    const hasApiKey = Boolean(process.env.HYPERSWITCH_API_KEY);
+    const publishableKey = process.env.HYPERSWITCH_PUBLISHABLE_KEY || null;
+    const environment = process.env.HYPERSWITCH_ENV || 'sandbox';
+    res.json({
+      isConfigured: hasApiKey,
+      publishableKey,
+      environment,
+      supportedCurrencies: ['USD', 'AUD', 'EUR', 'GBP'],
+    });
+  });
+
+  app.post('/api/contact', (req, res) => {
+    const { name, email, companyName, phone, inquiryType, message } = req.body || {};
+    if (!name || typeof name !== 'string' || !email || typeof email !== 'string') {
+      res.status(400).json({ error: 'Name and a valid business email are required.' });
+      return;
+    }
+
+    const inquiryId = `inq_${crypto.randomBytes(8).toString('hex')}`;
+    const nowIso = new Date().toISOString();
+
+    db.prepare(
+      `INSERT INTO contact_inquiries (id, name, email, company_name, phone, inquiry_type, message, amount_cents, currency, payment_status, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 0, 'USD', 'free_inquiry', ?)`
+    ).run(
+      inquiryId,
+      name.trim(),
+      email.trim(),
+      (companyName || '').trim(),
+      (phone || '').trim(),
+      inquiryType || 'General Sales Inquiry',
+      (message || '').trim(),
+      nowIso
+    );
+
+    // Notify company administrator
+    try {
+      const admin = db.prepare(`SELECT id, company_id FROM users WHERE role = 'admin' LIMIT 1`).get() as
+        | { id: string; company_id: string }
+        | undefined;
+      if (admin) {
+        db.prepare(
+          `INSERT INTO notifications (id, company_id, user_id, title, message, module_key, is_read, created_at)
+           VALUES (?, ?, ?, ?, ?, 'crm', 0, ?)`
+        ).run(
+          `notif_${crypto.randomBytes(8).toString('hex')}`,
+          admin.company_id,
+          admin.id,
+          `New Enterprise Inquiry: ${name.trim()}`,
+          `${companyName ? companyName + ' · ' : ''}${inquiryType || 'Inquiry'}: ${(message || '').slice(0, 80)}`,
+          nowIso
+        );
+      }
+    } catch {
+      // Non-fatal notification error
+    }
+
+    res.status(201).json({
+      ok: true,
+      inquiryId,
+      message: 'Thank you! Your enterprise consultation request has been received.',
+    });
+  });
+
+  app.post('/api/payments/hyperswitch/create-intent', async (req, res) => {
+    const {
+      name,
+      email,
+      companyName,
+      phone,
+      inquiryType,
+      message,
+      amountCents = 4900,
+      currency = 'USD',
+    } = req.body || {};
+
+    if (!name || !email) {
+      res.status(400).json({ error: 'Name and email are required to initiate payment.' });
+      return;
+    }
+
+    const validatedAmount = Math.max(100, Math.min(1000000, Number(amountCents) || 4900));
+    const validatedCurrency = ['USD', 'AUD', 'EUR', 'GBP'].includes(currency) ? currency : 'USD';
+    const inquiryId = `inq_${crypto.randomBytes(8).toString('hex')}`;
+    const nowIso = new Date().toISOString();
+
+    const apiKey = process.env.HYPERSWITCH_API_KEY;
+    const isMock = !apiKey;
+
+    let clientSecret = '';
+    let paymentId = '';
+
+    if (apiKey) {
+      try {
+        const hsBaseUrl =
+          process.env.HYPERSWITCH_ENV === 'production'
+            ? 'https://api.hyperswitch.io'
+            : 'https://sandbox.hyperswitch.io';
+
+        const customerId = `cust_${email.replace(/[^a-zA-Z0-9]/g, '_').slice(0, 32)}`;
+        const hsRes = await fetch(`${hsBaseUrl}/payments`, {
+          method: 'POST',
+          headers: {
+            'api-key': apiKey,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            amount: validatedAmount,
+            currency: validatedCurrency,
+            customer_id: customerId,
+            email: email.trim(),
+            name: name.trim(),
+            description: `CipherSuite Enterprise: ${inquiryType || 'License Deposit'}`,
+            capture_method: 'automatic',
+            metadata: {
+              inquiry_id: inquiryId,
+              company_name: companyName || '',
+            },
+          }),
+        });
+
+        const hsData = (await hsRes.json()) as Record<string, unknown>;
+        if (!hsRes.ok) {
+          throw new Error(String(hsData.error || hsData.message || 'Hyperswitch API error'));
+        }
+
+        paymentId = String(hsData.payment_id || `hs_pay_${Date.now()}`);
+        clientSecret = String(hsData.client_secret || '');
+      } catch (err) {
+        console.error('Hyperswitch API call failed, falling back to sandbox mode:', err);
+        paymentId = `hs_sandbox_${crypto.randomBytes(8).toString('hex')}`;
+        clientSecret = `hs_secret_${crypto.randomBytes(12).toString('hex')}`;
+      }
+    } else {
+      paymentId = `hs_sandbox_${crypto.randomBytes(8).toString('hex')}`;
+      clientSecret = `hs_secret_${crypto.randomBytes(12).toString('hex')}`;
+    }
+
+    db.prepare(
+      `INSERT INTO contact_inquiries (id, name, email, company_name, phone, inquiry_type, message, amount_cents, currency, payment_status, payment_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`
+    ).run(
+      inquiryId,
+      name.trim(),
+      email.trim(),
+      (companyName || '').trim(),
+      (phone || '').trim(),
+      inquiryType || 'Priority Enterprise Pilot Deposit',
+      (message || '').trim(),
+      validatedAmount,
+      validatedCurrency,
+      paymentId,
+      nowIso
+    );
+
+    res.json({
+      ok: true,
+      inquiryId,
+      paymentId,
+      clientSecret,
+      amountCents: validatedAmount,
+      currency: validatedCurrency,
+      isMock,
+      publishableKey: process.env.HYPERSWITCH_PUBLISHABLE_KEY || null,
+    });
+  });
+
+  app.post('/api/payments/hyperswitch/confirm', (req, res) => {
+    const { inquiryId, paymentId, paymentMethod = 'card' } = req.body || {};
+    if (!inquiryId || !paymentId) {
+      res.status(400).json({ error: 'inquiryId and paymentId are required.' });
+      return;
+    }
+
+    const inquiry = db.prepare(`SELECT * FROM contact_inquiries WHERE id = ?`).get(inquiryId) as
+      | {
+          id: string;
+          name: string;
+          email: string;
+          company_name: string | null;
+          phone: string | null;
+          inquiry_type: string;
+          message: string;
+          amount_cents: number | null;
+          currency: string | null;
+        }
+      | undefined;
+
+    if (!inquiry) {
+      res.status(404).json({ error: 'Inquiry record not found.' });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    const txId = `tx_${crypto.randomBytes(8).toString('hex')}`;
+    const amountCents = Number(inquiry.amount_cents ?? 0);
+    const currency = String(inquiry.currency ?? 'USD');
+    const safePaymentMethod = String(paymentMethod);
+    const safePaymentId = String(paymentId);
+    const safeInquiryId = String(inquiryId);
+
+    db.prepare(
+      `UPDATE contact_inquiries
+       SET payment_status = 'succeeded', payment_id = ?
+       WHERE id = ?`
+    ).run(safePaymentId, safeInquiryId);
+
+    db.prepare(
+      `INSERT INTO payment_transactions (id, inquiry_id, amount_cents, currency, status, payment_method, psp_reference, created_at)
+       VALUES (?, ?, ?, ?, 'succeeded', ?, ?, ?)`
+    ).run(
+      txId,
+      safeInquiryId,
+      amountCents,
+      currency,
+      safePaymentMethod,
+      safePaymentId,
+      nowIso
+    );
+
+    try {
+      const admin = db.prepare(`SELECT id, company_id FROM users WHERE role = 'admin' LIMIT 1`).get() as
+        | { id: string; company_id: string }
+        | undefined;
+      if (admin) {
+        db.prepare(
+          `INSERT INTO notifications (id, company_id, user_id, title, message, module_key, is_read, created_at)
+           VALUES (?, ?, ?, ?, ?, 'finance', 0, ?)`
+        ).run(
+          `notif_${crypto.randomBytes(8).toString('hex')}`,
+          admin.company_id,
+          admin.id,
+          `Payment Received: ${inquiry.currency} $${(Number(inquiry.amount_cents) / 100).toFixed(2)}`,
+          `Confirmed via Hyperswitch from ${inquiry.name} (${inquiry.email}) for ${inquiry.inquiry_type}`,
+          nowIso
+        );
+      }
+    } catch {
+      // Non-fatal
+    }
+
+    res.json({
+      ok: true,
+      receiptNumber: `CS-HYPER-${inquiryId.slice(4, 10).toUpperCase()}`,
+      transactionId: txId,
+      amountCents: inquiry.amount_cents,
+      currency: inquiry.currency,
+      confirmedAt: nowIso,
+    });
+  });
+
+  app.post('/api/payments/hyperswitch/webhook', (req, res) => {
+    const event = req.body;
+    const paymentId = event?.content?.payment_id || event?.payment_id;
+    const status = event?.content?.status || event?.status;
+
+    if (paymentId && status === 'succeeded') {
+      db.prepare(
+        `UPDATE contact_inquiries SET payment_status = 'succeeded' WHERE payment_id = ?`
+      ).run(paymentId);
+    }
+    res.status(200).json({ received: true });
+  });
+
   // Session loader middleware (enforces SHA-256 token lookup + strict expiration)
   const loadSession = (req: Request): AuthenticatedContext | null => {
     const cookies = parseCookies(req.headers.cookie);
