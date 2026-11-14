@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { MODULE_REGISTRY } from '../config/moduleRegistry';
 import { Company, ModuleKey, UserProfile } from '../types/bizsuite';
+import { CipherLogo } from './CipherLogo';
 
 export type WorkspaceView = ModuleKey | 'team';
 
@@ -91,13 +92,11 @@ export function BizSidebar({
           }`}
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded bg-[#186777] flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-4 h-4 text-white" aria-hidden="true" />
-            </div>
+            <CipherLogo className="w-8 h-8" />
             {!isCollapsed && (
               <div className="min-w-0">
                 <span className="font-display font-semibold text-[16px] tracking-tight text-white block truncate">
-                  CipherSuite
+                  Cipher<span className="text-[#38BDF8]">Suite</span>
                 </span>
                 <span className="font-mono text-[11px] text-[#7A92B7] block truncate">
                   {company.name}
