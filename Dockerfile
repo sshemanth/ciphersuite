@@ -31,9 +31,8 @@ COPY --from=builder /app/server ./server
 COPY --from=builder /app/src ./src
 COPY --from=builder /app/server.ts ./server.ts
 
-# SQLite database directory volume
+# Ensure data directory exists
 RUN mkdir -p /app/data
-VOLUME ["/app/data"]
 
 EXPOSE 3000
 
