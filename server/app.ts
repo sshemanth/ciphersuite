@@ -51,28 +51,23 @@ function parseCookies(cookieHeader: string | undefined): Record<string, string> 
     const idx = part.indexOf('=');
     if (idx === -1) continue;
     const key = part.slice(0, idx).trim();
-    const val = decodeURIComponent(part.slice(idx + 1).trim());
-    out[key] = val;
+    try {
+      out[key] = decodeURIComponent(part.slice(idx + 1).trim());
+    } catch {
+      // A stray '%' from another app's cookie must not lock the user out.
+    }
   }
   return out;
 }
 
+// req.ip only reads X-Forwarded-For when 'trust proxy' is on (see createApp),
+// so a client cannot fake its address to dodge the rate limits.
 function getClientIp(req: Request): string {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.trim()) {
-    return forwarded.split(',')[0].trim();
-  }
-  return req.socket?.remoteAddress ?? 'unknown';
-}
-
-function isHttpsRequest(req: Request): boolean {
-  if (req.secure) return true;
-  const proto = req.headers['x-forwarded-proto'];
-  return typeof proto === 'string' && proto.split(',')[0].trim().toLowerCase() === 'https';
+  return req.ip ?? 'unknown';
 }
 
 function setSessionCookie(req: Request, res: Response, token: string): void {
-  const secureFlag = isHttpsRequest(req) ? '; Secure' : '';
+  const secureFlag = req.secure ? '; Secure' : '';
   res.setHeader(
     'Set-Cookie',
     `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=604800${secureFlag}`
@@ -80,7 +75,7 @@ function setSessionCookie(req: Request, res: Response, token: string): void {
 }
 
 function clearSessionCookie(req: Request, res: Response): void {
-  const secureFlag = isHttpsRequest(req) ? '; Secure' : '';
+  const secureFlag = req.secure ? '; Secure' : '';
   res.setHeader(
     'Set-Cookie',
     `${COOKIE_NAME}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0${secureFlag}`
@@ -103,6 +98,8 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   const aiRateLimit = options.aiRateLimit ?? 25;
 
   app.disable('x-powered-by');
+  // Only behind a reverse proxy (nginx, a load balancer) should its X-Forwarded-For be believed.
+  if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
   app.use(express.json({ limit: '1mb' }));
 
   // Baseline security headers for every response
@@ -341,63 +338,71 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     const userId = createId('usr');
     const slug = slugifyCompany(companyName.trim());
 
-    db.prepare(
-      'INSERT INTO companies (id, name, slug, industry, created_at) VALUES (?, ?, ?, ?, ?)'
-    ).run(
-      companyId,
-      companyName.trim(),
-      slug,
-      industry?.trim() || 'Enterprise Operations',
-      now
-    );
+    // All-or-nothing: a failure halfway must not leave a company without its admin.
+    db.exec('BEGIN');
+    try {
+      db.prepare(
+        'INSERT INTO companies (id, name, slug, industry, created_at) VALUES (?, ?, ?, ?, ?)'
+      ).run(
+        companyId,
+        companyName.trim(),
+        slug,
+        industry?.trim() || 'Enterprise Operations',
+        now
+      );
 
-    db.prepare(
-      'INSERT INTO users (id, company_id, email, password_hash, full_name, role, allowed_modules, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-    ).run(
-      userId,
-      companyId,
-      normalizedEmail,
-      hashPassword(password!),
-      fullName.trim(),
-      'admin',
-      JSON.stringify(ALL_MODULE_KEYS),
-      now
-    );
+      db.prepare(
+        'INSERT INTO users (id, company_id, email, password_hash, full_name, role, allowed_modules, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+      ).run(
+        userId,
+        companyId,
+        normalizedEmail,
+        hashPassword(password!),
+        fullName.trim(),
+        'admin',
+        JSON.stringify(ALL_MODULE_KEYS),
+        now
+      );
 
-    db.prepare(
-      'INSERT INTO auto_rules (id, company_id, name, trigger_event, action_type, target_label, enabled) VALUES (?, ?, ?, ?, ?, ?, 1)'
-    ).run(
-      createId('rule'),
-      companyId,
-      'Notify executive lead when deal is won',
-      'deal_won',
-      'notify_user',
-      fullName.trim()
-    );
+      db.prepare(
+        'INSERT INTO auto_rules (id, company_id, name, trigger_event, action_type, target_label, enabled) VALUES (?, ?, ?, ?, ?, ?, 1)'
+      ).run(
+        createId('rule'),
+        companyId,
+        'Notify executive lead when deal is won',
+        'deal_won',
+        'notify_user',
+        fullName.trim()
+      );
 
-    db.prepare(
-      'INSERT INTO notifications (id, company_id, user_id, title, message, module_key, is_read, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?)'
-    ).run(
-      createId('not'),
-      companyId,
-      userId,
-      `Welcome to ${companyName.trim()}`,
-      'Your isolated multi-tenant workspace is provisioned across all 10 business modules.',
-      'analytics',
-      now.slice(0, 16).replace('T', ' ') + ' UTC'
-    );
+      db.prepare(
+        'INSERT INTO notifications (id, company_id, user_id, title, message, module_key, is_read, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?)'
+      ).run(
+        createId('not'),
+        companyId,
+        userId,
+        `Welcome to ${companyName.trim()}`,
+        'Your isolated multi-tenant workspace is provisioned across all 10 business modules.',
+        'analytics',
+        now.slice(0, 16).replace('T', ' ') + ' UTC'
+      );
 
-    recordAuditLog(db, {
-      companyId,
-      actorUserId: userId,
-      actorName: fullName.trim(),
-      actorRole: 'admin',
-      action: 'tenant_provisioned',
-      moduleKey: 'team',
-      targetId: companyId,
-      summary: `Provisioned isolated company workspace "${companyName.trim()}" and primary administrator`,
-      ipAddress: ip,
-    });
+      recordAuditLog(db, {
+        companyId,
+        actorUserId: userId,
+        actorName: fullName.trim(),
+        actorRole: 'admin',
+        action: 'tenant_provisioned',
+        moduleKey: 'team',
+        targetId: companyId,
+        summary: `Provisioned isolated company workspace "${companyName.trim()}" and primary administrator`,
+        ipAddress: ip,
+      });
+      db.exec('COMMIT');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
 
     issueSession(req, res, userId, companyId);
 
@@ -582,17 +587,23 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       return;
     }
 
-    const summary = getCompanyAnalytics(
-      db,
-      req.auth!.company.id,
-      req.auth!.user.allowedModules
-    );
-    const result = await answerExecutiveQuestion(question.trim(), summary);
-    res.json({
-      answer: result.answer,
-      source: result.source,
-      permittedModules: summary.permittedModules,
-    });
+    // Express 4 does not catch errors thrown in async routes; an uncaught one would stop the server.
+    try {
+      const summary = getCompanyAnalytics(
+        db,
+        req.auth!.company.id,
+        req.auth!.user.allowedModules
+      );
+      const result = await answerExecutiveQuestion(question.trim(), summary);
+      res.json({
+        answer: result.answer,
+        source: result.source,
+        permittedModules: summary.permittedModules,
+      });
+    } catch (err) {
+      console.error('Assistant request failed:', err);
+      res.status(500).json({ error: 'The assistant could not answer right now. Try again.' });
+    }
   });
 
   // --- Notifications ---
@@ -1022,22 +1033,28 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     }
   );
 
-  // --- CSV Export (Company & Module Scoped, Formula-Injection Safe) ---
-  app.get('/api/modules/:moduleKey/:entityKey/export', requireAuth, (req, res) => {
+  // Shared by every /api/modules route: the user must have the module, and the entity must exist.
+  // Replies 403/404 itself and returns null when the request cannot go on.
+  const resolveEntity = (req: Request, res: Response) => {
     const moduleKey = req.params.moduleKey as ModuleKey;
     const entityKey = String(req.params.entityKey);
-
     if (!req.auth!.user.allowedModules.includes(moduleKey)) {
       res.status(403).json({ error: `Access denied for module ${moduleKey}.` });
-      return;
+      return null;
     }
-
-    const modDef = getModuleDefinition(moduleKey);
-    const entityDef = modDef?.entities?.find((e) => e.key === entityKey);
+    const entityDef = getModuleDefinition(moduleKey)?.entities?.find((e) => e.key === entityKey);
     if (!entityDef) {
       res.status(404).json({ error: 'Unknown module or entity.' });
-      return;
+      return null;
     }
+    return { moduleKey, entityKey, entityDef };
+  };
+
+  // --- CSV Export (Company & Module Scoped, Formula-Injection Safe) ---
+  app.get('/api/modules/:moduleKey/:entityKey/export', requireAuth, (req, res) => {
+    const resolved = resolveEntity(req, res);
+    if (!resolved) return;
+    const { moduleKey, entityKey, entityDef } = resolved;
 
     const rows = db
       .prepare(`SELECT * FROM ${entityDef.tableName} WHERE company_id = ?`)
@@ -1072,20 +1089,9 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
   // --- Generic Registry-Driven Multi-Tenant CRUD ---
   app.get('/api/modules/:moduleKey/:entityKey', requireAuth, (req, res) => {
-    const moduleKey = req.params.moduleKey as ModuleKey;
-    const entityKey = String(req.params.entityKey);
-
-    if (!req.auth!.user.allowedModules.includes(moduleKey)) {
-      res.status(403).json({ error: `Access denied for module ${moduleKey}.` });
-      return;
-    }
-
-    const modDef = getModuleDefinition(moduleKey);
-    const entityDef = modDef?.entities?.find((e) => e.key === entityKey);
-    if (!entityDef) {
-      res.status(404).json({ error: 'Unknown module or entity.' });
-      return;
-    }
+    const resolved = resolveEntity(req, res);
+    if (!resolved) return;
+    const { moduleKey, entityKey, entityDef } = resolved;
 
     const q = String(req.query.q ?? '').trim().toLowerCase();
     const rows = db
@@ -1122,20 +1128,9 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   });
 
   app.post('/api/modules/:moduleKey/:entityKey', requireAuth, (req, res) => {
-    const moduleKey = req.params.moduleKey as ModuleKey;
-    const entityKey = String(req.params.entityKey);
-
-    if (!req.auth!.user.allowedModules.includes(moduleKey)) {
-      res.status(403).json({ error: `Access denied for module ${moduleKey}.` });
-      return;
-    }
-
-    const modDef = getModuleDefinition(moduleKey);
-    const entityDef = modDef?.entities?.find((e) => e.key === entityKey);
-    if (!entityDef) {
-      res.status(404).json({ error: 'Unknown module or entity.' });
-      return;
-    }
+    const resolved = resolveEntity(req, res);
+    if (!resolved) return;
+    const { moduleKey, entityKey, entityDef } = resolved;
 
     const companyId = req.auth!.company.id;
     const payload = (req.body ?? {}) as Record<string, unknown>;
@@ -1270,18 +1265,11 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   });
 
   app.put('/api/modules/:moduleKey/:entityKey/:id', requireAuth, (req, res) => {
-    const moduleKey = req.params.moduleKey as ModuleKey;
-    const entityKey = String(req.params.entityKey);
+    const resolved = resolveEntity(req, res);
+    if (!resolved) return;
+    const { moduleKey, entityKey, entityDef } = resolved;
     const recordId = String(req.params.id);
-
-    if (!req.auth!.user.allowedModules.includes(moduleKey)) {
-      res.status(403).json({ error: `Access denied for module ${moduleKey}.` });
-      return;
-    }
-
-    const modDef = getModuleDefinition(moduleKey);
-    const entityDef = modDef?.entities?.find((e) => e.key === entityKey);
-    if (!entityDef || entityDef.allowEdit === false) {
+    if (entityDef.allowEdit === false) {
       res.status(404).json({ error: 'Entity cannot be edited.' });
       return;
     }
@@ -1395,18 +1383,11 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     requireAuth,
     requireManagerOrAdmin,
     (req, res) => {
-      const moduleKey = req.params.moduleKey as ModuleKey;
-      const entityKey = String(req.params.entityKey);
+      const resolved = resolveEntity(req, res);
+      if (!resolved) return;
+      const { moduleKey, entityKey, entityDef } = resolved;
       const recordId = String(req.params.id);
-
-      if (!req.auth!.user.allowedModules.includes(moduleKey)) {
-        res.status(403).json({ error: `Access denied for module ${moduleKey}.` });
-        return;
-      }
-
-      const modDef = getModuleDefinition(moduleKey);
-      const entityDef = modDef?.entities?.find((e) => e.key === entityKey);
-      if (!entityDef || entityDef.allowDelete === false) {
+      if (entityDef.allowDelete === false) {
         res.status(404).json({ error: 'Entity cannot be deleted.' });
         return;
       }

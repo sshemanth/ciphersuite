@@ -1,5 +1,5 @@
 {
-  "name": "bizsuite",
+  "name": "ciphersuite",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -13,7 +13,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test server/bizsuite.test.ts src/utils/financeLogic.test.ts"
+    "test": "tsx --test server/bizsuite.test.ts src/utils/format.test.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
@@ -23,7 +23,6 @@
     "react-dom": "^19.0.1",
     "vite": "^8.3.0",
     "express": "^4.21.2",
-    "dotenv": "^17.2.3",
     "motion": "^12.23.24"
   },
   "devDependencies": {

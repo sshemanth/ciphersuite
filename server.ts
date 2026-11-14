@@ -1,4 +1,3 @@
-import 'dotenv/config';
 import express from 'express';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -7,6 +6,10 @@ import { createServer as createViteServer } from 'vite';
 import { createApp } from './server/app';
 import { openDatabase } from './server/db';
 import { seedDemoData } from './server/seed';
+
+if (fs.existsSync('.env')) process.loadEnvFile();
+// Express hides error details from visitors only when NODE_ENV is 'production'.
+if (process.argv.includes('--production')) process.env.NODE_ENV = 'production';
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || 'localhost';
@@ -17,8 +20,7 @@ async function startServer() {
 
   const app = createApp(db);
   const httpServer = http.createServer(app);
-  const isProd =
-    process.env.NODE_ENV === 'production' || process.argv.includes('--production');
+  const isProd = process.env.NODE_ENV === 'production';
 
   if (!isProd) {
     const vite = await createViteServer({
@@ -40,7 +42,7 @@ async function startServer() {
   }
 
   httpServer.listen(PORT, HOST, () => {
-    console.log(`BizSuite running at http://${HOST}:${PORT}`);
+    console.log(`CipherSuite running at http://${HOST}:${PORT}`);
   });
 }
 

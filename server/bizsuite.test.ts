@@ -187,17 +187,17 @@ test('CSRF Origin enforcement and auth rate limiting return 403 and 429', async 
     });
     assert.equal(csrfRes.status, 403);
 
-    // Exceeding authRateLimit (3) triggers 429
+    // Exceeding authRateLimit (3) triggers 429, even when each try fakes a new X-Forwarded-For
     for (let i = 0; i < 3; i++) {
       await fetch(`${baseUrl}/api/auth/login`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': `203.0.113.${i}` },
         body: JSON.stringify({ email: 'demo@example.com', password: 'wrong-password' }),
       });
     }
     const rateLimited = await fetch(`${baseUrl}/api/auth/login`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '203.0.113.99' },
       body: JSON.stringify({ email: 'demo@example.com', password: 'wrong-password' }),
     });
     assert.equal(rateLimited.status, 429);
@@ -238,7 +238,7 @@ test('hiring a recruitment candidate automatically creates an HR employee and au
 });
 
 test('inventory stock movement updates stock, fires low-stock alert, and blocks negative stock', async () => {
-  const { server, baseUrl } = await startTestServer();
+  const { db, server, baseUrl } = await startTestServer();
   try {
     const cookie = await loginAs(baseUrl, 'demo@example.com', 'demo-pass-2468');
 
@@ -273,6 +273,14 @@ test('inventory stock movement updates stock, fires low-stock alert, and blocks 
     const prodBody = (await prodRes.json()) as { rows: Array<{ id: string; stock_qty: number }> };
     const prod1 = prodBody.rows.find((p) => p.id === 'prod-1');
     assert.equal(prod1?.stock_qty, 8);
+
+    // The low-stock rule names Marcus Vance, so only he gets the new alert (not-1 is a seeded one)
+    const lowStockFor = (userId: string) =>
+      (db
+        .prepare("SELECT COUNT(*) as c FROM notifications WHERE user_id = ? AND title LIKE 'Low Stock%' AND id != 'not-1'")
+        .get(userId) as { c: number }).c;
+    assert.equal(lowStockFor('usr-demo-ops'), 1);
+    assert.equal(lowStockFor('usr-demo-admin'), 0);
   } finally {
     server.close();
   }
@@ -318,6 +326,33 @@ test('company signup provisions isolated company workspace, CSV export, and assi
     assert.equal(aiRes.status, 200);
     const aiBody = (await aiRes.json()) as { answer: string };
     assert.ok(aiBody.answer.includes('Helvetia Rail Ops'));
+  } finally {
+    server.close();
+  }
+});
+
+test('signup is all-or-nothing: a failed write leaves no half-made company', async () => {
+  const { db, server, baseUrl } = await startTestServer();
+  try {
+    // Make the last signup write (the audit entry) fail
+    db.exec(`CREATE TEMP TRIGGER fail_audit BEFORE INSERT ON audit_logs
+             WHEN NEW.action = 'tenant_provisioned' BEGIN SELECT RAISE(ABORT, 'forced failure'); END`);
+    const countCompanies = () => (db.prepare('SELECT COUNT(*) as c FROM companies').get() as { c: number }).c;
+    const before = countCompanies();
+
+    const res = await fetch(`${baseUrl}/api/auth/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        companyName: 'Rollback Test Co',
+        fullName: 'Ada Rollback',
+        email: 'ada@rollback.example',
+        password: 'strong-pass-123',
+      }),
+    });
+    assert.equal(res.status, 500);
+    assert.equal(countCompanies(), before);
+    assert.equal(db.prepare('SELECT id FROM users WHERE email = ?').get('ada@rollback.example'), undefined);
   } finally {
     server.close();
   }

@@ -101,7 +101,7 @@ export async function answerExecutiveQuestion(
           {
             role: 'system',
             content:
-              'You are the BizSuite Executive Assistant. Answer concisely in plain factual prose or clean bullet lines (using •) without Markdown bold asterisks (**). Use ONLY the provided company summary numbers. Never invent metrics not present in the JSON. Keep answers under 140 words.',
+              'You are the CipherSuite Executive Assistant. Answer concisely in plain factual prose or clean bullet lines (using •) without Markdown bold asterisks (**). Use ONLY the provided company summary numbers. Never invent metrics not present in the JSON. Keep answers under 140 words.',
           },
           {
             role: 'user',

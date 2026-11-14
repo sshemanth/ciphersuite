@@ -1,4 +1,4 @@
-# BizSuite
+# CipherSuite
 
 Multi-company business suite: one Node.js server (Express + Vite + React 19 + Tailwind 4) with a local SQLite database (`node:sqlite`, Node 22.13+).
 

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { DEPARTMENT_VISUALS } from '../config/departmentVisuals';
 import { AnalyticsSummary, Company, ModuleKey, UserProfile } from '../types/bizsuite';
 import { apiRequest } from '../utils/apiClient';
-import { formatCurrency } from '../utils/financeLogic';
+import { formatCurrency } from '../utils/format';
 import { WorkspaceView } from './BizSidebar';
 import { IsometricImage } from './IsometricImage';
 
