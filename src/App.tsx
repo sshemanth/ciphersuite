@@ -13,6 +13,7 @@ import { BizSidebar, WorkspaceView } from './components/BizSidebar';
 import { BizTeamView } from './components/BizTeamView';
 import { BizTopBar } from './components/BizTopBar';
 import { CipherLogo } from './components/CipherLogo';
+import { ContactPaymentModal } from './components/ContactPaymentModal';
 import { EnterpriseLoader } from './components/EnterpriseLoader';
 import { LandingPage } from './components/LandingPage';
 import { Company, ModuleKey, UserProfile } from './types/bizsuite';
@@ -42,6 +43,7 @@ export default function App() {
   const [surface, setSurface] = useState<SurfaceMode>('landing');
   const [authInitialMode, setAuthInitialMode] = useState<'login' | 'signup'>('login');
   const [demoLoading, setDemoLoading] = useState(false);
+  const [contactModalOpen, setContactModalOpen] = useState(false);
 
   const [activeView, setActiveView] = useState<WorkspaceView>('analytics');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -55,6 +57,10 @@ export default function App() {
   const refreshMe = useCallback(async () => {
     const params = new URLSearchParams(window.location.search);
     const requestedView = params.get('view');
+
+    if (requestedView === 'contact' || params.get('contact') === '1') {
+      setContactModalOpen(true);
+    }
 
     try {
       const data = await apiRequest<
@@ -169,21 +175,28 @@ export default function App() {
 
   if (surface === 'landing') {
     return (
-      <LandingPage
-        isAuthenticated={Boolean(session)}
-        companyName={session?.company.name}
-        demoLoading={demoLoading}
-        onEnterLogin={() => {
-          setAuthInitialMode('login');
-          setSurface('auth');
-        }}
-        onEnterSignup={() => {
-          setAuthInitialMode('signup');
-          setSurface('auth');
-        }}
-        onOpenWorkspace={() => setSurface('workspace')}
-        onLaunchDemo={handleLaunchDemoFromLanding}
-      />
+      <>
+        <LandingPage
+          isAuthenticated={Boolean(session)}
+          companyName={session?.company.name}
+          demoLoading={demoLoading}
+          onEnterLogin={() => {
+            setAuthInitialMode('login');
+            setSurface('auth');
+          }}
+          onEnterSignup={() => {
+            setAuthInitialMode('signup');
+            setSurface('auth');
+          }}
+          onOpenWorkspace={() => setSurface('workspace')}
+          onLaunchDemo={handleLaunchDemoFromLanding}
+          onOpenContact={() => setContactModalOpen(true)}
+        />
+        <ContactPaymentModal
+          isOpen={contactModalOpen}
+          onClose={() => setContactModalOpen(false)}
+        />
+      </>
     );
   }
 
@@ -269,6 +282,11 @@ export default function App() {
           )}
         </main>
       </div>
+
+      <ContactPaymentModal
+        isOpen={contactModalOpen}
+        onClose={() => setContactModalOpen(false)}
+      />
     </div>
   );
 }

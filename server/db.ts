@@ -284,6 +284,32 @@ export function initializeSchema(db: DatabaseSync): void {
       created_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS contact_inquiries (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      company_name TEXT,
+      phone TEXT,
+      inquiry_type TEXT NOT NULL,
+      message TEXT,
+      amount_cents INTEGER NOT NULL DEFAULT 0,
+      currency TEXT NOT NULL DEFAULT 'USD',
+      payment_status TEXT NOT NULL DEFAULT 'unpaid',
+      payment_id TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS payment_transactions (
+      id TEXT PRIMARY KEY,
+      inquiry_id TEXT REFERENCES contact_inquiries(id) ON DELETE CASCADE,
+      amount_cents INTEGER NOT NULL,
+      currency TEXT NOT NULL,
+      status TEXT NOT NULL,
+      payment_method TEXT,
+      psp_reference TEXT,
+      created_at TEXT NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_users_company ON users(company_id);
     CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_audit_company ON audit_logs(company_id, created_at);
@@ -293,5 +319,7 @@ export function initializeSchema(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_products_company ON inv_products(company_id);
     CREATE INDEX IF NOT EXISTS idx_tickets_company ON sup_tickets(company_id);
     CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(company_id, user_id);
+    CREATE INDEX IF NOT EXISTS idx_contact_inquiries_email ON contact_inquiries(email);
+    CREATE INDEX IF NOT EXISTS idx_payments_inquiry ON payment_transactions(inquiry_id);
   `);
 }

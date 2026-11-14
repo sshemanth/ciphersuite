@@ -357,3 +357,84 @@ test('signup is all-or-nothing: a failed write leaves no half-made company', asy
     server.close();
   }
 });
+
+test('contact form submissions and Hyperswitch payment intents process safely', async () => {
+  const { db, server, baseUrl } = await startTestServer();
+  try {
+    // 1. Submit free contact inquiry
+    const contactRes = await fetch(`${baseUrl}/api/contact`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Sarah Connor',
+        email: 'sarah@skynet-defense.com',
+        companyName: 'Cyberdyne Systems',
+        message: 'Looking for a unified ERP deployment.',
+      }),
+    });
+    assert.equal(contactRes.status, 201);
+    const contactData = (await contactRes.json()) as { ok: boolean; inquiryId: string };
+    assert.equal(contactData.ok, true);
+
+    const inquiry = db
+      .prepare('SELECT * FROM contact_inquiries WHERE id = ?')
+      .get(contactData.inquiryId) as { email: string; payment_status: string };
+    assert.equal(inquiry.email, 'sarah@skynet-defense.com');
+    assert.equal(inquiry.payment_status, 'free_inquiry');
+
+    // 2. Create Hyperswitch payment intent
+    const intentRes = await fetch(`${baseUrl}/api/payments/hyperswitch/create-intent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'John Connor',
+        email: 'john@resistance.org',
+        companyName: 'Resistance Tech',
+        amountCents: 4900,
+        currency: 'USD',
+        inquiryType: 'Priority Enterprise Pilot Deposit',
+      }),
+    });
+    assert.equal(intentRes.status, 200);
+    const intentData = (await intentRes.json()) as {
+      ok: boolean;
+      inquiryId: string;
+      paymentId: string;
+      clientSecret: string;
+    };
+    assert.equal(intentData.ok, true);
+    assert.ok(intentData.clientSecret);
+
+    // 3. Confirm Hyperswitch payment
+    const confirmRes = await fetch(`${baseUrl}/api/payments/hyperswitch/confirm`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        inquiryId: intentData.inquiryId,
+        paymentId: intentData.paymentId,
+        paymentMethod: 'card',
+      }),
+    });
+    assert.equal(confirmRes.status, 200);
+    const confirmData = (await confirmRes.json()) as {
+      ok: boolean;
+      receiptNumber: string;
+      transactionId: string;
+    };
+    assert.equal(confirmData.ok, true);
+    assert.ok(confirmData.receiptNumber.startsWith('CS-HYPER-'));
+
+    const updatedInquiry = db
+      .prepare('SELECT payment_status FROM contact_inquiries WHERE id = ?')
+      .get(intentData.inquiryId) as { payment_status: string };
+    assert.equal(updatedInquiry.payment_status, 'succeeded');
+
+    const tx = db
+      .prepare('SELECT * FROM payment_transactions WHERE inquiry_id = ?')
+      .get(intentData.inquiryId) as { status: string; amount_cents: number };
+    assert.equal(tx.status, 'succeeded');
+    assert.equal(tx.amount_cents, 4900);
+  } finally {
+    server.close();
+  }
+});
