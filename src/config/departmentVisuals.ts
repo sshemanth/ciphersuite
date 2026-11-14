@@ -14,12 +14,12 @@ export interface DepartmentVisualSpec {
 
 export const OVERVIEW_VISUALS = {
   stackedBuilding: {
-    imagePath: '/assets/aistudio/Isometric-cutaway-illustration-of-a-smal_67d21c0a.png',
+    imagePath: '/assets/departments/Isometric-cutaway-illustration-of-a-smal_67d21c0a.png',
     imageAlt:
       'Isometric cutaway illustration of a six-story company headquarters building with color-coded operating floors',
   },
   campusOverview: {
-    imagePath: '/assets/aistudio/assdd_262e88d4.png',
+    imagePath: '/assets/departments/assdd_262e88d4.png',
     imageAlt:
       'Isometric campus street illustration showing the multi-floor headquarters, retail storefront, and logistics warehouse',
   },
@@ -32,7 +32,7 @@ export const DEPARTMENT_VISUALS: Record<ModuleKey, DepartmentVisualSpec> = {
     name: 'Analytics & Reporting',
     shortName: 'Analytics',
     floorColor: '#0F2A4A',
-    imagePath: '/assets/aistudio/asssd_74cefe5d.png',
+    imagePath: '/assets/departments/asssd_74cefe5d.png',
     imageAlt:
       'Isometric slate-navy analytics command room with multi-screen bar, line, and donut telemetry displays',
     tagline: 'Live SQL telemetry across revenue, receivables, staffing, and inventory thresholds.',
@@ -48,7 +48,7 @@ export const DEPARTMENT_VISUALS: Record<ModuleKey, DepartmentVisualSpec> = {
     name: 'CRM & Sales',
     shortName: 'CRM & Sales',
     floorColor: '#1D4ED8',
-    imagePath: '/assets/aistudio/Isometric-cutaway-illustration-of-a-singaa_58c68677.png',
+    imagePath: '/assets/departments/Isometric-cutaway-illustration-of-a-singaa_58c68677.png',
     imageAlt:
       'Isometric blue CRM conference room featuring a sales funnel chart, round table, and achievement trophy',
     tagline: 'Enterprise contacts, deal velocity, and automated Won-deal onboarding triggers.',
@@ -64,7 +64,7 @@ export const DEPARTMENT_VISUALS: Record<ModuleKey, DepartmentVisualSpec> = {
     name: 'Finance & Accounting',
     shortName: 'Finance',
     floorColor: '#15803D',
-    imagePath: '/assets/aistudio/a_61200527.png',
+    imagePath: '/assets/departments/a_61200527.png',
     imageAlt:
       'Isometric green finance office with calculator, coin stacks, ledger binders, and steel vault',
     tagline: 'Server-computed invoice tax/totals, overdue detection, and expense approvals.',
@@ -80,7 +80,7 @@ export const DEPARTMENT_VISUALS: Record<ModuleKey, DepartmentVisualSpec> = {
     name: 'HR Management',
     shortName: 'HR',
     floorColor: '#DC2626',
-    imagePath: '/assets/aistudio/Isometric-cutaway-illustration-of-a-sing_cd07b8bd.png',
+    imagePath: '/assets/departments/Isometric-cutaway-illustration-of-a-sing_cd07b8bd.png',
     imageAlt:
       'Isometric coral-red human resources office with staff workstations, calendar, and employee badge board',
     tagline: 'Employee roster, departmental cost centers, and leave request governance.',
@@ -96,7 +96,7 @@ export const DEPARTMENT_VISUALS: Record<ModuleKey, DepartmentVisualSpec> = {
     name: 'Inventory & Procurement',
     shortName: 'Inventory',
     floorColor: '#D97706',
-    imagePath: '/assets/aistudio/aa_692ccae9.png',
+    imagePath: '/assets/departments/aa_692ccae9.png',
     imageAlt:
       'Isometric amber warehouse floor with inventory shelving racks, palletized boxes, hand truck, and packing station',
     tagline: 'SKU tracking, atomic stock movements with deficit checks, suppliers, and purchase orders.',
@@ -112,7 +112,7 @@ export const DEPARTMENT_VISUALS: Record<ModuleKey, DepartmentVisualSpec> = {
     name: 'Project Management',
     shortName: 'Projects',
     floorColor: '#7C3AED',
-    imagePath: '/assets/aistudio/as_ee1aaffc.png',
+    imagePath: '/assets/departments/as_ee1aaffc.png',
     imageAlt:
       'Isometric purple project studio with Kanban sticky-note board, standing workstation, and rolled blueprints',
     tagline: 'Strategic initiatives, milestone deadlines, and cross-team task assignments.',
@@ -128,7 +128,7 @@ export const DEPARTMENT_VISUALS: Record<ModuleKey, DepartmentVisualSpec> = {
     name: 'Customer Support',
     shortName: 'Support',
     floorColor: '#0D9488',
-    imagePath: '/assets/aistudio/aaa_717b6f10.png',
+    imagePath: '/assets/departments/aaa_717b6f10.png',
     imageAlt:
       'Isometric teal customer support center with dual headset desks and conversation whiteboard',
     tagline: 'Prioritized escalation queue, SLA status tracking, and threaded ticket replies.',
@@ -144,7 +144,7 @@ export const DEPARTMENT_VISUALS: Record<ModuleKey, DepartmentVisualSpec> = {
     name: 'Recruitment & Onboarding',
     shortName: 'Recruitment',
     floorColor: '#DB2777',
-    imagePath: '/assets/aistudio/aaaaa_1c39ca3c.png',
+    imagePath: '/assets/departments/aaaaa_1c39ca3c.png',
     imageAlt:
       'Isometric magenta onboarding suite with open welcome door, welcome gift box, and interview table',
     tagline: 'Open requisitions and candidate pipelines with one-click HR employee conversion.',
@@ -160,7 +160,7 @@ export const DEPARTMENT_VISUALS: Record<ModuleKey, DepartmentVisualSpec> = {
     name: 'Workflow Automation',
     shortName: 'Automation',
     floorColor: '#EA580C',
-    imagePath: '/assets/aistudio/asw_fd5b967c.png',
+    imagePath: '/assets/departments/asw_fd5b967c.png',
     imageAlt:
       'Isometric orange workflow automation workshop with robotic arm, conveyor belt, wall gears, and control console',
     tagline: 'Event-driven rules connecting sales, inventory, support, and HR automatically.',
@@ -176,7 +176,7 @@ export const DEPARTMENT_VISUALS: Record<ModuleKey, DepartmentVisualSpec> = {
     name: 'AI Business Assistant',
     shortName: 'AI Assistant',
     floorColor: '#186777',
-    imagePath: '/assets/aistudio/asssd_74cefe5d.png',
+    imagePath: '/assets/departments/asssd_74cefe5d.png',
     imageAlt:
       'Isometric executive intelligence room displaying live business metrics across analytics monitors',
     tagline: 'Executive Q&A grounded strictly in permitted department metrics.',
