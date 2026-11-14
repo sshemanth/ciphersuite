@@ -93,15 +93,23 @@ export function triggerAutomation(
       );
     }
 
-    // Deliver notification to matched users (or admins if target is generic)
-    const recipients = companyUsers.filter((u) => {
-      try {
-        const mods = JSON.parse(u.allowed_modules) as ModuleKey[];
-        return mods.includes(context.moduleKey) || mods.includes('automation');
-      } catch {
-        return false;
-      }
-    });
+    // A notify rule goes to the person it names; with no name match (or for task rules),
+    // everyone who can see the module or automation is notified.
+    const target = rule.target_label.trim().toLowerCase();
+    const named =
+      rule.action_type === 'notify_user'
+        ? companyUsers.filter((u) => u.full_name.trim().toLowerCase() === target)
+        : [];
+    const recipients = named.length
+      ? named
+      : companyUsers.filter((u) => {
+          try {
+            const mods = JSON.parse(u.allowed_modules) as ModuleKey[];
+            return mods.includes(context.moduleKey) || mods.includes('automation');
+          } catch {
+            return false;
+          }
+        });
 
     for (const user of recipients) {
       db.prepare(

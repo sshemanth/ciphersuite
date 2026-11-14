@@ -238,7 +238,7 @@ test('hiring a recruitment candidate automatically creates an HR employee and au
 });
 
 test('inventory stock movement updates stock, fires low-stock alert, and blocks negative stock', async () => {
-  const { server, baseUrl } = await startTestServer();
+  const { db, server, baseUrl } = await startTestServer();
   try {
     const cookie = await loginAs(baseUrl, 'demo@example.com', 'demo-pass-2468');
 
@@ -273,6 +273,14 @@ test('inventory stock movement updates stock, fires low-stock alert, and blocks 
     const prodBody = (await prodRes.json()) as { rows: Array<{ id: string; stock_qty: number }> };
     const prod1 = prodBody.rows.find((p) => p.id === 'prod-1');
     assert.equal(prod1?.stock_qty, 8);
+
+    // The low-stock rule names Marcus Vance, so only he gets the new alert (not-1 is a seeded one)
+    const lowStockFor = (userId: string) =>
+      (db
+        .prepare("SELECT COUNT(*) as c FROM notifications WHERE user_id = ? AND title LIKE 'Low Stock%' AND id != 'not-1'")
+        .get(userId) as { c: number }).c;
+    assert.equal(lowStockFor('usr-demo-ops'), 1);
+    assert.equal(lowStockFor('usr-demo-admin'), 0);
   } finally {
     server.close();
   }
