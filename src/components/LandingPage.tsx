@@ -191,7 +191,7 @@ export function LandingPage({
                 <button
                   type="button"
                   onClick={onEnterLogin}
-                  className="h-9 px-3.5 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-xs sm:text-sm font-semibold text-[#0F2A4A] transition-colors whitespace-nowrap cursor-pointer"
+                  className="h-9 px-4 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-xs sm:text-sm font-semibold text-[#0F2A4A] transition-all whitespace-nowrap cursor-pointer"
                 >
                   Sign In
                 </button>
@@ -211,7 +211,7 @@ export function LandingPage({
 
       <main className="flex-1">
         {/* Hero Section */}
-        <section id="overview" className="relative overflow-hidden pt-10 pb-14 lg:pt-16 lg:pb-20">
+        <section id="overview" className="relative overflow-hidden pt-10 pb-14 lg:pt-16 lg:pb-20 scroll-mt-20">
           {/* Subtle Ambient Grid Texture */}
           <div
             className="absolute inset-0 pointer-events-none opacity-40 bg-[linear-gradient(to_right,#E2E8F0_1px,transparent_1px),linear-gradient(to_bottom,#E2E8F0_1px,transparent_1px)] bg-[size:32px_32px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)]"
@@ -239,7 +239,7 @@ export function LandingPage({
                   One Unified Architecture. Complete Operational Synergy.
                 </h1>
 
-                <p className="text-base sm:text-[17px] text-[#43474E] leading-relaxed mt-5 max-w-xl">
+                <p className="text-base sm:text-lg text-[#43474E] leading-relaxed mt-5 max-w-xl">
                   Eliminate SaaS sprawl. Consolidate CRM, financial ledgers, HR capital, supply chain inventory, and cross-departmental automation into an enterprise platform with cryptographically enforced tenant isolation.
                 </p>
 
@@ -303,15 +303,15 @@ export function LandingPage({
                     alt={OVERVIEW_VISUALS.stackedBuilding.imageAlt}
                     className="w-full flex-1 flex items-center justify-center min-h-[300px] max-h-[420px]"
                     imgClassName="w-full h-full max-h-[400px] object-contain drop-shadow-md"
-                    fallbackLabel="Nine-Floor Enterprise Architecture"
+                    fallbackLabel="Nine-Department Enterprise Architecture"
                   />
                   <div className="pt-3 border-t border-[#CBD5E1]/80 flex flex-wrap items-center justify-between gap-2 text-xs text-[#43474E]">
                     <span className="font-semibold text-[#0F2A4A] flex items-center gap-1.5">
                       <Layers className="w-3.5 h-3.5 text-[#0284C7]" />
-                      Modular 9-Floor Architecture
+                      Modular 9-Department Architecture
                     </span>
-                    <span className="font-mono text-[11px] text-[#5A6578]">
-                      CRM · Invoicing · HR · Inventory · Projects · Support · Hiring
+                    <span className="font-mono text-[11px] text-[#64748B]">
+                      Analytics · CRM · Finance · HR · Inventory · Projects · Support · Recruitment · Automation
                     </span>
                   </div>
                 </div>
@@ -322,22 +322,22 @@ export function LandingPage({
             <div className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="ep-card-interactive p-5 bg-white">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] text-[#5A6578] uppercase tracking-wider font-semibold">
+                  <span className="font-mono text-[11px] text-[#64748B] uppercase tracking-wider font-semibold">
                     Unified Operations
                   </span>
                   <Cpu className="w-4 h-4 text-[#0284C7]" />
                 </div>
                 <p className="font-display text-2xl sm:text-[28px] font-bold text-[#0F2A4A] tabular-nums mt-1">
-                  10 Core Modules
+                  9 Core Modules
                 </p>
-                <p className="text-xs text-[#5A6578] mt-1">
+                <p className="text-xs text-[#64748B] mt-1">
                   Single synchronized schema from prospect to ledger
                 </p>
               </div>
 
               <div className="ep-card-interactive p-5 bg-white">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] text-[#5A6578] uppercase tracking-wider font-semibold">
+                  <span className="font-mono text-[11px] text-[#64748B] uppercase tracking-wider font-semibold">
                     Tenant Integrity
                   </span>
                   <Database className="w-4 h-4 text-[#10B981]" />
@@ -345,14 +345,14 @@ export function LandingPage({
                 <p className="font-display text-2xl sm:text-[28px] font-bold text-[#0F2A4A] tabular-nums mt-1">
                   Row-Level Vault
                 </p>
-                <p className="text-xs text-[#5A6578] mt-1">
+                <p className="text-xs text-[#64748B] mt-1">
                   Cryptographic isolation on every database query
                 </p>
               </div>
 
               <div className="ep-card-interactive p-5 bg-white">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] text-[#5A6578] uppercase tracking-wider font-semibold">
+                  <span className="font-mono text-[11px] text-[#64748B] uppercase tracking-wider font-semibold">
                     Response Latency
                   </span>
                   <Zap className="w-4 h-4 text-[#F59E0B]" />
@@ -360,22 +360,22 @@ export function LandingPage({
                 <p className="font-display text-2xl sm:text-[28px] font-bold text-[#0F2A4A] tabular-nums mt-1">
                   &lt; 50ms Engine
                 </p>
-                <p className="text-xs text-[#5A6578] mt-1">
+                <p className="text-xs text-[#64748B] mt-1">
                   In-memory caching and optimized zero-bloat runtime
                 </p>
               </div>
 
               <div className="ep-card-interactive p-5 bg-white">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] text-[#5A6578] uppercase tracking-wider font-semibold">
+                  <span className="font-mono text-[11px] text-[#64748B] uppercase tracking-wider font-semibold">
                     Governance
                   </span>
                   <ShieldCheck className="w-4 h-4 text-[#0F2A4A]" />
                 </div>
                 <p className="font-display text-2xl sm:text-[28px] font-bold text-[#0F2A4A] tabular-nums mt-1">
-                  Role-Based RBAC
+                  Granular RBAC
                 </p>
-                <p className="text-xs text-[#5A6578] mt-1">
+                <p className="text-xs text-[#64748B] mt-1">
                   Granular administrator, manager, and staff permissions
                 </p>
               </div>
@@ -384,10 +384,11 @@ export function LandingPage({
         </section>
 
         {/* Interactive Operating Floors Directory */}
-        <section id="departments" className="border-t border-[#E2E8F0] bg-white py-14 lg:py-18">
+        <section id="departments" className="border-t border-[#E2E8F0] bg-white py-14 lg:py-18 scroll-mt-20">
           <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
             <div className="max-w-2xl">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#F1F5F9] border border-[#E2E8F0] text-[11px] font-mono text-[#0F2A4A] uppercase font-bold">
+                <Building2 className="w-3.5 h-3.5" />
                 Modular Departments
               </div>
               <h2 className="font-display text-2xl sm:text-4xl font-bold tracking-[-0.02em] text-[#0F2A4A] mt-2.5 [text-wrap:balance]">
@@ -400,7 +401,7 @@ export function LandingPage({
 
             <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
               {/* Left 5-col Floor List */}
-              <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
+              <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2">
                 {LANDING_FLOOR_ORDER.map((key) => {
                   const spec = DEPARTMENT_VISUALS[key];
                   const active = key === selectedFloor;
@@ -428,7 +429,7 @@ export function LandingPage({
                           </div>
                           <div
                             className={`text-xs truncate ${
-                              active ? 'text-[#D4E3FF]' : 'text-[#5A6578]'
+                              active ? 'text-[#D4E3FF]' : 'text-[#64748B]'
                             }`}
                           >
                             {spec.tagline}
@@ -502,7 +503,7 @@ export function LandingPage({
 
                 {/* All 9 Isometric Rooms Visual Strip */}
                 <div className="mt-6 pt-5 border-t border-[#E2E8F0]">
-                  <p className="font-mono text-[11px] font-semibold text-[#5A6578] mb-3">
+                  <p className="font-mono text-[11px] font-semibold text-[#64748B] mb-3">
                     Fast Switch Floor
                   </p>
                   <div className="grid grid-cols-3 sm:grid-cols-9 gap-2">
@@ -529,7 +530,7 @@ export function LandingPage({
                             imgClassName="w-full h-full object-contain"
                             fallbackLabel={spec.shortName}
                           />
-                          <span className="block font-mono text-[10px] text-[#111C2C] font-semibold whitespace-nowrap mt-1 truncate">
+                          <span className="block font-mono text-[9px] sm:text-[10px] text-[#111C2C] font-semibold mt-1 truncate leading-tight">
                             {spec.shortName}
                           </span>
                         </button>
@@ -543,7 +544,7 @@ export function LandingPage({
         </section>
 
         {/* Cross-Functional Workflow Orchestrator Section */}
-        <section id="workflows" className="border-t border-[#E2E8F0] bg-[#F8FAFC] py-14 lg:py-18">
+        <section id="workflows" className="border-t border-[#E2E8F0] bg-[#F8FAFC] py-14 lg:py-18 scroll-mt-20">
           <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center max-w-2xl mx-auto">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#E0F2FE] border border-[#BAE6FD] text-[11px] font-mono text-[#0369A1] uppercase font-bold">
@@ -570,12 +571,12 @@ export function LandingPage({
                       activeWorkflowIndex === idx
                         ? 'bg-white border-[#0284C7] ring-2 ring-[#0284C7]/20 shadow-sm'
                         : 'bg-[#F1F5F9] border-transparent hover:bg-white hover:border-[#CBD5E1]'
-                    }`}
+                    } ${idx === WORKFLOW_STEPS.length - 1 ? 'col-span-2 sm:col-span-1' : ''}`}
                   >
                     <span className="font-mono text-xs font-bold text-[#0284C7] block">
                       Phase {step.step}
                     </span>
-                    <span className="text-xs font-semibold text-[#111C2C] block mt-1 truncate">
+                    <span className="text-xs font-semibold text-[#111C2C] block mt-1 line-clamp-2 leading-tight">
                       {step.title}
                     </span>
                   </button>
@@ -598,7 +599,7 @@ export function LandingPage({
                         {cur.title}
                       </h3>
                       <p className="text-sm font-medium text-[#111C2C]">{cur.action}</p>
-                      <p className="text-xs text-[#5A6578] font-mono leading-relaxed pt-2 border-t border-[#E2E8F0]">
+                      <p className="text-xs text-[#64748B] font-mono leading-relaxed pt-2 border-t border-[#E2E8F0]">
                         ⚡ Architectural Impact: {cur.impact}
                       </p>
                     </div>
@@ -609,10 +610,10 @@ export function LandingPage({
                         onClick={() =>
                           setActiveWorkflowIndex((prev) => (prev + 1) % WORKFLOW_STEPS.length)
                         }
-                        className="inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1B3E68] text-white text-xs font-semibold transition-all cursor-pointer shadow-xs"
+                        className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1B3E68] text-white text-xs font-semibold transition-all cursor-pointer shadow-xs hover:shadow-md"
                       >
                         <span>Next Workflow Phase</span>
-                        <ArrowRight className="w-4 h-4" />
+                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -623,7 +624,7 @@ export function LandingPage({
         </section>
 
         {/* Stack Consolidation & ROI Analysis Section */}
-        <section id="roi" className="border-t border-[#E2E8F0] bg-white py-14 lg:py-18">
+        <section id="roi" className="border-t border-[#E2E8F0] bg-white py-14 lg:py-18 scroll-mt-20">
           <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-5 space-y-4">
@@ -654,28 +655,38 @@ export function LandingPage({
               </div>
 
               {/* Stack Comparison Matrix */}
-              <div className="lg:col-span-7 ep-card overflow-hidden bg-white border border-[#CBD5E1]">
-                <div className="px-5 py-4 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between">
-                  <span className="font-mono text-xs font-bold text-[#0F2A4A]">
-                    Operational Capability
-                  </span>
-                  <div className="flex items-center gap-6 font-mono text-xs font-semibold text-[#64748B]">
-                    <span>Disparate Vendors</span>
-                    <span className="text-[#0284C7]">CipherSuite</span>
+              <div
+                role="table"
+                aria-label="Cost Comparison: Disparate Vendors vs CipherSuite"
+                className="lg:col-span-7 ep-card overflow-hidden bg-white border border-[#CBD5E1]"
+              >
+                <div role="rowgroup" className="px-5 py-4 bg-[#F8FAFC] border-b border-[#E2E8F0]">
+                  <div role="row" className="flex items-center justify-between">
+                    <span role="columnheader" className="font-mono text-xs font-bold text-[#0F2A4A]">
+                      Operational Capability
+                    </span>
+                    <div className="flex items-center gap-6 font-mono text-xs font-semibold text-[#64748B]">
+                      <span role="columnheader">Disparate Vendors</span>
+                      <span role="columnheader" className="text-[#0284C7]">CipherSuite</span>
+                    </div>
                   </div>
                 </div>
 
-                <div className="divide-y divide-[#E2E8F0]">
+                <div role="rowgroup" className="divide-y divide-[#E2E8F0]">
                   {STACK_COMPARISON.map((row) => (
-                    <div key={row.category} className="px-5 py-3.5 flex items-center justify-between gap-4 text-xs">
-                      <div>
+                    <div
+                      key={row.category}
+                      role="row"
+                      className="px-5 py-3.5 flex items-center justify-between gap-4 text-xs"
+                    >
+                      <div role="cell">
                         <span className="font-semibold text-[#111C2C] block">{row.category}</span>
                         <span className="text-[11px] text-[#64748B] font-mono">{row.legacyTool}</span>
                       </div>
-                      <div className="flex items-center gap-8 shrink-0 font-mono">
+                      <div role="cell" className="flex items-center gap-8 shrink-0 font-mono">
                         <span className="text-[#64748B] tabular-nums">${row.legacyCost}/mo</span>
                         <span className="inline-flex items-center gap-1 font-bold text-[#15803D] bg-[#DCFCE7] px-2 py-0.5 rounded-full">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                           Included
                         </span>
                       </div>
@@ -700,7 +711,7 @@ export function LandingPage({
         </section>
 
         {/* Security & Multi-Tenant Architecture */}
-        <section id="security" className="border-t border-[#E2E8F0] bg-[#F8FAFC] py-14 lg:py-18">
+        <section id="security" className="border-t border-[#E2E8F0] bg-[#F8FAFC] py-14 lg:py-18 scroll-mt-20">
           <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-6 space-y-6">
@@ -738,17 +749,20 @@ export function LandingPage({
                       fallbackLabel="Enterprise Campus Architecture"
                     />
                   </div>
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                    <div>
+                  <div className="pt-2">
+                    <div className="flex items-center justify-between gap-3">
                       <h3 className="font-display text-base font-bold text-[#0F2A4A]">
                         Connected departments, separate company vaults
                       </h3>
-                      <p className="text-xs text-[#5A6578] mt-0.5">
-                        Recruitment hires onboard into HR, Won deals spawn Project tasks, and Stock
-                        movements alert Procurement automatically inside each company boundary.
-                      </p>
+                      <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] shrink-0 text-[#065F46] font-mono text-[11px] font-semibold">
+                        <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" aria-hidden="true" />
+                        <span>Verified</span>
+                      </div>
                     </div>
-                    <ShieldCheck className="w-6 h-6 text-[#10B981] shrink-0" aria-hidden="true" />
+                    <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
+                      Recruitment hires onboard into HR, Won deals spawn Project tasks, and Stock
+                      movements alert Procurement automatically inside each company boundary.
+                    </p>
                   </div>
                 </div>
               </div>
@@ -771,55 +785,73 @@ export function LandingPage({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={onEnterSignup}
-                className="h-11 px-6 rounded-lg bg-white hover:bg-[#F1F5F9] text-[#0F2A4A] text-sm font-semibold transition-all whitespace-nowrap shadow-md hover:shadow-lg cursor-pointer"
-              >
-                Provision Instance
-              </button>
-              <button
-                type="button"
-                onClick={isAuthenticated ? onOpenWorkspace : onEnterLogin}
-                className="h-11 px-6 rounded-lg border border-white/25 hover:bg-white/10 text-white text-sm font-semibold transition-all whitespace-nowrap cursor-pointer"
-              >
-                {isAuthenticated ? 'Enterprise Console' : 'Sign In'}
-              </button>
+              {isAuthenticated ? (
+                <button
+                  type="button"
+                  onClick={onOpenWorkspace}
+                  className="inline-flex items-center gap-2 h-11 px-6 rounded-lg bg-white hover:bg-[#F1F5F9] text-[#0F2A4A] text-sm font-semibold transition-all whitespace-nowrap shadow-md hover:shadow-lg cursor-pointer"
+                >
+                  <span>Enterprise Console</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={onLaunchDemo}
+                    disabled={demoLoading}
+                    className="inline-flex items-center gap-2 h-11 px-5 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] disabled:opacity-60 text-white text-sm font-semibold transition-all whitespace-nowrap shadow-md hover:shadow-lg cursor-pointer"
+                  >
+                    <Sparkles className="w-4 h-4 text-[#BAE6FD]" aria-hidden="true" />
+                    <span>{demoLoading ? 'Initializing Platform…' : 'Launch Interactive Sandbox'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onEnterSignup}
+                    className="h-11 px-5 rounded-lg bg-white hover:bg-[#F1F5F9] text-[#0F2A4A] text-sm font-semibold transition-all whitespace-nowrap shadow-md hover:shadow-lg cursor-pointer"
+                  >
+                    Provision Tenant Instance
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </section>
       </main>
 
       <footer className="bg-white border-t border-[#E2E8F0] py-8">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#5A6578]">
-          <CipherLogo className="w-6 h-6" showText={true} textClassName="text-sm font-bold text-[#0F2A4A]" />
-          <div className="flex flex-wrap items-center gap-6">
-            <a href="#overview" className="hover:text-[#0F2A4A] transition-colors">
-              Overview
-            </a>
-            <a href="#departments" className="hover:text-[#0F2A4A] transition-colors">
-              Modules
-            </a>
-            <a href="#workflows" className="hover:text-[#0F2A4A] transition-colors">
-              Workflows
-            </a>
-            <a href="#roi" className="hover:text-[#0F2A4A] transition-colors">
-              ROI &amp; Pricing
-            </a>
-            <a href="#security" className="hover:text-[#0F2A4A] transition-colors">
-              Security
-            </a>
-            <button
-              type="button"
-              onClick={onEnterLogin}
-              className="hover:text-[#0F2A4A] transition-colors cursor-pointer"
-            >
-              Enterprise Sign In
-            </button>
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#64748B]">
+            <CipherLogo className="w-6 h-6" showText={true} textClassName="text-sm font-bold text-[#0F2A4A]" />
+            <nav aria-label="Footer Navigation" className="flex flex-wrap items-center gap-6">
+              <a href="#overview" className="hover:text-[#0F2A4A] transition-colors">
+                Overview
+              </a>
+              <a href="#departments" className="hover:text-[#0F2A4A] transition-colors">
+                Modules
+              </a>
+              <a href="#workflows" className="hover:text-[#0F2A4A] transition-colors">
+                Workflows
+              </a>
+              <a href="#roi" className="hover:text-[#0F2A4A] transition-colors">
+                ROI &amp; Pricing
+              </a>
+              <a href="#security" className="hover:text-[#0F2A4A] transition-colors">
+                Security
+              </a>
+              <button
+                type="button"
+                onClick={onEnterLogin}
+                className="hover:text-[#0F2A4A] transition-colors cursor-pointer"
+              >
+                Enterprise Sign In
+              </button>
+            </nav>
           </div>
-          <span className="font-mono text-[11px] text-[#64748B]">
-            ABN Registered · High-Assurance Architecture · Zero-Trust RBAC
-          </span>
+          <div className="pt-4 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-mono text-[#64748B]">
+            <span>© {new Date().getFullYear()} CipherSuite. All rights reserved.</span>
+            <span>ABN Registered · High-Assurance Architecture · Zero-Trust Access Control</span>
+          </div>
         </div>
       </footer>
     </div>
