@@ -1,0 +1,324 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { createApp, CreateAppOptions } from './app';
+import { openDatabase } from './db';
+import { seedDemoData } from './seed';
+import { computeInvoiceAmounts } from './domainServices';
+import { escapeCsvCell, hashSessionToken, isSafeSameOrigin } from './security';
+
+async function startTestServer(options?: CreateAppOptions) {
+  const db = openDatabase(':memory:');
+  seedDemoData(db);
+  const app = createApp(db, options);
+  const server = http.createServer(app);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const addr = server.address() as { port: number };
+  const baseUrl = `http://127.0.0.1:${addr.port}`;
+  return { db, server, baseUrl };
+}
+
+async function loginAs(baseUrl: string, email: string, password: string): Promise<string> {
+  const res = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  assert.equal(res.status, 200);
+  const setCookie = res.headers.get('set-cookie') ?? '';
+  const match = setCookie.match(/bizsuite_sid=([^;]+)/);
+  assert.ok(match, 'Session cookie must be returned on login');
+  return `bizsuite_sid=${decodeURIComponent(match[1])}`;
+}
+
+test('computeInvoiceAmounts computes tax, total, and overdue flag', () => {
+  const past = computeInvoiceAmounts(10000, 10, '2020-01-01', 'sent');
+  assert.equal(past.tax_amount, 1000);
+  assert.equal(past.total_amount, 11000);
+  assert.equal(past.status, 'overdue');
+
+  const paid = computeInvoiceAmounts(5000, 8, '2020-01-01', 'paid');
+  assert.equal(paid.total_amount, 5400);
+  assert.equal(paid.status, 'paid');
+});
+
+test('security helpers neutralize CSV formula injection and validate Origin CSRF', () => {
+  assert.equal(escapeCsvCell('=SUM(A1:A2)'), "'=SUM(A1:A2)");
+  assert.equal(escapeCsvCell('+cmd|calc'), "'+cmd|calc");
+  assert.equal(escapeCsvCell('Meridian, "Corp"'), '"Meridian, ""Corp"""');
+
+  assert.equal(isSafeSameOrigin('http://localhost:3000', 'localhost:3000'), true);
+  assert.equal(isSafeSameOrigin('https://evil.example', 'localhost:3000'), false);
+  assert.equal(isSafeSameOrigin(undefined, 'localhost:3000'), true);
+});
+
+test('healthz endpoint reports connected database and sets security headers', async () => {
+  const { server, baseUrl } = await startTestServer();
+  try {
+    const res = await fetch(`${baseUrl}/healthz`);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(res.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+    const body = (await res.json()) as { ok: boolean; db: string };
+    assert.equal(body.ok, true);
+    assert.equal(body.db, 'connected');
+  } finally {
+    server.close();
+  }
+});
+
+test('sessions store SHA-256 token hashes and enforce expiration', async () => {
+  const { db, server, baseUrl } = await startTestServer();
+  try {
+    const cookie = await loginAs(baseUrl, 'demo@example.com', 'demo-pass-2468');
+    const rawToken = cookie.replace('bizsuite_sid=', '');
+    const expectedHash = hashSessionToken(rawToken);
+
+    const row = db
+      .prepare('SELECT token_hash, expires_at FROM sessions WHERE token_hash = ?')
+      .get(expectedHash) as { token_hash: string; expires_at: string } | undefined;
+    assert.ok(row, 'Session should be stored by SHA-256 hash');
+    assert.notEqual(row.token_hash, rawToken);
+
+    // Expire the session in DB and verify access is rejected
+    db.prepare('UPDATE sessions SET expires_at = ? WHERE token_hash = ?').run(
+      '2020-01-01T00:00:00.000Z',
+      expectedHash
+    );
+    const meRes = await fetch(`${baseUrl}/api/auth/me`, { headers: { Cookie: cookie } });
+    const meBody = (await meRes.json()) as { authenticated: boolean };
+    assert.equal(meBody.authenticated, false);
+  } finally {
+    server.close();
+  }
+});
+
+test('strict tenant isolation prevents cross-company reads, edits, deletes, and audit leaks', async () => {
+  const { server, baseUrl } = await startTestServer();
+  try {
+    const meridianCookie = await loginAs(baseUrl, 'demo@example.com', 'demo-pass-2468');
+    const nordicCookie = await loginAs(baseUrl, 'admin@nordiccryo.example', 'demo-pass-2468');
+
+    const meridianDealsRes = await fetch(`${baseUrl}/api/modules/crm/deals`, {
+      headers: { Cookie: meridianCookie },
+    });
+    const meridianDeals = (await meridianDealsRes.json()) as { rows: Array<{ id: string }> };
+    assert.ok(!meridianDeals.rows.some((d) => d.id === 'deal-nordic-1'));
+
+    const deleteAttempt = await fetch(`${baseUrl}/api/modules/crm/deals/deal-nordic-1`, {
+      method: 'DELETE',
+      headers: { Cookie: meridianCookie },
+    });
+    assert.equal(deleteAttempt.status, 404);
+
+    // Meridian audit logs do not contain Nordic login events
+    const auditRes = await fetch(`${baseUrl}/api/audit-logs`, {
+      headers: { Cookie: meridianCookie },
+    });
+    assert.equal(auditRes.status, 200);
+    const auditBody = (await auditRes.json()) as { logs: Array<{ summary: string }> };
+    assert.ok(!auditBody.logs.some((l) => l.summary.includes('nordiccryo')));
+
+    const nordicDealsRes = await fetch(`${baseUrl}/api/modules/crm/deals`, {
+      headers: { Cookie: nordicCookie },
+    });
+    const nordicDeals = (await nordicDealsRes.json()) as { rows: Array<{ id: string }> };
+    assert.equal(nordicDeals.rows.length, 1);
+    assert.equal(nordicDeals.rows[0].id, 'deal-nordic-1');
+  } finally {
+    server.close();
+  }
+});
+
+test('module permissions & RBAC block restricted sales staff from finance, team, audit, and deletes', async () => {
+  const { server, baseUrl } = await startTestServer();
+  try {
+    const salesCookie = await loginAs(baseUrl, 'sales@example.com', 'demo-pass-2468');
+
+    const crmRes = await fetch(`${baseUrl}/api/modules/crm/deals`, {
+      headers: { Cookie: salesCookie },
+    });
+    assert.equal(crmRes.status, 200);
+
+    // Staff cannot delete CRM records (manager or admin required)
+    const deleteRes = await fetch(`${baseUrl}/api/modules/crm/deals/deal-1`, {
+      method: 'DELETE',
+      headers: { Cookie: salesCookie },
+    });
+    assert.equal(deleteRes.status, 403);
+
+    // Sales CANNOT access Finance or Finance CSV export
+    const finRes = await fetch(`${baseUrl}/api/modules/finance/invoices`, {
+      headers: { Cookie: salesCookie },
+    });
+    assert.equal(finRes.status, 403);
+
+    const csvForbidden = await fetch(`${baseUrl}/api/modules/finance/invoices/export`, {
+      headers: { Cookie: salesCookie },
+    });
+    assert.equal(csvForbidden.status, 403);
+
+    // Sales CANNOT access Team admin or Audit logs
+    const teamRes = await fetch(`${baseUrl}/api/team`, {
+      headers: { Cookie: salesCookie },
+    });
+    assert.equal(teamRes.status, 403);
+
+    const auditRes = await fetch(`${baseUrl}/api/audit-logs`, {
+      headers: { Cookie: salesCookie },
+    });
+    assert.equal(auditRes.status, 403);
+  } finally {
+    server.close();
+  }
+});
+
+test('CSRF Origin enforcement and auth rate limiting return 403 and 429', async () => {
+  const { server, baseUrl } = await startTestServer({ authRateLimit: 3 });
+  try {
+    // Mismatched Origin rejected on POST
+    const csrfRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://attacker.example',
+      },
+      body: JSON.stringify({ email: 'demo@example.com', password: 'wrong' }),
+    });
+    assert.equal(csrfRes.status, 403);
+
+    // Exceeding authRateLimit (3) triggers 429
+    for (let i = 0; i < 3; i++) {
+      await fetch(`${baseUrl}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'demo@example.com', password: 'wrong-password' }),
+      });
+    }
+    const rateLimited = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'demo@example.com', password: 'wrong-password' }),
+    });
+    assert.equal(rateLimited.status, 429);
+  } finally {
+    server.close();
+  }
+});
+
+test('hiring a recruitment candidate automatically creates an HR employee and audit entry', async () => {
+  const { server, baseUrl } = await startTestServer();
+  try {
+    const cookie = await loginAs(baseUrl, 'demo@example.com', 'demo-pass-2468');
+
+    const hireRes = await fetch(`${baseUrl}/api/recruitment/candidates/cand-1/hire`, {
+      method: 'POST',
+      headers: { Cookie: cookie },
+    });
+    assert.equal(hireRes.status, 200);
+    const hireBody = (await hireRes.json()) as {
+      candidate: { stage: string };
+      employeeCreated: boolean;
+    };
+    assert.equal(hireBody.candidate.stage, 'Hired');
+    assert.equal(hireBody.employeeCreated, true);
+
+    const empRes = await fetch(`${baseUrl}/api/modules/hr/employees`, {
+      headers: { Cookie: cookie },
+    });
+    const empBody = (await empRes.json()) as { rows: Array<{ email: string }> };
+    assert.ok(empBody.rows.some((e) => e.email === 'lukas.lindholm@example.org'));
+
+    const auditRes = await fetch(`${baseUrl}/api/audit-logs`, { headers: { Cookie: cookie } });
+    const auditBody = (await auditRes.json()) as { logs: Array<{ action: string }> };
+    assert.ok(auditBody.logs.some((l) => l.action === 'candidate_hired'));
+  } finally {
+    server.close();
+  }
+});
+
+test('inventory stock movement updates stock, fires low-stock alert, and blocks negative stock', async () => {
+  const { server, baseUrl } = await startTestServer();
+  try {
+    const cookie = await loginAs(baseUrl, 'demo@example.com', 'demo-pass-2468');
+
+    // Outbound exceeding available stock (28) is rejected
+    const badMov = await fetch(`${baseUrl}/api/modules/inventory/movements`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({
+        product_id: 'prod-1',
+        delta_qty: -999,
+        reason: 'Invalid over-allocation',
+      }),
+    });
+    assert.equal(badMov.status, 400);
+
+    const movRes = await fetch(`${baseUrl}/api/modules/inventory/movements`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({
+        product_id: 'prod-1',
+        delta_qty: -20,
+        reason: 'Emergency Zurich rack buildout',
+      }),
+    });
+    assert.equal(movRes.status, 201);
+    const movBody = (await movRes.json()) as { lowStockTriggered: boolean };
+    assert.equal(movBody.lowStockTriggered, true);
+
+    const prodRes = await fetch(`${baseUrl}/api/modules/inventory/products`, {
+      headers: { Cookie: cookie },
+    });
+    const prodBody = (await prodRes.json()) as { rows: Array<{ id: string; stock_qty: number }> };
+    const prod1 = prodBody.rows.find((p) => p.id === 'prod-1');
+    assert.equal(prod1?.stock_qty, 8);
+  } finally {
+    server.close();
+  }
+});
+
+test('company signup provisions isolated company workspace, CSV export, and assistant context', async () => {
+  const { server, baseUrl } = await startTestServer();
+  try {
+    const signupRes = await fetch(`${baseUrl}/api/auth/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        companyName: 'Helvetia Rail Ops',
+        industry: 'Transportation',
+        fullName: 'Lukas Weber',
+        email: 'lukas@helvetiarail.example',
+        password: 'secure-password-123',
+      }),
+    });
+    assert.equal(signupRes.status, 201);
+    const setCookie = signupRes.headers.get('set-cookie') ?? '';
+    const match = setCookie.match(/bizsuite_sid=([^;]+)/);
+    assert.ok(match);
+    const cookie = `bizsuite_sid=${decodeURIComponent(match[1])}`;
+
+    const dealsRes = await fetch(`${baseUrl}/api/modules/crm/deals`, {
+      headers: { Cookie: cookie },
+    });
+    const deals = (await dealsRes.json()) as { rows: unknown[] };
+    assert.equal(deals.rows.length, 0);
+
+    const csvRes = await fetch(`${baseUrl}/api/modules/crm/deals/export`, {
+      headers: { Cookie: cookie },
+    });
+    assert.equal(csvRes.status, 200);
+    assert.ok((csvRes.headers.get('content-type') ?? '').includes('text/csv'));
+
+    const aiRes = await fetch(`${baseUrl}/api/assistant/ask`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({ question: 'Give me a company summary' }),
+    });
+    assert.equal(aiRes.status, 200);
+    const aiBody = (await aiRes.json()) as { answer: string };
+    assert.ok(aiBody.answer.includes('Helvetia Rail Ops'));
+  } finally {
+    server.close();
+  }
+});

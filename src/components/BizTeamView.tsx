@@ -1,0 +1,457 @@
+import { LogOut, Plus, ShieldAlert, Trash2 } from 'lucide-react';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { ALL_MODULE_KEYS, MODULE_REGISTRY } from '../config/moduleRegistry';
+import { AuditLogItem, ModuleKey, UserProfile, UserRole } from '../types/bizsuite';
+import { apiRequest } from '../utils/apiClient';
+
+interface BizTeamViewProps {
+  currentUserId: string;
+  onSessionsRevoked?: () => void;
+}
+
+export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewProps) {
+  const [tab, setTab] = useState<'members' | 'audit'>('members');
+  const [members, setMembers] = useState<UserProfile[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
+  const [auditFilter, setAuditFilter] = useState('all');
+  const [loading, setLoading] = useState(true);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [role, setRole] = useState<UserRole>('staff');
+  const [selectedModules, setSelectedModules] = useState<ModuleKey[]>([
+    'crm',
+    'analytics',
+    'assistant',
+  ]);
+
+  const loadMembers = async () => {
+    setLoading(true);
+    try {
+      const res = await apiRequest<{ members: UserProfile[] }>('/api/team');
+      setMembers(res.members);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadAuditLogs = useCallback(async () => {
+    setAuditLoading(true);
+    try {
+      const res = await apiRequest<{ logs: AuditLogItem[] }>(
+        `/api/audit-logs?module=${encodeURIComponent(auditFilter)}`
+      );
+      setAuditLogs(res.logs);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setAuditLoading(false);
+    }
+  }, [auditFilter]);
+
+  useEffect(() => {
+    void loadMembers();
+  }, []);
+
+  useEffect(() => {
+    if (tab === 'audit') {
+      void loadAuditLogs();
+    }
+  }, [tab, loadAuditLogs]);
+
+  const toggleNewUserModule = (mod: ModuleKey) => {
+    setSelectedModules((prev) =>
+      prev.includes(mod) ? prev.filter((m) => m !== mod) : [...prev, mod]
+    );
+  };
+
+  const handleInvite = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await apiRequest<{ member: UserProfile }>('/api/team', {
+        method: 'POST',
+        body: JSON.stringify({
+          fullName,
+          email,
+          password,
+          role,
+          allowedModules: selectedModules,
+        }),
+      });
+      setMembers((prev) => [...prev, res.member]);
+      setFullName('');
+      setEmail('');
+      setPassword('');
+      setNotice(`Added ${res.member.fullName} with ${res.member.allowedModules.length} permitted modules.`);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  const handleUpdateAccess = async (member: UserProfile, nextRole: UserRole, nextMods: ModuleKey[]) => {
+    setError(null);
+    try {
+      await apiRequest(`/api/team/${member.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ role: nextRole, allowedModules: nextMods }),
+      });
+      setMembers((prev) =>
+        prev.map((m) =>
+          m.id === member.id ? { ...m, role: nextRole, allowedModules: nextMods } : m
+        )
+      );
+      setNotice(`Updated access permissions for ${member.fullName}.`);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  const handleDelete = async (member: UserProfile) => {
+    setError(null);
+    try {
+      await apiRequest(`/api/team/${member.id}`, { method: 'DELETE' });
+      setMembers((prev) => prev.filter((m) => m.id !== member.id));
+      setNotice(`Removed ${member.fullName} from company workspace.`);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  const handleRevokeAllSessions = async () => {
+    setError(null);
+    try {
+      await apiRequest('/api/auth/logout-all', { method: 'POST' });
+      if (onSessionsRevoked) onSessionsRevoked();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl sm:text-[32px] font-semibold leading-tight tracking-[-0.015em] text-[#111C2C]">
+            Team Management &amp; Security Audit
+          </h1>
+          <p className="text-sm text-[#5A6578] mt-1">
+            Assign roles (Admin, Manager, Staff), enforce per-user floor permissions, and inspect immutable audit events
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleRevokeAllSessions}
+          className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded border border-[#FECACA] bg-white hover:bg-[#FEE2E2] text-xs font-semibold text-[#991B1B] transition-colors whitespace-nowrap"
+        >
+          <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Revoke All Active Sessions</span>
+        </button>
+      </div>
+
+      {/* Tab Switcher */}
+      <div className="flex items-center gap-1 p-1 bg-[#F1F5F9] rounded border border-[#E2E8F0] w-fit">
+        <button
+          type="button"
+          onClick={() => setTab('members')}
+          className={`px-4 py-1.5 text-xs font-semibold rounded transition-colors ${
+            tab === 'members'
+              ? 'bg-white text-[#0F2A4A] shadow-xs'
+              : 'text-[#5A6578] hover:text-[#111C2C]'
+          }`}
+        >
+          Team Members ({members.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('audit')}
+          className={`px-4 py-1.5 text-xs font-semibold rounded transition-colors ${
+            tab === 'audit'
+              ? 'bg-white text-[#0F2A4A] shadow-xs'
+              : 'text-[#5A6578] hover:text-[#111C2C]'
+          }`}
+        >
+          Security Audit Log
+        </button>
+      </div>
+
+      {notice && (
+        <div className="px-4 py-2.5 rounded border border-emerald-200 bg-emerald-50 text-xs font-medium text-emerald-900">
+          {notice}
+        </div>
+      )}
+      {error && (
+        <div role="alert" className="px-4 py-2.5 rounded border border-[#FECACA] bg-[#FEE2E2] text-xs font-medium text-[#991B1B]">
+          {error}
+        </div>
+      )}
+
+      {tab === 'members' ? (
+        <>
+          {/* Invite New Team Member */}
+          <form onSubmit={handleInvite} className="ep-card p-5 space-y-4">
+            <h2 className="font-display text-base font-semibold text-[#111C2C]">
+              Provision Team Account
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label htmlFor="team-name" className="block text-xs font-semibold text-[#111C2C] mb-1">
+                  Full Name
+                </label>
+                <input
+                  id="team-name"
+                  type="text"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Sora Takahashi"
+                  className="w-full h-9 px-3 rounded border border-[#CBD5E1] bg-white text-sm"
+                />
+              </div>
+              <div>
+                <label htmlFor="team-email" className="block text-xs font-semibold text-[#111C2C] mb-1">
+                  Work Email
+                </label>
+                <input
+                  id="team-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="sora@company.com"
+                  className="w-full h-9 px-3 rounded border border-[#CBD5E1] bg-white text-sm"
+                />
+              </div>
+              <div>
+                <label htmlFor="team-password" className="block text-xs font-semibold text-[#111C2C] mb-1">
+                  Initial Password
+                </label>
+                <input
+                  id="team-password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Min 8 characters"
+                  className="w-full h-9 px-3 rounded border border-[#CBD5E1] bg-white text-sm"
+                />
+              </div>
+              <div>
+                <label htmlFor="team-role" className="block text-xs font-semibold text-[#111C2C] mb-1">
+                  Role
+                </label>
+                <select
+                  id="team-role"
+                  value={role}
+                  onChange={(e) => setRole(e.target.value as UserRole)}
+                  className="w-full h-9 px-3 rounded border border-[#CBD5E1] bg-white text-sm"
+                >
+                  <option value="staff">Staff</option>
+                  <option value="manager">Manager</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <span className="block font-mono text-[11px] uppercase tracking-[0.04em] text-[#5A6578] mb-2">
+                Permitted Modules
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {ALL_MODULE_KEYS.map((key) => {
+                  const checked = selectedModules.includes(key);
+                  const label = MODULE_REGISTRY.find((m) => m.key === key)?.shortLabel ?? key;
+                  return (
+                    <label
+                      key={key}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs cursor-pointer ${
+                        checked
+                          ? 'bg-[#F0F3FF] border-[#0F2A4A] text-[#0F2A4A] font-medium'
+                          : 'bg-white border-[#CBD5E1] text-[#5A6578]'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleNewUserModule(key)}
+                        className="accent-[#0F2A4A]"
+                      />
+                      <span>{label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 h-9 px-4 rounded bg-[#0F2A4A] hover:bg-[#1B3E68] text-white text-sm font-semibold"
+              >
+                <Plus className="w-4 h-4" aria-hidden="true" />
+                <span>Add Team Member</span>
+              </button>
+            </div>
+          </form>
+
+          {/* Members Directory */}
+          <section className="ep-card overflow-hidden" aria-label="Company Team Directory">
+            {loading ? (
+              <div className="p-6 h-24 bg-[#F1F5F9] animate-pulse" />
+            ) : (
+              <div className="divide-y divide-[#E2E8F0]">
+                {members.map((member) => (
+                  <div key={member.id} className="p-5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <div className="text-sm font-semibold text-[#111C2C]">
+                          {member.fullName}{' '}
+                          {member.id === currentUserId && (
+                            <span className="font-mono text-[11px] text-[#186777] ml-1">(You)</span>
+                          )}
+                        </div>
+                        <div className="font-mono text-xs text-[#5A6578]">{member.email}</div>
+                      </div>
+
+                      <div className="flex items-center gap-2.5">
+                        <select
+                          aria-label={`Role for ${member.fullName}`}
+                          value={member.role}
+                          onChange={(e) =>
+                            handleUpdateAccess(
+                              member,
+                              e.target.value as UserRole,
+                              member.allowedModules
+                            )
+                          }
+                          className="h-8 px-2.5 rounded border border-[#CBD5E1] bg-white text-xs font-medium text-[#0F2A4A]"
+                        >
+                          <option value="admin">Admin</option>
+                          <option value="manager">Manager</option>
+                          <option value="staff">Staff</option>
+                        </select>
+                        {member.id !== currentUserId && (
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(member)}
+                            aria-label={`Remove ${member.fullName}`}
+                            className="w-8 h-8 rounded border border-[#FECACA] flex items-center justify-center text-[#B91C1C] hover:bg-[#FEE2E2]"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {ALL_MODULE_KEYS.map((key) => {
+                        const active = member.allowedModules.includes(key);
+                        const label = MODULE_REGISTRY.find((m) => m.key === key)?.shortLabel ?? key;
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => {
+                              const next = active
+                                ? member.allowedModules.filter((m) => m !== key)
+                                : [...member.allowedModules, key];
+                              void handleUpdateAccess(member, member.role, next);
+                            }}
+                            aria-pressed={active}
+                            className={`px-2 py-0.5 rounded text-[11px] font-mono border transition-colors ${
+                              active
+                                ? 'bg-[#0F2A4A] border-[#0F2A4A] text-white'
+                                : 'bg-white border-[#CBD5E1] text-[#5A6578] hover:bg-[#F1F5F9]'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </>
+      ) : (
+        /* Security Audit Log Tab */
+        <section className="ep-card overflow-hidden" aria-label="Security Audit Log">
+          <div className="p-4 border-b border-[#E2E8F0] bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs font-medium text-[#0F2A4A]">
+              <ShieldAlert className="w-4 h-4 text-[#186777]" aria-hidden="true" />
+              <span>Immutable Tenant Security &amp; Mutation Trail ({auditLogs.length})</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <label htmlFor="audit-module-filter" className="text-xs text-[#5A6578]">
+                Filter scope:
+              </label>
+              <select
+                id="audit-module-filter"
+                value={auditFilter}
+                onChange={(e) => setAuditFilter(e.target.value)}
+                className="h-8 px-2.5 rounded border border-[#CBD5E1] bg-white text-xs text-[#111C2C]"
+              >
+                <option value="all">All Modules &amp; Auth</option>
+                <option value="security">Authentication &amp; Sessions</option>
+                <option value="team">Team &amp; Permissions</option>
+                <option value="finance">Finance</option>
+                <option value="crm">CRM &amp; Sales</option>
+                <option value="inventory">Inventory</option>
+                <option value="hr">HR</option>
+                <option value="recruitment">Recruitment</option>
+                <option value="automation">Automation</option>
+              </select>
+            </div>
+          </div>
+
+          {auditLoading ? (
+            <div className="p-6 h-28 bg-[#F1F5F9] animate-pulse" />
+          ) : auditLogs.length === 0 ? (
+            <div className="p-8 text-center text-xs text-[#5A6578]">
+              No audit events recorded for this filter yet.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-[#F8FAFC] border-b border-[#CBD5E1]">
+                    <th className="py-2.5 px-4 font-mono text-[11px] uppercase text-[#5A6578]">Timestamp</th>
+                    <th className="py-2.5 px-4 font-mono text-[11px] uppercase text-[#5A6578]">Actor</th>
+                    <th className="py-2.5 px-4 font-mono text-[11px] uppercase text-[#5A6578]">Action</th>
+                    <th className="py-2.5 px-4 font-mono text-[11px] uppercase text-[#5A6578]">Summary</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2E8F0] text-xs">
+                  {auditLogs.map((log) => (
+                    <tr key={log.id} className="hover:bg-[#F8FAFC]">
+                      <td className="py-2.5 px-4 font-mono text-[#5A6578] whitespace-nowrap tabular-nums">
+                        {log.created_at}
+                      </td>
+                      <td className="py-2.5 px-4 whitespace-nowrap">
+                        <span className="font-semibold text-[#111C2C]">{log.actor_name}</span>
+                        <span className="font-mono text-[10px] uppercase text-[#5A6578] ml-1.5">
+                          {log.actor_role}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-4 font-mono text-[#186777] whitespace-nowrap">
+                        {log.action}
+                      </td>
+                      <td className="py-2.5 px-4 text-[#111C2C]">{log.summary}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

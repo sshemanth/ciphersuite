@@ -1,0 +1,1441 @@
+import crypto from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import express, { NextFunction, Request, Response } from 'express';
+import { ALL_MODULE_KEYS, getModuleDefinition } from '../src/config/moduleRegistry';
+import { Company, ModuleKey, UserProfile, UserRole } from '../src/types/bizsuite';
+import { answerExecutiveQuestion } from './assistant';
+import { createId, hashPassword, verifyPassword } from './db';
+import {
+  computeInvoiceAmounts,
+  executeStockMovement,
+  getCompanyAnalytics,
+  getCompanyAuditLogs,
+  hireCandidateToHr,
+  recordAuditLog,
+  searchCompanyRecords,
+  triggerAutomation,
+} from './domainServices';
+import {
+  buildCsvDocument,
+  hashSessionToken,
+  isSafeSameOrigin,
+  SlidingWindowRateLimiter,
+  validatePasswordStrength,
+} from './security';
+
+interface AuthenticatedContext {
+  user: UserProfile;
+  company: Company;
+  tokenHash: string;
+}
+
+export interface CreateAppOptions {
+  authRateLimit?: number;
+  aiRateLimit?: number;
+}
+
+declare global {
+  namespace Express {
+    interface Request {
+      auth?: AuthenticatedContext;
+    }
+  }
+}
+
+const COOKIE_NAME = 'bizsuite_sid';
+
+function parseCookies(cookieHeader: string | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!cookieHeader) return out;
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    const val = decodeURIComponent(part.slice(idx + 1).trim());
+    out[key] = val;
+  }
+  return out;
+}
+
+function getClientIp(req: Request): string {
+  const forwarded = req.headers['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded.trim()) {
+    return forwarded.split(',')[0].trim();
+  }
+  return req.socket?.remoteAddress ?? 'unknown';
+}
+
+function isHttpsRequest(req: Request): boolean {
+  if (req.secure) return true;
+  const proto = req.headers['x-forwarded-proto'];
+  return typeof proto === 'string' && proto.split(',')[0].trim().toLowerCase() === 'https';
+}
+
+function setSessionCookie(req: Request, res: Response, token: string): void {
+  const secureFlag = isHttpsRequest(req) ? '; Secure' : '';
+  res.setHeader(
+    'Set-Cookie',
+    `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=604800${secureFlag}`
+  );
+}
+
+function clearSessionCookie(req: Request, res: Response): void {
+  const secureFlag = isHttpsRequest(req) ? '; Secure' : '';
+  res.setHeader(
+    'Set-Cookie',
+    `${COOKIE_NAME}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0${secureFlag}`
+  );
+}
+
+function slugifyCompany(name: string): string {
+  const base = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 32);
+  return `${base || 'company'}-${crypto.randomBytes(2).toString('hex')}`;
+}
+
+export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): express.Express {
+  const app = express();
+  const rateLimiter = new SlidingWindowRateLimiter();
+  const authRateLimit = options.authRateLimit ?? 30;
+  const aiRateLimit = options.aiRateLimit ?? 25;
+
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '1mb' }));
+
+  // Baseline security headers for every response
+  app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    res.setHeader('X-DNS-Prefetch-Control', 'off');
+    if (req.path.startsWith('/api/')) {
+      res.setHeader('Cache-Control', 'no-store');
+    }
+    next();
+  });
+
+  // Origin CSRF defense on mutating API calls
+  app.use('/api', (req, res, next) => {
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+      const origin = req.headers.origin;
+      const host =
+        (typeof req.headers['x-forwarded-host'] === 'string' &&
+          req.headers['x-forwarded-host'].split(',')[0].trim()) ||
+        req.headers.host;
+      if (!isSafeSameOrigin(origin, host)) {
+        res.status(403).json({ error: 'Cross-origin mutation rejected by CSRF policy.' });
+        return;
+      }
+    }
+    next();
+  });
+
+  // Health Check (/healthz)
+  app.get('/healthz', (_req, res) => {
+    try {
+      db.prepare('SELECT 1 as ok').get();
+      res.json({ ok: true, db: 'connected', timestamp: new Date().toISOString() });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: (err as Error).message });
+    }
+  });
+
+  // Session loader middleware (enforces SHA-256 token lookup + strict expiration)
+  const loadSession = (req: Request): AuthenticatedContext | null => {
+    const cookies = parseCookies(req.headers.cookie);
+    const headerToken = req.headers.authorization?.startsWith('Bearer ')
+      ? req.headers.authorization.slice(7).trim()
+      : undefined;
+    const rawToken = cookies[COOKIE_NAME] || headerToken;
+    if (!rawToken) return null;
+
+    const tokenHash = hashSessionToken(rawToken);
+    const nowIso = new Date().toISOString();
+
+    const row = db
+      .prepare(
+        `SELECT s.token_hash, s.expires_at,
+                u.id as u_id, u.company_id as u_company_id, u.email, u.full_name, u.role, u.allowed_modules, u.created_at as u_created_at,
+                c.id as c_id, c.name as c_name, c.slug as c_slug, c.industry as c_industry, c.created_at as c_created_at
+         FROM sessions s
+         JOIN users u ON u.id = s.user_id
+         JOIN companies c ON c.id = s.company_id
+         WHERE s.token_hash = ?`
+      )
+      .get(tokenHash) as Record<string, string> | undefined;
+
+    if (!row) return null;
+
+    if (row.expires_at <= nowIso) {
+      db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
+      return null;
+    }
+
+    let allowedModules: ModuleKey[] = [];
+    try {
+      allowedModules = JSON.parse(row.allowed_modules) as ModuleKey[];
+    } catch {
+      allowedModules = [];
+    }
+
+    return {
+      tokenHash: row.token_hash,
+      user: {
+        id: row.u_id,
+        companyId: row.u_company_id,
+        email: row.email,
+        fullName: row.full_name,
+        role: row.role as UserRole,
+        allowedModules,
+        createdAt: row.u_created_at,
+      },
+      company: {
+        id: row.c_id,
+        name: row.c_name,
+        slug: row.c_slug,
+        industry: row.c_industry,
+        createdAt: row.c_created_at,
+      },
+    };
+  };
+
+  const requireAuth = (req: Request, res: Response, next: NextFunction) => {
+    const ctx = loadSession(req);
+    if (!ctx) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    req.auth = ctx;
+    next();
+  };
+
+  const requireModule = (moduleKey: ModuleKey) => {
+    return (req: Request, res: Response, next: NextFunction) => {
+      if (!req.auth) {
+        res.status(401).json({ error: 'Authentication required.' });
+        return;
+      }
+      if (!req.auth.user.allowedModules.includes(moduleKey)) {
+        res.status(403).json({
+          error: `Access denied: your account does not have permission for the ${moduleKey} module.`,
+        });
+        return;
+      }
+      next();
+    };
+  };
+
+  const requireAdmin = (req: Request, res: Response, next: NextFunction) => {
+    if (!req.auth) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    if (req.auth.user.role !== 'admin') {
+      res.status(403).json({ error: 'Administrator privileges required.' });
+      return;
+    }
+    next();
+  };
+
+  const requireManagerOrAdmin = (req: Request, res: Response, next: NextFunction) => {
+    if (!req.auth) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    if (req.auth.user.role === 'staff') {
+      res.status(403).json({
+        error: 'Manager or Administrator role is required to delete records.',
+      });
+      return;
+    }
+    next();
+  };
+
+  const issueSession = (req: Request, res: Response, userId: string, companyId: string) => {
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash = hashSessionToken(rawToken);
+    const nowIso = new Date().toISOString();
+    const expiresAt = new Date(Date.now() + 7 * 86400_000).toISOString();
+    const ip = getClientIp(req);
+
+    // Opportunistically prune expired sessions for this user
+    db.prepare('DELETE FROM sessions WHERE user_id = ? AND expires_at <= ?').run(userId, nowIso);
+
+    db.prepare(
+      'INSERT INTO sessions (token_hash, user_id, company_id, expires_at, created_at, ip_address) VALUES (?, ?, ?, ?, ?, ?)'
+    ).run(tokenHash, userId, companyId, expiresAt, nowIso, ip);
+
+    setSessionCookie(req, res, rawToken);
+  };
+
+  // --- Auth Routes ---
+  app.get('/api/auth/me', (req, res) => {
+    const ctx = loadSession(req);
+    if (!ctx) {
+      res.json({ authenticated: false });
+      return;
+    }
+    const unreadRow = db
+      .prepare(
+        'SELECT COUNT(*) as count FROM notifications WHERE company_id = ? AND user_id = ? AND is_read = 0'
+      )
+      .get(ctx.company.id, ctx.user.id) as { count: number };
+
+    res.json({
+      authenticated: true,
+      user: ctx.user,
+      company: ctx.company,
+      unreadNotifications: unreadRow.count,
+    });
+  });
+
+  app.post('/api/auth/signup', (req, res) => {
+    const ip = getClientIp(req);
+    const rl = rateLimiter.consume(`signup:${ip}`, authRateLimit, 60_000);
+    if (!rl.allowed) {
+      res.setHeader('Retry-After', String(rl.retryAfterSec));
+      res.status(429).json({ error: 'Too many signup attempts. Please wait a minute and retry.' });
+      return;
+    }
+
+    const { companyName, industry, fullName, email, password } = req.body as {
+      companyName?: string;
+      industry?: string;
+      fullName?: string;
+      email?: string;
+      password?: string;
+    };
+
+    if (!companyName?.trim() || companyName.trim().length < 2) {
+      res.status(400).json({ error: 'Company name is required (min 2 characters).' });
+      return;
+    }
+    if (!fullName?.trim() || fullName.trim().length < 2) {
+      res.status(400).json({ error: 'Your full name is required.' });
+      return;
+    }
+    if (!email?.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      res.status(400).json({ error: 'Enter a valid work email address.' });
+      return;
+    }
+    const pwErr = validatePasswordStrength(password ?? '');
+    if (pwErr) {
+      res.status(400).json({ error: pwErr });
+      return;
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const existing = db
+      .prepare('SELECT id FROM users WHERE lower(email) = ?')
+      .get(normalizedEmail);
+    if (existing) {
+      res.status(409).json({ error: 'An account with this email already exists.' });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const companyId = createId('comp');
+    const userId = createId('usr');
+    const slug = slugifyCompany(companyName.trim());
+
+    db.prepare(
+      'INSERT INTO companies (id, name, slug, industry, created_at) VALUES (?, ?, ?, ?, ?)'
+    ).run(
+      companyId,
+      companyName.trim(),
+      slug,
+      industry?.trim() || 'Enterprise Operations',
+      now
+    );
+
+    db.prepare(
+      'INSERT INTO users (id, company_id, email, password_hash, full_name, role, allowed_modules, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    ).run(
+      userId,
+      companyId,
+      normalizedEmail,
+      hashPassword(password!),
+      fullName.trim(),
+      'admin',
+      JSON.stringify(ALL_MODULE_KEYS),
+      now
+    );
+
+    db.prepare(
+      'INSERT INTO auto_rules (id, company_id, name, trigger_event, action_type, target_label, enabled) VALUES (?, ?, ?, ?, ?, ?, 1)'
+    ).run(
+      createId('rule'),
+      companyId,
+      'Notify executive lead when deal is won',
+      'deal_won',
+      'notify_user',
+      fullName.trim()
+    );
+
+    db.prepare(
+      'INSERT INTO notifications (id, company_id, user_id, title, message, module_key, is_read, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?)'
+    ).run(
+      createId('not'),
+      companyId,
+      userId,
+      `Welcome to ${companyName.trim()}`,
+      'Your isolated multi-tenant workspace is provisioned across all 10 business modules.',
+      'analytics',
+      now.slice(0, 16).replace('T', ' ') + ' UTC'
+    );
+
+    recordAuditLog(db, {
+      companyId,
+      actorUserId: userId,
+      actorName: fullName.trim(),
+      actorRole: 'admin',
+      action: 'tenant_provisioned',
+      moduleKey: 'team',
+      targetId: companyId,
+      summary: `Provisioned isolated company workspace "${companyName.trim()}" and primary administrator`,
+      ipAddress: ip,
+    });
+
+    issueSession(req, res, userId, companyId);
+
+    res.status(201).json({
+      user: {
+        id: userId,
+        companyId,
+        email: normalizedEmail,
+        fullName: fullName.trim(),
+        role: 'admin',
+        allowedModules: ALL_MODULE_KEYS,
+        createdAt: now,
+      },
+      company: {
+        id: companyId,
+        name: companyName.trim(),
+        slug,
+        industry: industry?.trim() || 'Enterprise Operations',
+        createdAt: now,
+      },
+      unreadNotifications: 1,
+    });
+  });
+
+  app.post('/api/auth/login', (req, res) => {
+    const ip = getClientIp(req);
+    const { email, password } = req.body as { email?: string; password?: string };
+    const normalizedEmail = (email ?? '').trim().toLowerCase();
+
+    const rl = rateLimiter.consume(`login:${ip}:${normalizedEmail}`, authRateLimit, 60_000);
+    if (!rl.allowed) {
+      res.setHeader('Retry-After', String(rl.retryAfterSec));
+      res.status(429).json({ error: 'Too many sign-in attempts. Please wait and try again.' });
+      return;
+    }
+
+    if (!normalizedEmail || !password) {
+      res.status(400).json({ error: 'Email and password are required.' });
+      return;
+    }
+
+    const row = db
+      .prepare(
+        `SELECT u.*, c.name as c_name, c.slug as c_slug, c.industry as c_industry, c.created_at as c_created_at
+         FROM users u
+         JOIN companies c ON c.id = u.company_id
+         WHERE lower(u.email) = ?`
+      )
+      .get(normalizedEmail) as Record<string, string> | undefined;
+
+    if (!row || !verifyPassword(password, row.password_hash)) {
+      if (row) {
+        recordAuditLog(db, {
+          companyId: row.company_id,
+          actorUserId: row.id,
+          actorName: row.full_name,
+          actorRole: row.role,
+          action: 'login_failed',
+          moduleKey: 'security',
+          targetId: row.id,
+          summary: `Failed sign-in attempt for ${normalizedEmail}`,
+          ipAddress: ip,
+        });
+      }
+      res.status(401).json({ error: 'Invalid email or password.' });
+      return;
+    }
+
+    issueSession(req, res, row.id, row.company_id);
+
+    recordAuditLog(db, {
+      companyId: row.company_id,
+      actorUserId: row.id,
+      actorName: row.full_name,
+      actorRole: row.role,
+      action: 'login',
+      moduleKey: 'security',
+      targetId: row.id,
+      summary: `${row.full_name} (${row.role}) signed in`,
+      ipAddress: ip,
+    });
+
+    const unreadRow = db
+      .prepare(
+        'SELECT COUNT(*) as count FROM notifications WHERE company_id = ? AND user_id = ? AND is_read = 0'
+      )
+      .get(row.company_id, row.id) as { count: number };
+
+    res.json({
+      user: {
+        id: row.id,
+        companyId: row.company_id,
+        email: row.email,
+        fullName: row.full_name,
+        role: row.role,
+        allowedModules: JSON.parse(row.allowed_modules) as ModuleKey[],
+        createdAt: row.created_at,
+      },
+      company: {
+        id: row.company_id,
+        name: row.c_name,
+        slug: row.c_slug,
+        industry: row.c_industry,
+        createdAt: row.c_created_at,
+      },
+      unreadNotifications: unreadRow.count,
+    });
+  });
+
+  app.post('/api/auth/logout', (req, res) => {
+    const ctx = loadSession(req);
+    if (ctx) {
+      db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(ctx.tokenHash);
+      recordAuditLog(db, {
+        companyId: ctx.company.id,
+        actorUserId: ctx.user.id,
+        actorName: ctx.user.fullName,
+        actorRole: ctx.user.role,
+        action: 'logout',
+        moduleKey: 'security',
+        targetId: ctx.user.id,
+        summary: `${ctx.user.fullName} signed out`,
+        ipAddress: getClientIp(req),
+      });
+    }
+    clearSessionCookie(req, res);
+    res.json({ ok: true });
+  });
+
+  app.post('/api/auth/logout-all', requireAuth, (req, res) => {
+    db.prepare('DELETE FROM sessions WHERE user_id = ? AND company_id = ?').run(
+      req.auth!.user.id,
+      req.auth!.company.id
+    );
+    recordAuditLog(db, {
+      companyId: req.auth!.company.id,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'sessions_revoked',
+      moduleKey: 'security',
+      targetId: req.auth!.user.id,
+      summary: `Revoked all active sessions for ${req.auth!.user.email}`,
+      ipAddress: getClientIp(req),
+    });
+    clearSessionCookie(req, res);
+    res.json({ ok: true });
+  });
+
+  // --- Analytics, Search & Assistant ---
+  app.get('/api/analytics', requireAuth, requireModule('analytics'), (req, res) => {
+    const summary = getCompanyAnalytics(
+      db,
+      req.auth!.company.id,
+      req.auth!.user.allowedModules
+    );
+    res.json(summary);
+  });
+
+  app.get('/api/search', requireAuth, (req, res) => {
+    const q = String(req.query.q ?? '');
+    const results = searchCompanyRecords(
+      db,
+      req.auth!.company.id,
+      req.auth!.user.allowedModules,
+      q
+    );
+    res.json({ results });
+  });
+
+  app.post('/api/assistant/ask', requireAuth, requireModule('assistant'), async (req, res) => {
+    const rl = rateLimiter.consume(`ai:${req.auth!.user.id}`, aiRateLimit, 60_000);
+    if (!rl.allowed) {
+      res.setHeader('Retry-After', String(rl.retryAfterSec));
+      res.status(429).json({ error: 'Assistant query rate limit reached. Wait briefly before retrying.' });
+      return;
+    }
+
+    const { question } = req.body as { question?: string };
+    if (!question?.trim()) {
+      res.status(400).json({ error: 'Enter a question for the business assistant.' });
+      return;
+    }
+
+    const summary = getCompanyAnalytics(
+      db,
+      req.auth!.company.id,
+      req.auth!.user.allowedModules
+    );
+    const result = await answerExecutiveQuestion(question.trim(), summary);
+    res.json({
+      answer: result.answer,
+      source: result.source,
+      permittedModules: summary.permittedModules,
+    });
+  });
+
+  // --- Notifications ---
+  app.get('/api/notifications', requireAuth, (req, res) => {
+    const rows = db
+      .prepare(
+        'SELECT * FROM notifications WHERE company_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT 30'
+      )
+      .all(req.auth!.company.id, req.auth!.user.id) as Array<Record<string, unknown>>;
+    res.json({
+      notifications: rows.map((r) => ({
+        id: r.id,
+        companyId: r.company_id,
+        userId: r.user_id,
+        title: r.title,
+        message: r.message,
+        moduleKey: r.module_key,
+        isRead: Boolean(r.is_read),
+        createdAt: r.created_at,
+      })),
+    });
+  });
+
+  app.post('/api/notifications/:id/read', requireAuth, (req, res) => {
+    db.prepare(
+      'UPDATE notifications SET is_read = 1 WHERE id = ? AND company_id = ? AND user_id = ?'
+    ).run(String(req.params.id), req.auth!.company.id, req.auth!.user.id);
+    res.json({ ok: true });
+  });
+
+  app.post('/api/notifications/read-all', requireAuth, (req, res) => {
+    db.prepare(
+      'UPDATE notifications SET is_read = 1 WHERE company_id = ? AND user_id = ?'
+    ).run(req.auth!.company.id, req.auth!.user.id);
+    res.json({ ok: true });
+  });
+
+  // --- Security Audit Log (Admin only, company-scoped) ---
+  app.get('/api/audit-logs', requireAuth, requireAdmin, (req, res) => {
+    const moduleFilter = String(req.query.module ?? 'all');
+    const logs = getCompanyAuditLogs(db, req.auth!.company.id, 100, moduleFilter);
+    res.json({ logs });
+  });
+
+  // --- Team Management (Admin only) ---
+  app.get('/api/team', requireAuth, requireAdmin, (req, res) => {
+    const rows = db
+      .prepare(
+        'SELECT id, company_id, email, full_name, role, allowed_modules, created_at FROM users WHERE company_id = ? ORDER BY created_at ASC'
+      )
+      .all(req.auth!.company.id) as Array<Record<string, string>>;
+
+    res.json({
+      members: rows.map((r) => ({
+        id: r.id,
+        companyId: r.company_id,
+        email: r.email,
+        fullName: r.full_name,
+        role: r.role,
+        allowedModules: JSON.parse(r.allowed_modules) as ModuleKey[],
+        createdAt: r.created_at,
+      })),
+    });
+  });
+
+  app.post('/api/team', requireAuth, requireAdmin, (req, res) => {
+    const { fullName, email, password, role, allowedModules } = req.body as {
+      fullName?: string;
+      email?: string;
+      password?: string;
+      role?: UserRole;
+      allowedModules?: ModuleKey[];
+    };
+
+    if (!fullName?.trim() || !email?.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      res.status(400).json({ error: 'Valid full name and email are required.' });
+      return;
+    }
+    const pwErr = validatePasswordStrength(password ?? '');
+    if (pwErr) {
+      res.status(400).json({ error: pwErr });
+      return;
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const existing = db
+      .prepare('SELECT id FROM users WHERE lower(email) = ?')
+      .get(normalizedEmail);
+    if (existing) {
+      res.status(409).json({ error: 'Email is already registered.' });
+      return;
+    }
+
+    const validRole: UserRole =
+      role === 'admin' || role === 'manager' || role === 'staff' ? role : 'staff';
+    const validModules = Array.isArray(allowedModules)
+      ? allowedModules.filter((m) => ALL_MODULE_KEYS.includes(m))
+      : (['analytics', 'assistant'] as ModuleKey[]);
+
+    const id = createId('usr');
+    const now = new Date().toISOString();
+
+    db.prepare(
+      'INSERT INTO users (id, company_id, email, password_hash, full_name, role, allowed_modules, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    ).run(
+      id,
+      req.auth!.company.id,
+      normalizedEmail,
+      hashPassword(password!),
+      fullName.trim(),
+      validRole,
+      JSON.stringify(validModules),
+      now
+    );
+
+    recordAuditLog(db, {
+      companyId: req.auth!.company.id,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'team_member_created',
+      moduleKey: 'team',
+      targetId: id,
+      summary: `Provisioned ${fullName.trim()} (${validRole}) with ${validModules.length} modules`,
+      ipAddress: getClientIp(req),
+    });
+
+    res.status(201).json({
+      member: {
+        id,
+        companyId: req.auth!.company.id,
+        email: normalizedEmail,
+        fullName: fullName.trim(),
+        role: validRole,
+        allowedModules: validModules,
+        createdAt: now,
+      },
+    });
+  });
+
+  app.put('/api/team/:id', requireAuth, requireAdmin, (req, res) => {
+    const targetId = String(req.params.id);
+    const existing = db
+      .prepare('SELECT id, full_name, role FROM users WHERE id = ? AND company_id = ?')
+      .get(targetId, req.auth!.company.id) as
+      | { id: string; full_name: string; role: UserRole }
+      | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Team member not found in your company.' });
+      return;
+    }
+
+    const { role, allowedModules } = req.body as {
+      role?: UserRole;
+      allowedModules?: ModuleKey[];
+    };
+    const validRole: UserRole =
+      role === 'admin' || role === 'manager' || role === 'staff' ? role : 'staff';
+
+    // Prevent removing the last admin in a company
+    if (existing.role === 'admin' && validRole !== 'admin') {
+      const adminCount = db
+        .prepare("SELECT COUNT(*) as c FROM users WHERE company_id = ? AND role = 'admin'")
+        .get(req.auth!.company.id) as { c: number };
+      if (adminCount.c <= 1) {
+        res.status(400).json({ error: 'Cannot demote the last remaining company administrator.' });
+        return;
+      }
+    }
+
+    const validModules = Array.isArray(allowedModules)
+      ? allowedModules.filter((m) => ALL_MODULE_KEYS.includes(m))
+      : [];
+
+    db.prepare(
+      'UPDATE users SET role = ?, allowed_modules = ? WHERE id = ? AND company_id = ?'
+    ).run(validRole, JSON.stringify(validModules), targetId, req.auth!.company.id);
+
+    recordAuditLog(db, {
+      companyId: req.auth!.company.id,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'team_access_updated',
+      moduleKey: 'team',
+      targetId,
+      summary: `Updated ${existing.full_name} to ${validRole} (${validModules.length} modules)`,
+      ipAddress: getClientIp(req),
+    });
+
+    res.json({ ok: true });
+  });
+
+  app.delete('/api/team/:id', requireAuth, requireAdmin, (req, res) => {
+    const targetId = String(req.params.id);
+    if (targetId === req.auth!.user.id) {
+      res.status(400).json({ error: 'You cannot remove your own active admin account.' });
+      return;
+    }
+    const existing = db
+      .prepare('SELECT id, full_name, role FROM users WHERE id = ? AND company_id = ?')
+      .get(targetId, req.auth!.company.id) as
+      | { id: string; full_name: string; role: UserRole }
+      | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Team member not found.' });
+      return;
+    }
+    if (existing.role === 'admin') {
+      const adminCount = db
+        .prepare("SELECT COUNT(*) as c FROM users WHERE company_id = ? AND role = 'admin'")
+        .get(req.auth!.company.id) as { c: number };
+      if (adminCount.c <= 1) {
+        res.status(400).json({ error: 'Cannot remove the last remaining company administrator.' });
+        return;
+      }
+    }
+
+    db.prepare('DELETE FROM users WHERE id = ? AND company_id = ?').run(
+      targetId,
+      req.auth!.company.id
+    );
+
+    recordAuditLog(db, {
+      companyId: req.auth!.company.id,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'team_member_removed',
+      moduleKey: 'team',
+      targetId,
+      summary: `Removed team member ${existing.full_name}`,
+      ipAddress: getClientIp(req),
+    });
+
+    res.json({ ok: true });
+  });
+
+  // --- Workflow Automation Rules ---
+  app.get('/api/automation/rules', requireAuth, requireModule('automation'), (req, res) => {
+    const rules = db
+      .prepare('SELECT * FROM auto_rules WHERE company_id = ? ORDER BY name ASC')
+      .all(req.auth!.company.id);
+    res.json({ rules });
+  });
+
+  app.post('/api/automation/rules', requireAuth, requireModule('automation'), (req, res) => {
+    const { name, trigger_event, action_type, target_label } = req.body as {
+      name?: string;
+      trigger_event?: string;
+      action_type?: string;
+      target_label?: string;
+    };
+    if (!name?.trim() || !trigger_event || !action_type || !target_label?.trim()) {
+      res.status(400).json({ error: 'All automation rule fields are required.' });
+      return;
+    }
+    const id = createId('rule');
+    db.prepare(
+      'INSERT INTO auto_rules (id, company_id, name, trigger_event, action_type, target_label, enabled) VALUES (?, ?, ?, ?, ?, ?, 1)'
+    ).run(id, req.auth!.company.id, name.trim(), trigger_event, action_type, target_label.trim());
+
+    recordAuditLog(db, {
+      companyId: req.auth!.company.id,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'automation_rule_created',
+      moduleKey: 'automation',
+      targetId: id,
+      summary: `Created automation rule "${name.trim()}" (${trigger_event})`,
+      ipAddress: getClientIp(req),
+    });
+
+    const rule = db
+      .prepare('SELECT * FROM auto_rules WHERE id = ? AND company_id = ?')
+      .get(id, req.auth!.company.id);
+    res.status(201).json({ rule });
+  });
+
+  app.put('/api/automation/rules/:id', requireAuth, requireModule('automation'), (req, res) => {
+    const { enabled } = req.body as { enabled?: boolean };
+    const result = db
+      .prepare('UPDATE auto_rules SET enabled = ? WHERE id = ? AND company_id = ?')
+      .run(enabled ? 1 : 0, String(req.params.id), req.auth!.company.id);
+    if (result.changes === 0) {
+      res.status(404).json({ error: 'Rule not found.' });
+      return;
+    }
+    recordAuditLog(db, {
+      companyId: req.auth!.company.id,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'automation_rule_toggled',
+      moduleKey: 'automation',
+      targetId: String(req.params.id),
+      summary: `${enabled ? 'Enabled' : 'Paused'} automation rule ${String(req.params.id)}`,
+      ipAddress: getClientIp(req),
+    });
+    res.json({ ok: true });
+  });
+
+  app.delete(
+    '/api/automation/rules/:id',
+    requireAuth,
+    requireModule('automation'),
+    requireManagerOrAdmin,
+    (req, res) => {
+      const result = db
+        .prepare('DELETE FROM auto_rules WHERE id = ? AND company_id = ?')
+        .run(String(req.params.id), req.auth!.company.id);
+      if (result.changes === 0) {
+        res.status(404).json({ error: 'Rule not found.' });
+        return;
+      }
+      recordAuditLog(db, {
+        companyId: req.auth!.company.id,
+        actorUserId: req.auth!.user.id,
+        actorName: req.auth!.user.fullName,
+        actorRole: req.auth!.user.role,
+        action: 'automation_rule_deleted',
+        moduleKey: 'automation',
+        targetId: String(req.params.id),
+        summary: `Deleted automation rule ${String(req.params.id)}`,
+        ipAddress: getClientIp(req),
+      });
+      res.json({ ok: true });
+    }
+  );
+
+  // --- Special Domain Endpoints ---
+  app.post(
+    '/api/recruitment/candidates/:id/hire',
+    requireAuth,
+    requireModule('recruitment'),
+    (req, res) => {
+      try {
+        const result = hireCandidateToHr(
+          db,
+          req.auth!.company.id,
+          String(req.params.id)
+        );
+        recordAuditLog(db, {
+          companyId: req.auth!.company.id,
+          actorUserId: req.auth!.user.id,
+          actorName: req.auth!.user.fullName,
+          actorRole: req.auth!.user.role,
+          action: 'candidate_hired',
+          moduleKey: 'recruitment',
+          entityKey: 'candidates',
+          targetId: String(req.params.id),
+          summary: `Marked candidate ${String(result.candidate.full_name ?? req.params.id)} Hired (HR created: ${result.employeeCreated})`,
+          ipAddress: getClientIp(req),
+        });
+        res.json(result);
+      } catch (err) {
+        res.status(404).json({ error: (err as Error).message });
+      }
+    }
+  );
+
+  app.get(
+    '/api/support/tickets/:id/replies',
+    requireAuth,
+    requireModule('support'),
+    (req, res) => {
+      const ticket = db
+        .prepare('SELECT id FROM sup_tickets WHERE id = ? AND company_id = ?')
+        .get(String(req.params.id), req.auth!.company.id);
+      if (!ticket) {
+        res.status(404).json({ error: 'Ticket not found.' });
+        return;
+      }
+      const replies = db
+        .prepare(
+          'SELECT * FROM sup_replies WHERE ticket_id = ? AND company_id = ? ORDER BY created_at ASC'
+        )
+        .all(String(req.params.id), req.auth!.company.id);
+      res.json({ replies });
+    }
+  );
+
+  app.post(
+    '/api/support/tickets/:id/replies',
+    requireAuth,
+    requireModule('support'),
+    (req, res) => {
+      const { body } = req.body as { body?: string };
+      if (!body?.trim()) {
+        res.status(400).json({ error: 'Reply body cannot be empty.' });
+        return;
+      }
+      const ticket = db
+        .prepare('SELECT * FROM sup_tickets WHERE id = ? AND company_id = ?')
+        .get(String(req.params.id), req.auth!.company.id) as
+        | { id: string; ticket_code: string }
+        | undefined;
+      if (!ticket) {
+        res.status(404).json({ error: 'Ticket not found.' });
+        return;
+      }
+
+      const id = createId('rep');
+      const now = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+      db.prepare(
+        'INSERT INTO sup_replies (id, company_id, ticket_id, author_name, body, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+      ).run(id, req.auth!.company.id, ticket.id, req.auth!.user.fullName, body.trim(), now);
+
+      recordAuditLog(db, {
+        companyId: req.auth!.company.id,
+        actorUserId: req.auth!.user.id,
+        actorName: req.auth!.user.fullName,
+        actorRole: req.auth!.user.role,
+        action: 'ticket_replied',
+        moduleKey: 'support',
+        entityKey: 'tickets',
+        targetId: ticket.id,
+        summary: `Posted reply on support ticket ${ticket.ticket_code}`,
+        ipAddress: getClientIp(req),
+      });
+
+      const reply = db
+        .prepare('SELECT * FROM sup_replies WHERE id = ? AND company_id = ?')
+        .get(id, req.auth!.company.id);
+      res.status(201).json({ reply });
+    }
+  );
+
+  // --- CSV Export (Company & Module Scoped, Formula-Injection Safe) ---
+  app.get('/api/modules/:moduleKey/:entityKey/export', requireAuth, (req, res) => {
+    const moduleKey = req.params.moduleKey as ModuleKey;
+    const entityKey = String(req.params.entityKey);
+
+    if (!req.auth!.user.allowedModules.includes(moduleKey)) {
+      res.status(403).json({ error: `Access denied for module ${moduleKey}.` });
+      return;
+    }
+
+    const modDef = getModuleDefinition(moduleKey);
+    const entityDef = modDef?.entities?.find((e) => e.key === entityKey);
+    if (!entityDef) {
+      res.status(404).json({ error: 'Unknown module or entity.' });
+      return;
+    }
+
+    const rows = db
+      .prepare(`SELECT * FROM ${entityDef.tableName} WHERE company_id = ?`)
+      .all(req.auth!.company.id) as Array<Record<string, unknown>>;
+
+    const headers = ['ID', ...entityDef.columns.map((c) => c.label)];
+    const matrix = rows.map((row) => [
+      row.id,
+      ...entityDef.columns.map((c) => row[c.key]),
+    ]);
+    const csv = buildCsvDocument(headers, matrix);
+
+    recordAuditLog(db, {
+      companyId: req.auth!.company.id,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'export_csv',
+      moduleKey,
+      entityKey,
+      summary: `Exported ${rows.length} ${entityDef.label} rows to CSV`,
+      ipAddress: getClientIp(req),
+    });
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${req.auth!.company.slug}-${moduleKey}-${entityKey}.csv"`
+    );
+    res.send(csv);
+  });
+
+  // --- Generic Registry-Driven Multi-Tenant CRUD ---
+  app.get('/api/modules/:moduleKey/:entityKey', requireAuth, (req, res) => {
+    const moduleKey = req.params.moduleKey as ModuleKey;
+    const entityKey = String(req.params.entityKey);
+
+    if (!req.auth!.user.allowedModules.includes(moduleKey)) {
+      res.status(403).json({ error: `Access denied for module ${moduleKey}.` });
+      return;
+    }
+
+    const modDef = getModuleDefinition(moduleKey);
+    const entityDef = modDef?.entities?.find((e) => e.key === entityKey);
+    if (!entityDef) {
+      res.status(404).json({ error: 'Unknown module or entity.' });
+      return;
+    }
+
+    const q = String(req.query.q ?? '').trim().toLowerCase();
+    const rows = db
+      .prepare(`SELECT * FROM ${entityDef.tableName} WHERE company_id = ?`)
+      .all(req.auth!.company.id) as Array<Record<string, unknown>>;
+
+    const filtered = q
+      ? rows.filter((row) =>
+          entityDef.searchKeys.some((k) =>
+            String(row[k] ?? '').toLowerCase().includes(q)
+          )
+        )
+      : rows;
+
+    let extraOptions: Record<string, Array<{ value: string; label: string }>> | undefined;
+    if (moduleKey === 'inventory' && entityKey === 'movements') {
+      const products = db
+        .prepare('SELECT id, sku, name, stock_qty FROM inv_products WHERE company_id = ?')
+        .all(req.auth!.company.id) as Array<{
+        id: string;
+        sku: string;
+        name: string;
+        stock_qty: number;
+      }>;
+      extraOptions = {
+        product_id: products.map((p) => ({
+          value: p.id,
+          label: `${p.sku} — ${p.name} (In stock: ${p.stock_qty})`,
+        })),
+      };
+    }
+
+    res.json({ rows: filtered.reverse(), extraOptions });
+  });
+
+  app.post('/api/modules/:moduleKey/:entityKey', requireAuth, (req, res) => {
+    const moduleKey = req.params.moduleKey as ModuleKey;
+    const entityKey = String(req.params.entityKey);
+
+    if (!req.auth!.user.allowedModules.includes(moduleKey)) {
+      res.status(403).json({ error: `Access denied for module ${moduleKey}.` });
+      return;
+    }
+
+    const modDef = getModuleDefinition(moduleKey);
+    const entityDef = modDef?.entities?.find((e) => e.key === entityKey);
+    if (!entityDef) {
+      res.status(404).json({ error: 'Unknown module or entity.' });
+      return;
+    }
+
+    const companyId = req.auth!.company.id;
+    const payload = (req.body ?? {}) as Record<string, unknown>;
+
+    for (const field of entityDef.fields) {
+      if (field.required) {
+        const val = payload[field.key];
+        if (val === undefined || val === null || String(val).trim() === '') {
+          res.status(400).json({ error: `${field.label} is required.` });
+          return;
+        }
+      }
+    }
+
+    if (moduleKey === 'inventory' && entityKey === 'movements') {
+      try {
+        const result = executeStockMovement(db, companyId, {
+          product_id: String(payload.product_id),
+          delta_qty: Number(payload.delta_qty),
+          reason: String(payload.reason),
+        });
+        recordAuditLog(db, {
+          companyId,
+          actorUserId: req.auth!.user.id,
+          actorName: req.auth!.user.fullName,
+          actorRole: req.auth!.user.role,
+          action: 'stock_movement',
+          moduleKey,
+          entityKey,
+          targetId: String(result.movement.id ?? ''),
+          summary: `Stock movement ${Number(payload.delta_qty) > 0 ? '+' : ''}${payload.delta_qty} on ${String(result.updatedProduct.sku ?? payload.product_id)} (${String(payload.reason)})`,
+          ipAddress: getClientIp(req),
+        });
+        res.status(201).json({ row: result.movement, lowStockTriggered: result.lowStockTriggered });
+      } catch (err) {
+        res.status(400).json({ error: (err as Error).message });
+      }
+      return;
+    }
+
+    const id = createId(entityKey.slice(0, 3));
+    const record: Record<string, unknown> = {
+      id,
+      company_id: companyId,
+    };
+
+    for (const field of entityDef.fields) {
+      const raw = payload[field.key];
+      if (field.type === 'number') {
+        const num = Number(raw ?? field.defaultValue ?? 0);
+        if (!Number.isFinite(num)) {
+          res.status(400).json({ error: `${field.label} must be a valid number.` });
+          return;
+        }
+        record[field.key] = num;
+      } else {
+        record[field.key] = String(raw ?? field.defaultValue ?? '').trim();
+      }
+    }
+
+    if (moduleKey === 'finance' && entityKey === 'invoices') {
+      const computed = computeInvoiceAmounts(
+        Number(record.net_amount),
+        Number(record.tax_rate_pct),
+        String(record.due_date),
+        String(record.status)
+      );
+      Object.assign(record, computed);
+    }
+
+    if (moduleKey === 'support' && entityKey === 'tickets') {
+      record.created_at = new Date().toISOString().slice(0, 10);
+    }
+
+    const columns = Object.keys(record);
+    const placeholders = columns.map(() => '?').join(', ');
+    const values = columns.map((c) => record[c] as string | number | null);
+
+    db.prepare(
+      `INSERT INTO ${entityDef.tableName} (${columns.join(', ')}) VALUES (${placeholders})`
+    ).run(...values);
+
+    const labelVal = String(
+      record.title ??
+        record.full_name ??
+        record.name ??
+        record.invoice_number ??
+        record.sku ??
+        record.po_number ??
+        record.ticket_code ??
+        id
+    );
+    recordAuditLog(db, {
+      companyId,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'record_created',
+      moduleKey,
+      entityKey,
+      targetId: id,
+      summary: `Created ${entityDef.singularLabel}: ${labelVal}`,
+      ipAddress: getClientIp(req),
+    });
+
+    if (moduleKey === 'crm' && entityKey === 'deals' && record.stage === 'Won') {
+      triggerAutomation(db, companyId, 'deal_won', {
+        title: `Deal Won: ${record.title}`,
+        message: `${record.account_name} ($${Number(record.value).toLocaleString()}) closed Won.`,
+        moduleKey: 'crm',
+        taskTitle: `Kickoff onboarding for ${record.account_name}`,
+        projectName: 'Customer Onboarding',
+      });
+    }
+
+    if (moduleKey === 'support' && entityKey === 'tickets') {
+      triggerAutomation(db, companyId, 'ticket_created', {
+        title: `New Support Ticket: ${record.ticket_code}`,
+        message: `${record.subject} (${record.customer_name}) assigned to ${record.assignee_name}.`,
+        moduleKey: 'support',
+      });
+    }
+
+    if (moduleKey === 'recruitment' && entityKey === 'candidates' && record.stage === 'Hired') {
+      hireCandidateToHr(db, companyId, id);
+    }
+
+    const created = db
+      .prepare(`SELECT * FROM ${entityDef.tableName} WHERE id = ? AND company_id = ?`)
+      .get(id, companyId);
+    res.status(201).json({ row: created });
+  });
+
+  app.put('/api/modules/:moduleKey/:entityKey/:id', requireAuth, (req, res) => {
+    const moduleKey = req.params.moduleKey as ModuleKey;
+    const entityKey = String(req.params.entityKey);
+    const recordId = String(req.params.id);
+
+    if (!req.auth!.user.allowedModules.includes(moduleKey)) {
+      res.status(403).json({ error: `Access denied for module ${moduleKey}.` });
+      return;
+    }
+
+    const modDef = getModuleDefinition(moduleKey);
+    const entityDef = modDef?.entities?.find((e) => e.key === entityKey);
+    if (!entityDef || entityDef.allowEdit === false) {
+      res.status(404).json({ error: 'Entity cannot be edited.' });
+      return;
+    }
+
+    const companyId = req.auth!.company.id;
+    const existing = db
+      .prepare(`SELECT * FROM ${entityDef.tableName} WHERE id = ? AND company_id = ?`)
+      .get(recordId, companyId) as Record<string, unknown> | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Record not found in your company.' });
+      return;
+    }
+
+    const payload = (req.body ?? {}) as Record<string, unknown>;
+    for (const field of entityDef.fields) {
+      if (field.required) {
+        const val = payload[field.key];
+        if (val === undefined || val === null || String(val).trim() === '') {
+          res.status(400).json({ error: `${field.label} is required.` });
+          return;
+        }
+      }
+    }
+
+    const updates: Record<string, unknown> = {};
+    for (const field of entityDef.fields) {
+      const raw = payload[field.key];
+      if (field.type === 'number') {
+        const num = Number(raw ?? 0);
+        if (!Number.isFinite(num)) {
+          res.status(400).json({ error: `${field.label} must be a valid number.` });
+          return;
+        }
+        updates[field.key] = num;
+      } else {
+        updates[field.key] = String(raw ?? '').trim();
+      }
+    }
+
+    if (moduleKey === 'finance' && entityKey === 'invoices') {
+      const computed = computeInvoiceAmounts(
+        Number(updates.net_amount),
+        Number(updates.tax_rate_pct),
+        String(updates.due_date),
+        String(updates.status)
+      );
+      Object.assign(updates, computed);
+    }
+
+    const setClauses = Object.keys(updates).map((k) => `${k} = ?`);
+    const values = Object.keys(updates).map((k) => updates[k] as string | number | null);
+
+    db.prepare(
+      `UPDATE ${entityDef.tableName} SET ${setClauses.join(', ')} WHERE id = ? AND company_id = ?`
+    ).run(...values, recordId, companyId);
+
+    const labelVal = String(
+      updates.title ??
+        updates.full_name ??
+        updates.name ??
+        updates.invoice_number ??
+        updates.sku ??
+        updates.po_number ??
+        recordId
+    );
+    recordAuditLog(db, {
+      companyId,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'record_updated',
+      moduleKey,
+      entityKey,
+      targetId: recordId,
+      summary: `Updated ${entityDef.singularLabel}: ${labelVal}`,
+      ipAddress: getClientIp(req),
+    });
+
+    if (
+      moduleKey === 'crm' &&
+      entityKey === 'deals' &&
+      updates.stage === 'Won' &&
+      existing.stage !== 'Won'
+    ) {
+      triggerAutomation(db, companyId, 'deal_won', {
+        title: `Deal Won: ${updates.title}`,
+        message: `${updates.account_name} ($${Number(updates.value).toLocaleString()}) transitioned to Won.`,
+        moduleKey: 'crm',
+        taskTitle: `Kickoff onboarding for ${updates.account_name}`,
+        projectName: 'Customer Onboarding',
+      });
+    }
+
+    if (
+      moduleKey === 'recruitment' &&
+      entityKey === 'candidates' &&
+      updates.stage === 'Hired' &&
+      existing.stage !== 'Hired'
+    ) {
+      hireCandidateToHr(db, companyId, recordId);
+    }
+
+    const updated = db
+      .prepare(`SELECT * FROM ${entityDef.tableName} WHERE id = ? AND company_id = ?`)
+      .get(recordId, companyId);
+    res.json({ row: updated });
+  });
+
+  app.delete(
+    '/api/modules/:moduleKey/:entityKey/:id',
+    requireAuth,
+    requireManagerOrAdmin,
+    (req, res) => {
+      const moduleKey = req.params.moduleKey as ModuleKey;
+      const entityKey = String(req.params.entityKey);
+      const recordId = String(req.params.id);
+
+      if (!req.auth!.user.allowedModules.includes(moduleKey)) {
+        res.status(403).json({ error: `Access denied for module ${moduleKey}.` });
+        return;
+      }
+
+      const modDef = getModuleDefinition(moduleKey);
+      const entityDef = modDef?.entities?.find((e) => e.key === entityKey);
+      if (!entityDef || entityDef.allowDelete === false) {
+        res.status(404).json({ error: 'Entity cannot be deleted.' });
+        return;
+      }
+
+      const result = db
+        .prepare(`DELETE FROM ${entityDef.tableName} WHERE id = ? AND company_id = ?`)
+        .run(recordId, req.auth!.company.id);
+
+      if (result.changes === 0) {
+        res.status(404).json({ error: 'Record not found in your company.' });
+        return;
+      }
+
+      recordAuditLog(db, {
+        companyId: req.auth!.company.id,
+        actorUserId: req.auth!.user.id,
+        actorName: req.auth!.user.fullName,
+        actorRole: req.auth!.user.role,
+        action: 'record_deleted',
+        moduleKey,
+        entityKey,
+        targetId: recordId,
+        summary: `Deleted ${entityDef.singularLabel} (${recordId})`,
+        ipAddress: getClientIp(req),
+      });
+
+      res.json({ ok: true });
+    }
+  );
+
+  return app;
+}

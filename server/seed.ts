@@ -1,0 +1,252 @@
+import { DatabaseSync } from 'node:sqlite';
+import { ALL_MODULE_KEYS } from '../src/config/moduleRegistry';
+import { hashPassword } from './db';
+
+export function seedDemoData(db: DatabaseSync): void {
+  const existing = db.prepare('SELECT COUNT(*) as count FROM companies').get() as { count: number };
+  if (existing.count > 0) return;
+
+  const now = '2026-11-13T10:00:00Z';
+
+  // Primary Demo Company: Meridian Dynamics Corp
+  const companyId = 'comp-meridian';
+  db.prepare(
+    'INSERT INTO companies (id, name, slug, industry, created_at) VALUES (?, ?, ?, ?, ?)'
+  ).run(companyId, 'Meridian Dynamics Corp', 'meridian-dynamics', 'Enterprise Systems & Logistics', now);
+
+  const demoPassHash = hashPassword('demo-pass-2468');
+  const adminId = 'usr-demo-admin';
+  const salesId = 'usr-demo-sales';
+  const opsId = 'usr-demo-ops';
+
+  db.prepare(
+    'INSERT INTO users (id, company_id, email, password_hash, full_name, role, allowed_modules, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run(
+    adminId,
+    companyId,
+    'demo@example.com',
+    demoPassHash,
+    'Elena Rostova',
+    'admin',
+    JSON.stringify(ALL_MODULE_KEYS),
+    now
+  );
+
+  db.prepare(
+    'INSERT INTO users (id, company_id, email, password_hash, full_name, role, allowed_modules, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run(
+    salesId,
+    companyId,
+    'sales@example.com',
+    demoPassHash,
+    'Jordan Reed',
+    'staff',
+    JSON.stringify(['crm', 'analytics', 'assistant']),
+    now
+  );
+
+  db.prepare(
+    'INSERT INTO users (id, company_id, email, password_hash, full_name, role, allowed_modules, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run(
+    opsId,
+    companyId,
+    'ops@example.com',
+    demoPassHash,
+    'Marcus Vance',
+    'manager',
+    JSON.stringify(['inventory', 'projects', 'support', 'analytics', 'assistant']),
+    now
+  );
+
+  // HR Departments & Employees
+  const depts = [
+    ['dept-1', 'Core Platform Infrastructure', 'Marcus Vance', 4850000],
+    ['dept-2', 'Commercial & Enterprise Sales', 'Jordan Reed', 2950000],
+    ['dept-3', 'Global Supply & Logistics', 'Claire Beaumont', 3600000],
+    ['dept-4', 'Enterprise Risk & Security', 'Kenji Takahashi', 2400000],
+  ] as const;
+  for (const [id, name, lead, budget] of depts) {
+    db.prepare(
+      'INSERT INTO hr_departments (id, company_id, name, lead_name, budget_allocation) VALUES (?, ?, ?, ?, ?)'
+    ).run(id, companyId, name, lead, budget);
+  }
+
+  const employees = [
+    ['emp-1', 'Elena Rostova', 'demo@example.com', 'Chief Operating Officer', 'Core Platform Infrastructure', 'active', 265000, '2023-03-15'],
+    ['emp-2', 'Marcus Vance', 'ops@example.com', 'VP Infrastructure', 'Core Platform Infrastructure', 'active', 210000, '2023-06-01'],
+    ['emp-3', 'Jordan Reed', 'sales@example.com', 'Enterprise Account Executive', 'Commercial & Enterprise Sales', 'active', 165000, '2024-01-10'],
+    ['emp-4', 'Claire Beaumont', 'c.beaumont@meridian.io', 'Director of Logistics', 'Global Supply & Logistics', 'active', 185000, '2024-04-22'],
+    ['emp-5', 'Kenji Takahashi', 'k.takahashi@meridian.io', 'Principal Security Architect', 'Enterprise Risk & Security', 'on_leave', 198000, '2023-11-04'],
+  ] as const;
+  for (const [id, fullName, email, title, dept, status, salary, hiredDate] of employees) {
+    db.prepare(
+      'INSERT INTO hr_employees (id, company_id, full_name, email, role_title, department_name, status, salary, hired_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    ).run(id, companyId, fullName, email, title, dept, status, salary, hiredDate);
+  }
+
+  db.prepare(
+    'INSERT INTO hr_leave_requests (id, company_id, employee_name, leave_type, start_date, end_date, status) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ).run('lv-1', companyId, 'Kenji Takahashi', 'Annual Leave', '2026-11-12', '2026-11-18', 'approved');
+  db.prepare(
+    'INSERT INTO hr_leave_requests (id, company_id, employee_name, leave_type, start_date, end_date, status) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ).run('lv-2', companyId, 'Claire Beaumont', 'Conference', '2026-11-24', '2026-11-26', 'pending');
+
+  // CRM Contacts & Deals
+  const contacts = [
+    ['cnt-1', 'Henrik Lindqvist', 'Nordics Freight AB', 'h.lindqvist@nordicsfreight.se', '+46 8 501 2340', 'Jordan Reed'],
+    ['cnt-2', 'Dr. Nadia Patel', 'Helios Clearing House', 'n.patel@heliosclearing.com', '+1 212 555 0144', 'Jordan Reed'],
+    ['cnt-3', 'Sophia Chen', 'Pacific Cold-Chain Ltd', 's.chen@pacificcold.sg', '+65 6555 0182', 'Elena Rostova'],
+  ] as const;
+  for (const [id, name, acct, email, phone, owner] of contacts) {
+    db.prepare(
+      'INSERT INTO crm_contacts (id, company_id, full_name, account_name, email, phone, owner_name) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    ).run(id, companyId, name, acct, email, phone, owner);
+  }
+
+  const deals = [
+    ['deal-1', 'EMEA Autonomous Routing License', 'Nordics Freight AB', 420000, 'Negotiation', 'Jordan Reed', '2026-11-28'],
+    ['deal-2', 'Frankfurt Clearing Telemetry Core', 'Helios Clearing House', 680000, 'Won', 'Jordan Reed', '2026-11-05'],
+    ['deal-3', 'APAC Cold-Chain Sensor Grid', 'Pacific Cold-Chain Ltd', 295000, 'Proposal', 'Elena Rostova', '2026-12-10'],
+    ['deal-4', 'Zurich Settlement Node Expansion', 'Helvetia Treasury AG', 540000, 'Qualified', 'Jordan Reed', '2026-12-18'],
+    ['deal-5', 'Rotterdam Harbor Fleet Portal', 'Portline Logistics BV', 185000, 'Lead', 'Jordan Reed', '2027-01-12'],
+  ] as const;
+  for (const [id, title, acct, val, stage, owner, closeDate] of deals) {
+    db.prepare(
+      'INSERT INTO crm_deals (id, company_id, title, account_name, value, stage, owner_name, close_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    ).run(id, companyId, title, acct, val, stage, owner, closeDate);
+  }
+
+  // Finance Invoices & Expenses
+  const invoices = [
+    ['inv-1', 'INV-2026-104', 'Helios Clearing House', 340000, 8, 27200, 367200, '2026-11-30', 'sent'],
+    ['inv-2', 'INV-2026-101', 'Nordics Freight AB', 210000, 8, 16800, 226800, '2026-11-01', 'overdue'],
+    ['inv-3', 'INV-2026-098', 'Portline Logistics BV', 185000, 8, 14800, 199800, '2026-10-25', 'paid'],
+  ] as const;
+  for (const [id, num, client, net, rate, tax, total, due, status] of invoices) {
+    db.prepare(
+      'INSERT INTO fin_invoices (id, company_id, invoice_number, client_name, net_amount, tax_rate_pct, tax_amount, total_amount, due_date, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    ).run(id, companyId, num, client, net, rate, tax, total, due, status);
+  }
+
+  const expenses = [
+    ['exp-1', 'Frankfurt Tier-4 Colocation Power', 'Cloud & Infrastructure', 48500, '2026-11-08', 'approved'],
+    ['exp-2', 'Q4 Institutional Security Audit', 'Professional Services', 32000, '2026-11-10', 'pending'],
+    ['exp-3', 'Rotterdam Port Field Deployment', 'Travel & Logistics', 14200, '2026-11-11', 'reimbursed'],
+  ] as const;
+  for (const [id, desc, cat, amt, dt, status] of expenses) {
+    db.prepare(
+      'INSERT INTO fin_expenses (id, company_id, description, category, amount, expense_date, status) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    ).run(id, companyId, desc, cat, amt, dt, status);
+  }
+
+  // Inventory Products, Suppliers, Movements, POs
+  const products = [
+    ['prod-1', 'HW-BLADE-900', 'High-Density Compute Blade', 'Compute Hardware', 28, 12, 24500],
+    ['prod-2', 'NET-OPT-400G', '400G Fiber Interconnect Transceiver', 'Networking', 14, 15, 3200],
+    ['prod-3', 'SEC-KEY-F2', 'FIDO2 Enterprise Hardware Token', 'Security Custody', 420, 100, 190],
+  ] as const;
+  for (const [id, sku, name, cat, qty, reorder, price] of products) {
+    db.prepare(
+      'INSERT INTO inv_products (id, company_id, sku, name, category, stock_qty, reorder_level, unit_price) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    ).run(id, companyId, sku, name, cat, qty, reorder, price);
+  }
+
+  db.prepare(
+    'INSERT INTO inv_suppliers (id, company_id, name, contact_email, lead_time_days) VALUES (?, ?, ?, ?, ?)'
+  ).run('sup-1', companyId, 'Equinix Hardware Supply', 'orders@equinix-supply.example', 10);
+  db.prepare(
+    'INSERT INTO inv_suppliers (id, company_id, name, contact_email, lead_time_days) VALUES (?, ?, ?, ?, ?)'
+  ).run('sup-2', companyId, 'Nordic Photonics GmbH', 'procurement@nordicphotonics.example', 18);
+
+  db.prepare(
+    'INSERT INTO inv_stock_movements (id, company_id, product_id, product_name, delta_qty, reason, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ).run('mov-1', companyId, 'prod-2', '400G Fiber Interconnect Transceiver', -6, 'Frankfurt failover rack cabling', '2026-11-11 09:15 UTC');
+
+  db.prepare(
+    'INSERT INTO inv_purchase_orders (id, company_id, po_number, supplier_name, total_amount, expected_date, status) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ).run('po-1', companyId, 'PO-2026-408', 'Nordic Photonics GmbH', 96000, '2026-11-22', 'ordered');
+
+  // Projects & Tasks
+  db.prepare(
+    'INSERT INTO proj_projects (id, company_id, code, name, lead_name, due_date, status) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ).run('prj-1', companyId, 'PRJ-201', 'Frankfurt Tier-4 Failover Rollout', 'Marcus Vance', '2026-12-05', 'active');
+  db.prepare(
+    'INSERT INTO proj_projects (id, company_id, code, name, lead_name, due_date, status) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ).run('prj-2', companyId, 'PRJ-202', 'SOC2 Type II Zero-Trust Audit', 'Kenji Takahashi', '2026-12-18', 'active');
+
+  db.prepare(
+    'INSERT INTO proj_tasks (id, company_id, project_name, title, assignee_name, priority, due_date, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run('tsk-1', companyId, 'Frankfurt Tier-4 Failover Rollout', 'Provision redundant 400G optical cross-connects', 'Marcus Vance', 'critical', '2026-11-18', 'in_progress');
+  db.prepare(
+    'INSERT INTO proj_tasks (id, company_id, project_name, title, assignee_name, priority, due_date, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run('tsk-2', companyId, 'SOC2 Type II Zero-Trust Audit', 'Verify hardware key custody logs for APAC', 'Kenji Takahashi', 'high', '2026-11-24', 'todo');
+
+  // Support Tickets & Replies
+  db.prepare(
+    'INSERT INTO sup_tickets (id, company_id, ticket_code, subject, customer_name, assignee_name, priority, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run('tkt-1', companyId, 'SUP-401', 'Latency spike on Stockholm clearing gateway', 'Nordics Freight AB', 'Marcus Vance', 'critical', 'in_progress', '2026-11-12');
+  db.prepare(
+    'INSERT INTO sup_tickets (id, company_id, ticket_code, subject, customer_name, assignee_name, priority, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run('tkt-2', companyId, 'SUP-402', 'Batch CSV invoice export timeout for Q3 archive', 'Helios Clearing House', 'Elena Rostova', 'medium', 'open', '2026-11-13');
+
+  db.prepare(
+    'INSERT INTO sup_replies (id, company_id, ticket_id, author_name, body, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+  ).run('rep-1', companyId, 'tkt-1', 'Marcus Vance', 'Failover routing shifted to secondary Frankfurt fiber ring; monitoring p99 under 38ms.', '2026-11-12 16:40 UTC');
+
+  // Recruitment Openings & Candidates
+  db.prepare(
+    'INSERT INTO rec_openings (id, company_id, title, department_name, location, salary_band, status) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ).run('opn-1', companyId, 'Principal Distributed Systems Architect', 'Core Platform Infrastructure', 'Frankfurt / Hybrid', '$185K - $215K', 'open');
+  db.prepare(
+    'INSERT INTO rec_openings (id, company_id, title, department_name, location, salary_band, status) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ).run('opn-2', companyId, 'Enterprise Solutions Engineer', 'Commercial & Enterprise Sales', 'London / Remote', '$140K - $165K', 'open');
+
+  db.prepare(
+    'INSERT INTO rec_candidates (id, company_id, full_name, email, opening_title, department_name, stage, applied_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run('cand-1', companyId, 'Lukas Lindholm', 'lukas.lindholm@example.org', 'Principal Distributed Systems Architect', 'Core Platform Infrastructure', 'Offer', '2026-11-02');
+  db.prepare(
+    'INSERT INTO rec_candidates (id, company_id, full_name, email, opening_title, department_name, stage, applied_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run('cand-2', companyId, 'Amara Okafor', 'amara.okafor@example.org', 'Enterprise Solutions Engineer', 'Commercial & Enterprise Sales', 'Interview', '2026-11-09');
+
+  // Workflow Automation Rules
+  db.prepare(
+    'INSERT INTO auto_rules (id, company_id, name, trigger_event, action_type, target_label, enabled) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ).run('rule-1', companyId, 'Create onboarding task when deal is won', 'deal_won', 'create_task', 'Elena Rostova', 1);
+  db.prepare(
+    'INSERT INTO auto_rules (id, company_id, name, trigger_event, action_type, target_label, enabled) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ).run('rule-2', companyId, 'Alert operations when SKU stock drops below reorder level', 'stock_low', 'notify_user', 'Marcus Vance', 1);
+  db.prepare(
+    'INSERT INTO auto_rules (id, company_id, name, trigger_event, action_type, target_label, enabled) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ).run('rule-3', companyId, 'Notify HR lead when candidate is marked Hired', 'candidate_hired', 'notify_user', 'Elena Rostova', 1);
+
+  // Initial Notifications
+  db.prepare(
+    'INSERT INTO notifications (id, company_id, user_id, title, message, module_key, is_read, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run('not-1', companyId, adminId, 'Low Stock Alert: 400G Fiber Transceiver', 'NET-OPT-400G is at 14 units (reorder threshold: 15).', 'inventory', 0, '2026-11-11 09:16 UTC');
+  db.prepare(
+    'INSERT INTO notifications (id, company_id, user_id, title, message, module_key, is_read, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run('not-2', companyId, adminId, 'Overdue Invoice Flagged', 'INV-2026-101 ($226,800) for Nordics Freight AB is past due.', 'finance', 0, '2026-11-12 08:00 UTC');
+
+  // Secondary Tenant Company (ensures strict isolation testing & verification)
+  const secondCompanyId = 'comp-nordic';
+  db.prepare(
+    'INSERT INTO companies (id, name, slug, industry, created_at) VALUES (?, ?, ?, ?, ?)'
+  ).run(secondCompanyId, 'Nordic Cryo Systems', 'nordic-cryo', 'Cold-Chain Manufacturing', now);
+
+  db.prepare(
+    'INSERT INTO users (id, company_id, email, password_hash, full_name, role, allowed_modules, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run(
+    'usr-nordic-admin',
+    secondCompanyId,
+    'admin@nordiccryo.example',
+    demoPassHash,
+    'Astrid Solberg',
+    'admin',
+    JSON.stringify(ALL_MODULE_KEYS),
+    now
+  );
+
+  db.prepare(
+    'INSERT INTO crm_deals (id, company_id, title, account_name, value, stage, owner_name, close_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run('deal-nordic-1', secondCompanyId, 'Confidential Cryo Vault Deal', 'Oslo Pharma', 990000, 'Negotiation', 'Astrid Solberg', '2026-12-20');
+}
