@@ -1,0 +1,278 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { useCallback, useEffect, useState } from 'react';
+import { AuthScreen } from './components/AuthScreen';
+import { BizAnalyticsView } from './components/BizAnalyticsView';
+import { BizAssistantView } from './components/BizAssistantView';
+import { BizAutomationView } from './components/BizAutomationView';
+import { BizModuleView } from './components/BizModuleView';
+import { BizSidebar, WorkspaceView } from './components/BizSidebar';
+import { BizTeamView } from './components/BizTeamView';
+import { BizTopBar } from './components/BizTopBar';
+import { LandingPage } from './components/LandingPage';
+import { Company, ModuleKey, UserProfile } from './types/bizsuite';
+import { apiRequest } from './utils/apiClient';
+
+interface AuthSession {
+  user: UserProfile;
+  company: Company;
+  unreadNotifications: number;
+}
+
+type SurfaceMode = 'landing' | 'auth' | 'workspace';
+
+const CRUD_MODULES: ModuleKey[] = [
+  'crm',
+  'finance',
+  'hr',
+  'inventory',
+  'projects',
+  'support',
+  'recruitment',
+];
+
+export default function App() {
+  const [session, setSession] = useState<AuthSession | null>(null);
+  const [bootstrapping, setBootstrapping] = useState(true);
+  const [surface, setSurface] = useState<SurfaceMode>('landing');
+  const [authInitialMode, setAuthInitialMode] = useState<'login' | 'signup'>('login');
+  const [demoLoading, setDemoLoading] = useState(false);
+
+  const [activeView, setActiveView] = useState<WorkspaceView>('analytics');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const pickDefaultView = useCallback((user: UserProfile): WorkspaceView => {
+    if (user.allowedModules.includes('analytics')) return 'analytics';
+    return user.allowedModules[0] ?? 'analytics';
+  }, []);
+
+  const refreshMe = useCallback(async () => {
+    const params = new URLSearchParams(window.location.search);
+    const requestedView = params.get('view');
+
+    try {
+      const data = await apiRequest<
+        { authenticated: false } | ({ authenticated: true } & AuthSession)
+      >('/api/auth/me');
+      if (data.authenticated) {
+        setSession({
+          user: data.user,
+          company: data.company,
+          unreadNotifications: data.unreadNotifications,
+        });
+        setActiveView((curr) => {
+          if (curr === 'team' && data.user.role === 'admin') return 'team';
+          if (data.user.allowedModules.includes(curr as ModuleKey)) return curr;
+          return pickDefaultView(data.user);
+        });
+        setSurface('workspace');
+        return;
+      }
+
+      if (params.get('autostart') === '1') {
+        try {
+          const demo = await apiRequest<AuthSession>('/api/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({
+              email: 'demo@example.com',
+              password: 'demo-pass-2468',
+            }),
+          });
+          setSession(demo);
+          setActiveView(pickDefaultView(demo.user));
+          setSurface('workspace');
+          return;
+        } catch {
+          // Fall back to AuthScreen
+        }
+      }
+
+      setSession(null);
+      if (requestedView === 'login' || requestedView === 'signup') {
+        setAuthInitialMode(requestedView);
+        setSurface('auth');
+      } else {
+        setSurface('landing');
+      }
+    } catch {
+      setSession(null);
+      setSurface('landing');
+    } finally {
+      setBootstrapping(false);
+    }
+  }, [pickDefaultView]);
+
+  useEffect(() => {
+    void refreshMe();
+  }, [refreshMe]);
+
+  const handleAuthenticated = (payload: AuthSession) => {
+    setSession(payload);
+    setActiveView(pickDefaultView(payload.user));
+    setSurface('workspace');
+  };
+
+  const handleLaunchDemoFromLanding = async () => {
+    setDemoLoading(true);
+    try {
+      const demo = await apiRequest<AuthSession>('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: 'demo@example.com',
+          password: 'demo-pass-2468',
+        }),
+      });
+      handleAuthenticated(demo);
+    } catch {
+      setAuthInitialMode('login');
+      setSurface('auth');
+    } finally {
+      setDemoLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await apiRequest('/api/auth/logout', { method: 'POST' });
+    } finally {
+      setSession(null);
+      setMobileMenuOpen(false);
+      setAuthInitialMode('login');
+      setSurface('auth');
+    }
+  };
+
+  const refreshNotificationBadge = async () => {
+    try {
+      const data = await apiRequest<
+        { authenticated: false } | ({ authenticated: true } & AuthSession)
+      >('/api/auth/me');
+      if (data.authenticated) {
+        setSession((prev) =>
+          prev ? { ...prev, unreadNotifications: data.unreadNotifications } : prev
+        );
+      }
+    } catch {
+      // Ignore
+    }
+  };
+
+  if (bootstrapping) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
+        <div className="ep-card px-6 py-5 text-sm font-medium text-[#0F2A4A]">
+          Connecting to BizSuite workspace...
+        </div>
+      </div>
+    );
+  }
+
+  if (surface === 'landing') {
+    return (
+      <LandingPage
+        isAuthenticated={Boolean(session)}
+        companyName={session?.company.name}
+        demoLoading={demoLoading}
+        onEnterLogin={() => {
+          setAuthInitialMode('login');
+          setSurface('auth');
+        }}
+        onEnterSignup={() => {
+          setAuthInitialMode('signup');
+          setSurface('auth');
+        }}
+        onOpenWorkspace={() => setSurface('workspace')}
+        onLaunchDemo={handleLaunchDemoFromLanding}
+      />
+    );
+  }
+
+  if (!session || surface === 'auth') {
+    return (
+      <AuthScreen
+        initialMode={authInitialMode}
+        onBackToLanding={() => setSurface('landing')}
+        onAuthenticated={handleAuthenticated}
+      />
+    );
+  }
+
+  const { user, company, unreadNotifications } = session;
+
+  return (
+    <div className="min-h-screen flex bg-[#F8FAFC] text-[#111C2C]">
+      <BizSidebar
+        company={company}
+        user={user}
+        activeView={activeView}
+        onSelectView={setActiveView}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+        onViewLanding={() => {
+          setMobileMenuOpen(false);
+          setSurface('landing');
+        }}
+        onLogout={handleLogout}
+      />
+
+      <div className="flex-1 min-w-0 flex flex-col">
+        <BizTopBar
+          company={company}
+          activeView={activeView}
+          unreadCount={unreadNotifications}
+          onSelectView={setActiveView}
+          onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          onUnreadCountChange={(count) =>
+            setSession((prev) => (prev ? { ...prev, unreadNotifications: count } : prev))
+          }
+        />
+
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
+          {activeView === 'analytics' && (
+            <BizAnalyticsView
+              user={user}
+              company={company}
+              onNavigate={setActiveView}
+            />
+          )}
+
+          {activeView === 'assistant' && (
+            <BizAssistantView
+              companyName={company.name}
+              allowedModules={user.allowedModules}
+            />
+          )}
+
+          {activeView === 'automation' && (
+            <BizAutomationView userRole={user.role} />
+          )}
+
+          {activeView === 'team' && user.role === 'admin' && (
+            <BizTeamView
+              currentUserId={user.id}
+              onSessionsRevoked={() => {
+                setSession(null);
+                setAuthInitialMode('login');
+                setSurface('auth');
+              }}
+            />
+          )}
+
+          {CRUD_MODULES.includes(activeView as ModuleKey) && (
+            <BizModuleView
+              moduleKey={activeView as ModuleKey}
+              userRole={user.role}
+              onDataMutated={() => void refreshNotificationBadge()}
+            />
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}

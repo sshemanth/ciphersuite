@@ -1,0 +1,94 @@
+import crypto from 'node:crypto';
+
+export function hashSessionToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+export function escapeCsvCell(value: unknown): string {
+  const raw = value === null || value === undefined ? '' : String(value);
+  // Prevent CSV formula injection in spreadsheet software
+  const neutralized = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  if (/[",\n\r]/.test(neutralized)) {
+    return `"${neutralized.replace(/"/g, '""')}"`;
+  }
+  return neutralized;
+}
+
+export function buildCsvDocument(headers: string[], rows: Array<Array<unknown>>): string {
+  const headerLine = headers.map((h) => escapeCsvCell(h)).join(',');
+  const bodyLines = rows.map((row) => row.map((cell) => escapeCsvCell(cell)).join(','));
+  return [headerLine, ...bodyLines].join('\r\n');
+}
+
+export function isSafeSameOrigin(
+  originHeader: string | undefined,
+  hostHeader: string | undefined
+): boolean {
+  // Non-browser / curl / server-to-server calls without an Origin header are allowed;
+  // browsers always send Origin on cross-origin or same-origin fetch POST/PUT/DELETE.
+  if (!originHeader) return true;
+  if (!hostHeader) return false;
+  try {
+    const parsedOrigin = new URL(originHeader);
+    return parsedOrigin.host.toLowerCase() === hostHeader.trim().toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
+export function validatePasswordStrength(password: string): string | null {
+  if (!password || password.length < 8) {
+    return 'Password must be at least 8 characters.';
+  }
+  if (password.length > 128) {
+    return 'Password cannot exceed 128 characters.';
+  }
+  if (/^(.)\1+$/.test(password)) {
+    return 'Choose a stronger password with varied characters.';
+  }
+  return null;
+}
+
+interface RateBucket {
+  timestamps: number[];
+}
+
+export class SlidingWindowRateLimiter {
+  private readonly buckets = new Map<string, RateBucket>();
+
+  consume(
+    key: string,
+    limit: number,
+    windowMs: number,
+    now = Date.now()
+  ): { allowed: boolean; remaining: number; retryAfterSec: number } {
+    const cutoff = now - windowMs;
+    const bucket = this.buckets.get(key) ?? { timestamps: [] };
+    bucket.timestamps = bucket.timestamps.filter((ts) => ts > cutoff);
+
+    if (bucket.timestamps.length >= limit) {
+      const oldest = bucket.timestamps[0] ?? now;
+      const retryAfterSec = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
+      this.buckets.set(key, bucket);
+      return { allowed: false, remaining: 0, retryAfterSec };
+    }
+
+    bucket.timestamps.push(now);
+    this.buckets.set(key, bucket);
+
+    // Occasional cleanup to bound memory
+    if (this.buckets.size > 2000) {
+      for (const [k, b] of this.buckets.entries()) {
+        if (b.timestamps.every((ts) => ts <= cutoff)) {
+          this.buckets.delete(k);
+        }
+      }
+    }
+
+    return {
+      allowed: true,
+      remaining: Math.max(0, limit - bucket.timestamps.length),
+      retryAfterSec: 0,
+    };
+  }
+}
