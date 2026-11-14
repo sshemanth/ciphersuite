@@ -1,8 +1,0 @@
-{
-  "name": "Meridian Executive — Enterprise Operations & Capital Governance",
-  "description": "Executive Precision enterprise workspace for mission-critical resource management, financial approval workflows, and operational analytics.",
-  "requestFramePermissions": [],
-  "majorCapabilities": [
-    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
-  ]
-}

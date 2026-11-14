@@ -133,14 +133,14 @@ export function BizTopBar({
               if (searchResults.length > 0) setSearchOpen(true);
             }}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search company records..."
+            placeholder="Search records"
             className="w-full h-9 pl-8 pr-3 rounded border border-[#CBD5E1] bg-white text-xs text-[#111C2C] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#1E6B7B]/30 focus:border-[#1E6B7B]"
           />
 
           {searchOpen && searchTerm.trim() && (
             <div className="absolute right-0 mt-1.5 w-80 ep-popover z-40 overflow-hidden">
               <div className="px-3 py-2 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between">
-                <span className="font-mono text-[10px] uppercase tracking-[0.04em] text-[#5A6578]">
+                <span className="font-mono text-[11px] text-[#5A6578]">
                   Search Results ({searchResults.length})
                 </span>
                 <button
@@ -169,7 +169,7 @@ export function BizTopBar({
                       <div className="text-xs font-semibold text-[#111C2C] truncate">
                         {item.title}
                       </div>
-                      <div className="font-mono text-[10px] text-[#5A6578] mt-0.5">
+                      <div className="font-mono text-[11px] text-[#5A6578] mt-0.5">
                         {item.subtitle}
                       </div>
                     </button>
@@ -190,7 +190,7 @@ export function BizTopBar({
           >
             <Bell className="w-4 h-4" aria-hidden="true" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#D97736] text-white font-mono text-[10px] font-semibold flex items-center justify-center tabular-nums">
+              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#D97736] text-white font-mono text-[11px] font-semibold flex items-center justify-center tabular-nums">
                 {unreadCount}
               </span>
             )}
@@ -199,7 +199,7 @@ export function BizTopBar({
           {notifOpen && (
             <div className="absolute right-0 mt-1.5 w-80 sm:w-96 ep-popover z-40 overflow-hidden">
               <div className="px-4 py-2.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between">
-                <span className="font-mono text-[11px] font-medium uppercase tracking-[0.04em] text-[#5A6578]">
+                <span className="font-mono text-[11px] font-medium text-[#5A6578]">
                   Notifications
                 </span>
                 <button
@@ -230,12 +230,12 @@ export function BizTopBar({
                         <span className="text-xs font-semibold text-[#111C2C]">
                           {item.title}
                         </span>
-                        <span className="font-mono text-[10px] text-[#5A6578] shrink-0">
+                        <span className="font-mono text-[11px] text-[#5A6578] shrink-0">
                           {item.moduleKey}
                         </span>
                       </div>
                       <p className="text-xs text-[#43474E] mt-1 leading-snug">{item.message}</p>
-                      <span className="block font-mono text-[10px] text-[#74777F] mt-1">
+                      <span className="block font-mono text-[11px] text-[#74777F] mt-1">
                         {item.createdAt}
                       </span>
                     </button>

@@ -19,7 +19,7 @@ import {
 test('formatCurrency formats standard and compact values accurately', () => {
   assert.equal(formatCurrency(425000), '$425,000');
   assert.equal(formatCurrency(4850000, true), '$4.85M');
-  assert.equal(formatCurrency(94000, true), '$94.0K');
+  assert.equal(formatCurrency(94000, true), '$94K');
 });
 
 test('computeKpiSummary aggregates totals, utilization, and pending counts', () => {

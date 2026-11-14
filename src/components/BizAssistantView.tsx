@@ -66,7 +66,7 @@ export function BizAssistantView({ companyName, allowedModules }: BizAssistantVi
     try {
       const res = await apiRequest<{
         answer: string;
-        source: 'gemini' | 'deterministic';
+        source: 'ai' | 'deterministic';
       }>('/api/assistant/ask', {
         method: 'POST',
         body: JSON.stringify({ question: trimmed }),
@@ -78,7 +78,7 @@ export function BizAssistantView({ companyName, allowedModules }: BizAssistantVi
           id: `a-${Date.now()}`,
           role: 'assistant',
           text: res.answer,
-          source: res.source === 'gemini' ? 'Gemini Briefing' : 'Live SQL Summary',
+          source: res.source === 'ai' ? 'AI Briefing' : 'From live data',
         },
       ]);
     } catch (err) {
@@ -106,11 +106,11 @@ export function BizAssistantView({ companyName, allowedModules }: BizAssistantVi
           />
         </div>
         <div>
-          <span className="font-mono text-[11px] uppercase tracking-[0.05em] text-[#186777]">
+          <span className="font-mono text-[11px] text-[#186777]">
             Floor {visual.floorNumber} · Permission-Scoped Intelligence
           </span>
           <h1 className="font-display text-2xl sm:text-[30px] font-semibold leading-tight tracking-[-0.015em] text-[#111C2C] mt-0.5">
-            Executive Business Assistant
+            Business assistant
           </h1>
           <p className="text-sm text-[#5A6578] mt-1">
             Grounded strictly in real-time aggregated metrics from your permitted departments ({allowedModules.join(', ')})
@@ -154,7 +154,7 @@ export function BizAssistantView({ companyName, allowedModules }: BizAssistantVi
               >
                 {m.role === 'assistant' ? renderFormattedText(m.text) : m.text}
                 {m.source && (
-                  <span className="block font-mono text-[10px] text-[#5A6578] mt-2">
+                  <span className="block font-mono text-[11px] text-[#5A6578] mt-2">
                     Source: {m.source}
                   </span>
                 )}
@@ -186,7 +186,7 @@ export function BizAssistantView({ companyName, allowedModules }: BizAssistantVi
             type="text"
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Ask about revenue pipeline, overdue invoices, stock alerts, or headcount..."
+            placeholder="Ask about pipeline, invoices, stock or headcount"
             className="flex-1 h-10 px-3.5 rounded border border-[#CBD5E1] bg-white text-sm text-[#111C2C] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#1E6B7B]/30 focus:border-[#1E6B7B]"
           />
           <button
