@@ -3,6 +3,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { OVERVIEW_VISUALS } from '../config/departmentVisuals';
 import { Company, UserProfile } from '../types/bizsuite';
 import { apiRequest } from '../utils/apiClient';
+import { CipherLogo } from './CipherLogo';
 import { IsometricImage } from './IsometricImage';
 
 interface AuthScreenProps {
@@ -100,10 +101,7 @@ export function AuthScreen({
         <div>
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded bg-[#186777] flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-5 h-5 text-white" aria-hidden="true" />
-              </div>
-              <span className="font-display text-xl font-semibold tracking-tight">CipherSuite</span>
+              <CipherLogo className="w-8 h-8" showText={true} textClassName="text-xl font-bold tracking-tight text-white" badge="SECURE" />
             </div>
 
             {onBackToLanding && (
