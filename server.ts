@@ -12,7 +12,7 @@ if (fs.existsSync('.env')) process.loadEnvFile();
 if (process.argv.includes('--production')) process.env.NODE_ENV = 'production';
 
 const PORT = Number(process.env.PORT || 3000);
-const HOST = process.env.HOST || 'localhost';
+const HOST = process.env.HOST || (process.env.NODE_ENV === 'production' ? '0.0.0.0' : 'localhost');
 
 async function startServer() {
   const db = openDatabase();
