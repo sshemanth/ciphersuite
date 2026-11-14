@@ -165,7 +165,7 @@ export default function App() {
     return (
       <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
         <div className="ep-card px-6 py-5 text-sm font-medium text-[#0F2A4A]">
-          Connecting to BizSuite workspace...
+          Connecting to CipherSuite…
         </div>
       </div>
     );

@@ -97,7 +97,7 @@ export function BizSidebar({
             {!isCollapsed && (
               <div className="min-w-0">
                 <span className="font-display font-semibold text-[16px] tracking-tight text-white block truncate">
-                  BizSuite
+                  CipherSuite
                 </span>
                 <span className="font-mono text-[11px] text-[#7A92B7] block truncate">
                   {company.name}

@@ -42,7 +42,7 @@ async function startServer() {
   }
 
   httpServer.listen(PORT, HOST, () => {
-    console.log(`BizSuite running at http://${HOST}:${PORT}`);
+    console.log(`CipherSuite running at http://${HOST}:${PORT}`);
   });
 }
 
