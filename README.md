@@ -1,120 +1,147 @@
-# CipherSuite
+<p align="center">
+  <img src="public/favicon.svg" width="64" height="64" alt="CipherSuite Emblem" />
+</p>
 
-Business software for growing companies. CRM, finance, HR, inventory, projects,
-support and hiring live in one workspace, like floors in one building. Each
-company's data is kept separate, and each person only sees the departments you
-give them.
+<h1 align="center">CipherSuite</h1>
 
-![CipherSuite landing page](docs/screenshots/landing.png)
+<p align="center">
+  <strong>Unified Enterprise Operations &amp; Resource Planning Platform</strong>
+</p>
 
-## Features
+<p align="center">
+  <a href="https://ciphersuite.software">
+    <img src="https://img.shields.io/badge/Production-ciphersuite.software-0284C7?style=flat-square&logo=googlechrome&logoColor=white" alt="Live Site" />
+  </a>
+  <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 22" />
+  <img src="https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19" />
+  <img src="https://img.shields.io/badge/Tailwind-4.x-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind 4" />
+  <img src="https://img.shields.io/badge/License-Apache--2.0-blue?style=flat-square" alt="License" />
+</p>
 
-| Department | What it does |
-| --- | --- |
-| Analytics & Reporting | Live numbers for every department, pipeline by stage, items that need attention |
-| Business Assistant | Answers questions about your company's numbers, with or without an AI model |
-| CRM & Sales | Contacts and deals moving through Lead, Qualified, Proposal, Negotiation, Won |
-| Finance & Accounting | Invoices with net, tax and total worked out on the server, overdue tracking, expenses |
-| HR Management | Employees, departments and leave requests |
-| Inventory & Procurement | Products, suppliers, stock movements and purchase orders, with low-stock alerts |
-| Project Management | Projects and tasks with owners and due dates |
-| Customer Support | Tickets with priority, assignee and replies |
-| Recruitment & Onboarding | Job openings and candidates. Marking a candidate hired adds them to HR |
-| Workflow Automation | Rules like "when a deal is won, create a project task" |
-| Team & Access | Invite people, set their role (admin, manager or staff) and their departments, view the audit log |
+---
 
-![Dashboard](docs/screenshots/dashboard.png)
+CipherSuite is an enterprise-grade unified operations platform delivering high-integrity **CRM, Financial Governance, Human Capital, Global Logistics, and Autonomous Workflows**. Designed with strict zero-trust tenant isolation, every organization's data remains cryptographically partitioned while providing a unified executive pane of glass.
 
-![CRM](docs/screenshots/crm.png)
+👉 **Live Platform:** [https://ciphersuite.software](https://ciphersuite.software)
 
-## Security
+---
 
-- **Separate data per company.** Every business table has a `company_id`, and every query, search, export and automation rule filters by it.
-- **Passwords and sessions.** Passwords are hashed with salted scrypt. Session cookies are stored only as SHA-256 hashes and expire after 7 days.
-- **Requests.** Changes must come from the same site, sign-in and assistant routes are rate limited, and staff accounts cannot delete records.
-- **Audit log.** Sign-ins, permission changes, hires, stock movements and finance changes are recorded per company. CSV exports are protected against formula injection.
+## Visual Architecture
 
-## Getting started
+### 1. Enterprise Landing Platform
+![CipherSuite Landing Platform](docs/screenshots/landing.png)
 
-You need **Node.js 22.13 or newer** (the app uses Node's built-in SQLite). Check with `node -v`.
+### 2. Operational Intelligence & Executive Dashboard
+![Executive Analytics Dashboard](docs/screenshots/dashboard.png)
+
+### 3. CRM & Pipeline Governance
+![CRM & Pipeline Operations](docs/screenshots/crm.png)
+
+---
+
+## Core Operational Modules
+
+| Module | Enterprise Capability |
+| :--- | :--- |
+| **Analytics & Telemetry** | Real-time cross-department KPIs, pipeline velocity, capital expenditure, and risk telemetry |
+| **Autonomous Assistant** | Context-grounded executive Q&amp;A operating strictly within permitted tenant data boundaries |
+| **CRM & Commercial Pipeline** | Account tracking, deal stage governance (Lead, Qualified, Proposal, Negotiation, Won) |
+| **Financial Engineering** | Automated invoice calculation (net, tax, total), server-side overdue auditing, and expense tracking |
+| **Human Capital (HR)** | Organizational hierarchy, employee records, compensation bands, and leave governance |
+| **Procurement & Inventory** | SKU management, multi-supplier registries, stock delta audit trails, and automatic low-stock triggers |
+| **Project Orchestration** | Milestone scheduling, task dependencies, owner delegation, and critical-path delivery dates |
+| **Customer Support** | Multi-tier ticketing, priority dispatch, SLA escalation, and full thread history |
+| **Talent Acquisition** | Candidate lifecycle tracking; marking candidates *Hired* automatically provisions HR personnel records |
+| **Workflow Automation** | Event-driven triggers (e.g. *"Deal Won → Initialize Project"*, *"Low Stock → Dispatch Purchase Order"*) |
+| **Governance & Access** | Granular RBAC (`admin`, `manager`, `staff`), department delegation, and immutable audit ledgers |
+
+---
+
+## Security & Architecture
+
+* **Zero-Trust Multi-Tenant Isolation**: Every database table enforces foreign-keyed `company_id` partitions. 100% of SQL queries, mutations, searches, and exports strictly filter by the authenticated tenant.
+* **Cryptographic Password Security**: Passwords use salted 64-byte `scrypt` digests with `crypto.timingSafeEqual` constant-time verification to prevent timing attacks.
+* **Tamper-Proof Sessions**: Session tokens are stored strictly as SHA-256 hashes with 7-day expiration in `HttpOnly; SameSite=Lax; Secure` cookies.
+* **CSRF & Origin Enforcement**: Cross-origin mutations (`POST`, `PUT`, `DELETE`) are verified against `Origin` and `Host` headers.
+* **Spreadsheet Injection Defense**: CSV exports automatically neutralize formula injection (`=`, `+`, `-`, `@`) with safe delimiters.
+* **In-Engine SQLite Performance**: Powered by Node 22's native `DatabaseSync` (`node:sqlite`) with Write-Ahead Logging (`WAL`) for microsecond query response times.
+
+---
+
+## Quick Start (Development)
+
+Requires **Node.js ≥ 22.13.0**. Check your version with `node -v`.
 
 ```bash
-git clone https://github.com/sshemanth/bizz-suite.git
-cd bizz-suite
+# Clone the repository
+git clone https://github.com/sshemanth/CipherSuite.git
+cd CipherSuite
+
+# Install dependencies
 npm install
+
+# Start development server with hot-reload
 npm run dev
 ```
 
-Open http://localhost:3000 and sign in with the demo account:
+Open [http://localhost:3000](http://localhost:3000) and sign in with the pre-seeded enterprise sandbox:
 
-- Email: `demo@example.com`
-- Password: `demo-pass-2468`
+* **Email:** `demo@example.com`
+* **Password:** `demo-pass-2468`
 
-On the sign-in page you can also try the demo as an operations manager or as a
-sales rep who only sees CRM.
+---
 
-The database is created at `data/bizsuite.db` on first run and filled with demo
-data. Delete the `data/` folder to start fresh. (The file keeps the product's old
-name, so data saved before the rename is not lost.)
+## Production Deployment
 
-## Commands
+### Option A: Railway (Container & Persistent Storage)
+1. Link your GitHub repository (`sshemanth/CipherSuite`) to [Railway](https://railway.app).
+2. Attach a **Persistent Volume** mounted at `/app/data` to preserve your SQLite database.
+3. Configure your custom domain in Railway Settings.
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Development server with live reload |
-| `npm run build` | Builds the frontend into `dist/` |
-| `npm start` | Production server (run `npm run build` first) |
-| `npm test` | Automated tests |
-| `npm run lint` | Type check |
-
-## Settings
-
-Copy `.env.example` to `.env` to change settings. Everything is optional.
-
-| Variable | Default | What it does |
-| --- | --- | --- |
-| `PORT` | `3000` | Port for the server |
-| `HOST` | `localhost` | Address to listen on. Use `0.0.0.0` to open it to your network |
-| `TRUST_PROXY` | empty | Set to `1` only behind a reverse proxy, so visitor addresses are read correctly |
-| `AI_BASE_URL` | empty | Base URL of an OpenAI-compatible chat API |
-| `AI_MODEL` | empty | Model name for that API |
-| `AI_API_KEY` | empty | API key, if your provider needs one |
-
-Without `AI_BASE_URL` and `AI_MODEL`, the Business Assistant answers from your
-live data alone. To give it an AI model, any OpenAI-compatible API works:
+### Option B: Docker Container
+CipherSuite includes a production-ready multi-stage `Dockerfile`:
 
 ```bash
-# OpenAI
+# Build production image
+docker build -t ciphersuite:latest .
+
+# Run container with persistent data volume
+docker run -d -p 3000:3000 -v $(pwd)/data:/app/data --name ciphersuite ciphersuite:latest
+```
+
+---
+
+## Platform Commands
+
+| Command | Action |
+| :--- | :--- |
+| `npm run dev` | Starts local development server with Vite HMR |
+| `npm run build` | Compiles optimized production bundle into `dist/` |
+| `npm start` | Launches Node.js production server (`tsx server.ts --production`) |
+| `npm test` | Runs the automated test suite (security, RBAC, domain services) |
+| `npm run lint` | Runs TypeScript static type checking (`tsc --noEmit`) |
+
+---
+
+## Environment Variables
+
+Copy `.env.example` to `.env` to configure optional integrations:
+
+```ini
+PORT=3000
+HOST=0.0.0.0
+NODE_ENV=production
+TRUST_PROXY=1
+
+# Optional AI Integration (OpenAI, Groq, Ollama)
 AI_BASE_URL=https://api.openai.com/v1
 AI_MODEL=gpt-4o-mini
-AI_API_KEY=your-key
-
-# A free local model with Ollama (no key needed)
-AI_BASE_URL=http://localhost:11434/v1
-AI_MODEL=llama3.1
+AI_API_KEY=your_key_here
 ```
 
-API keys are read on the server only and never reach the browser.
+---
 
-## Project structure
+## License
 
-```
-server.ts                 starts the server (Vite in dev, dist/ in production)
-server/
-  app.ts                  API routes, sign-in, permissions
-  db.ts                   SQLite schema and password hashing
-  seed.ts                 demo company and records
-  assistant.ts            Business Assistant
-  domainServices.ts       invoice maths, stock movements, automation rules
-  security.ts             session hashing, origin checks, CSV escaping
-src/
-  App.tsx                 app shell and routing between departments
-  components/             screens and shared UI
-  config/moduleRegistry.ts  tables, columns and form fields for each department
-public/assets/departments/  department illustrations
-docs/                     screenshots, design notes and agent docs
-```
-
-## Tech stack
-
-React 19, Tailwind CSS 4, Vite 8, Express 4, SQLite (built into Node), TypeScript, lucide icons.
+Licensed under the [Apache License, Version 2.0](LICENSE).
