@@ -4,7 +4,7 @@ import { DEPARTMENT_VISUALS } from '../config/departmentVisuals';
 import { getModuleDefinition } from '../config/moduleRegistry';
 import { ColumnDefinition, EntityDefinition, ModuleKey, UserRole } from '../types/bizsuite';
 import { apiRequest } from '../utils/apiClient';
-import { formatCurrency } from '../utils/financeLogic';
+import { formatCurrency } from '../utils/format';
 import { BizRecordModal } from './BizRecordModal';
 import { BizStatusBadge } from './BizStatusBadge';
 import { IsometricImage } from './IsometricImage';
