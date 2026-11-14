@@ -140,7 +140,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl sm:text-[32px] font-semibold leading-tight tracking-[-0.015em] text-[#111C2C]">
-            Team Management &amp; Security Audit
+            Team &amp; access
           </h1>
           <p className="text-sm text-[#5A6578] mt-1">
             Assign roles (Admin, Manager, Staff), enforce per-user floor permissions, and inspect immutable audit events
@@ -153,7 +153,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
           className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded border border-[#FECACA] bg-white hover:bg-[#FEE2E2] text-xs font-semibold text-[#991B1B] transition-colors whitespace-nowrap"
         >
           <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Revoke All Active Sessions</span>
+          <span>Sign out all sessions</span>
         </button>
       </div>
 
@@ -179,7 +179,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
               : 'text-[#5A6578] hover:text-[#111C2C]'
           }`}
         >
-          Security Audit Log
+          Audit log
         </button>
       </div>
 
@@ -199,12 +199,12 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
           {/* Invite New Team Member */}
           <form onSubmit={handleInvite} className="ep-card p-5 space-y-4">
             <h2 className="font-display text-base font-semibold text-[#111C2C]">
-              Provision Team Account
+              Add a team member
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
                 <label htmlFor="team-name" className="block text-xs font-semibold text-[#111C2C] mb-1">
-                  Full Name
+                  Full name
                 </label>
                 <input
                   id="team-name"
@@ -217,7 +217,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
               </div>
               <div>
                 <label htmlFor="team-email" className="block text-xs font-semibold text-[#111C2C] mb-1">
-                  Work Email
+                  Work email
                 </label>
                 <input
                   id="team-email"
@@ -230,7 +230,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
               </div>
               <div>
                 <label htmlFor="team-password" className="block text-xs font-semibold text-[#111C2C] mb-1">
-                  Initial Password
+                  Initial password
                 </label>
                 <input
                   id="team-password"
@@ -259,8 +259,8 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
             </div>
 
             <div>
-              <span className="block font-mono text-[11px] uppercase tracking-[0.04em] text-[#5A6578] mb-2">
-                Permitted Modules
+              <span className="block font-mono text-[11px] text-[#5A6578] mb-2">
+                Departments
               </span>
               <div className="flex flex-wrap gap-2">
                 {ALL_MODULE_KEYS.map((key) => {
@@ -294,7 +294,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
                 className="inline-flex items-center gap-1.5 h-9 px-4 rounded bg-[#0F2A4A] hover:bg-[#1B3E68] text-white text-sm font-semibold"
               >
                 <Plus className="w-4 h-4" aria-hidden="true" />
-                <span>Add Team Member</span>
+                <span>Add team member</span>
               </button>
             </div>
           </form>
@@ -381,8 +381,8 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
           </section>
         </>
       ) : (
-        /* Security Audit Log Tab */
-        <section className="ep-card overflow-hidden" aria-label="Security Audit Log">
+        /* Audit log Tab */
+        <section className="ep-card overflow-hidden" aria-label="Audit log">
           <div className="p-4 border-b border-[#E2E8F0] bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs font-medium text-[#0F2A4A]">
               <ShieldAlert className="w-4 h-4 text-[#186777]" aria-hidden="true" />
@@ -398,9 +398,9 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
                 onChange={(e) => setAuditFilter(e.target.value)}
                 className="h-8 px-2.5 rounded border border-[#CBD5E1] bg-white text-xs text-[#111C2C]"
               >
-                <option value="all">All Modules &amp; Auth</option>
-                <option value="security">Authentication &amp; Sessions</option>
-                <option value="team">Team &amp; Permissions</option>
+                <option value="all">All modules &amp; sign-in</option>
+                <option value="security">Sign-in &amp; sessions</option>
+                <option value="team">Team &amp; permissions</option>
                 <option value="finance">Finance</option>
                 <option value="crm">CRM &amp; Sales</option>
                 <option value="inventory">Inventory</option>
@@ -422,10 +422,10 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-[#F8FAFC] border-b border-[#CBD5E1]">
-                    <th className="py-2.5 px-4 font-mono text-[11px] uppercase text-[#5A6578]">Timestamp</th>
-                    <th className="py-2.5 px-4 font-mono text-[11px] uppercase text-[#5A6578]">Actor</th>
-                    <th className="py-2.5 px-4 font-mono text-[11px] uppercase text-[#5A6578]">Action</th>
-                    <th className="py-2.5 px-4 font-mono text-[11px] uppercase text-[#5A6578]">Summary</th>
+                    <th className="py-2.5 px-4 font-mono text-[11px] text-[#5A6578]">Timestamp</th>
+                    <th className="py-2.5 px-4 font-mono text-[11px] text-[#5A6578]">Actor</th>
+                    <th className="py-2.5 px-4 font-mono text-[11px] text-[#5A6578]">Action</th>
+                    <th className="py-2.5 px-4 font-mono text-[11px] text-[#5A6578]">Summary</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E8F0] text-xs">
@@ -436,7 +436,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
                       </td>
                       <td className="py-2.5 px-4 whitespace-nowrap">
                         <span className="font-semibold text-[#111C2C]">{log.actor_name}</span>
-                        <span className="font-mono text-[10px] uppercase text-[#5A6578] ml-1.5">
+                        <span className="font-mono text-[11px] text-[#5A6578] ml-1.5">
                           {log.actor_role}
                         </span>
                       </td>

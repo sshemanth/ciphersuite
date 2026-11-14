@@ -23,12 +23,12 @@ const TRIGGER_LABELS: Record<string, string> = {
   ticket_created: 'When a Support Ticket is Created',
   stock_low: 'When SKU Stock Drops Below Reorder Level',
   candidate_hired: 'When a Candidate is Marked Hired',
-  invoice_overdue: 'When an Invoice Becomes Overdue',
+  invoice_overdue: 'When an invoice becomes overdue',
 };
 
 const ACTION_LABELS: Record<string, string> = {
-  notify_user: 'Send Notification',
-  create_task: 'Create Project Task',
+  notify_user: 'Send notification',
+  create_task: 'Create project task',
 };
 
 export function BizAutomationView({ userRole }: BizAutomationViewProps) {
@@ -124,15 +124,15 @@ export function BizAutomationView({ userRole }: BizAutomationViewProps) {
               style={{ backgroundColor: visual.floorColor }}
               aria-hidden="true"
             />
-            <span className="font-mono text-[11px] uppercase tracking-[0.05em] text-[#5A6578]">
+            <span className="font-mono text-[11px] text-[#5A6578]">
               Floor {visual.floorNumber} · Event Engine
             </span>
           </div>
           <h1 className="font-display text-2xl sm:text-[30px] font-semibold leading-tight tracking-[-0.015em] text-[#111C2C] mt-0.5">
-            Workflow Automation Rules
+            Automation rules
           </h1>
           <p className="text-sm text-[#5A6578] mt-1">
-            Event-driven rules executed automatically when CRM, Inventory, Support, or Recruitment records change
+            Rules that run when CRM, inventory, support or recruitment records change
           </p>
         </div>
       </div>
@@ -140,7 +140,7 @@ export function BizAutomationView({ userRole }: BizAutomationViewProps) {
       {/* Create Rule Form */}
       <form onSubmit={handleCreate} className="ep-card p-5 space-y-4">
         <h2 className="font-display text-base font-semibold text-[#111C2C]">
-          Add Automation Rule
+          Add rule
         </h2>
         {error && (
           <div role="alert" className="px-3 py-2 rounded bg-[#FEE2E2] text-xs text-[#991B1B]">
@@ -150,7 +150,7 @@ export function BizAutomationView({ userRole }: BizAutomationViewProps) {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div>
             <label htmlFor="rule-name" className="block text-xs font-semibold text-[#111C2C] mb-1">
-              Rule Name
+              Rule name
             </label>
             <input
               id="rule-name"
@@ -163,7 +163,7 @@ export function BizAutomationView({ userRole }: BizAutomationViewProps) {
           </div>
           <div>
             <label htmlFor="rule-trigger" className="block text-xs font-semibold text-[#111C2C] mb-1">
-              Trigger Event
+              Trigger
             </label>
             <select
               id="rule-trigger"
@@ -197,7 +197,7 @@ export function BizAutomationView({ userRole }: BizAutomationViewProps) {
           </div>
           <div>
             <label htmlFor="rule-target" className="block text-xs font-semibold text-[#111C2C] mb-1">
-              Assignee / Recipient
+              Assignee or recipient
             </label>
             <div className="flex gap-2">
               <input

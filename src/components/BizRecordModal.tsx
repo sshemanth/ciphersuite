@@ -87,7 +87,7 @@ export function BizRecordModal({
       <div className="relative z-10 w-full max-w-lg rounded-lg ep-modal overflow-hidden">
         <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
           <h2 id="record-modal-title" className="font-display text-lg font-semibold text-[#111C2C]">
-            {initialRecord ? `Edit ${entity.singularLabel}` : `Add ${entity.singularLabel}`}
+            {initialRecord ? `Edit ${entity.singularLabel.toLowerCase()}` : `Add ${entity.singularLabel.toLowerCase()}`}
           </h2>
           <button
             type="button"
@@ -175,7 +175,7 @@ export function BizRecordModal({
               disabled={saving}
               className="h-9 px-4 rounded bg-[#0F2A4A] hover:bg-[#1B3E68] disabled:opacity-60 text-white text-sm font-semibold"
             >
-              {saving ? 'Saving...' : initialRecord ? 'Save Changes' : `Create ${entity.singularLabel}`}
+              {saving ? 'Saving…' : initialRecord ? 'Save changes' : `Create ${entity.singularLabel.toLowerCase()}`}
             </button>
           </div>
         </form>

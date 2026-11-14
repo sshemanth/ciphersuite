@@ -103,7 +103,7 @@ export function AuthScreen({
               <div className="w-9 h-9 rounded bg-[#186777] flex items-center justify-center shrink-0">
                 <ShieldCheck className="w-5 h-5 text-white" aria-hidden="true" />
               </div>
-              <span className="font-display text-xl font-bold tracking-tight">BizSuite</span>
+              <span className="font-display text-xl font-semibold tracking-tight">BizSuite</span>
             </div>
 
             {onBackToLanding && (
@@ -113,13 +113,13 @@ export function AuthScreen({
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-[#D4E3FF] hover:text-white transition-colors whitespace-nowrap"
               >
                 <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Back to Overview</span>
+                <span>Back to overview</span>
               </button>
             )}
           </div>
 
           <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-[-0.02em] leading-tight mt-8 max-w-md [text-wrap:balance]">
-            Enter your company&apos;s isolated operating floors.
+            Sign in to your company&apos;s workspace
           </h1>
           <p className="text-[#D4E3FF]/80 text-sm mt-3 max-w-md leading-relaxed">
             Your workspace adapts automatically to your role and permitted departments, protected
@@ -139,7 +139,7 @@ export function AuthScreen({
         </div>
 
         <div className="pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs text-[#B0C8F0]">
-          <span>Multi-Tenant SQLite Isolation</span>
+          <span>Each company&apos;s data kept separate</span>
           <span className="font-mono text-[11px]">SHA-256 Sessions · RBAC</span>
         </div>
       </div>
@@ -160,7 +160,7 @@ export function AuthScreen({
                   : 'text-[#5A6578] hover:text-[#111C2C]'
               }`}
             >
-              Sign In
+              Sign in
             </button>
             <button
               type="button"
@@ -174,7 +174,7 @@ export function AuthScreen({
                   : 'text-[#5A6578] hover:text-[#111C2C]'
               }`}
             >
-              Create Company Account
+              Create an account
             </button>
           </div>
 
@@ -203,7 +203,7 @@ export function AuthScreen({
               <>
                 <div>
                   <label htmlFor="auth-company" className="block text-xs font-semibold text-[#111C2C] mb-1">
-                    Company Name
+                    Company name
                   </label>
                   <input
                     id="auth-company"
@@ -217,7 +217,7 @@ export function AuthScreen({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label htmlFor="auth-fullname" className="block text-xs font-semibold text-[#111C2C] mb-1">
-                      Your Full Name
+                      Your full name
                     </label>
                     <input
                       id="auth-fullname"
@@ -247,7 +247,7 @@ export function AuthScreen({
 
             <div>
               <label htmlFor="auth-email" className="block text-xs font-semibold text-[#111C2C] mb-1">
-                Work Email
+                Work email
               </label>
               <input
                 id="auth-email"
@@ -279,16 +279,16 @@ export function AuthScreen({
               className="w-full h-10 rounded bg-[#0F2A4A] hover:bg-[#1B3E68] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
             >
               {submitting
-                ? 'Authenticating...'
+                ? 'Signing in…'
                 : mode === 'login'
-                ? 'Sign In'
-                : 'Create Company Workspace'}
+                ? 'Sign in'
+                : 'Create workspace'}
             </button>
           </form>
 
           {/* 1-Click Role-Based Demo Access */}
           <div className="pt-5 border-t border-[#E2E8F0] space-y-2.5">
-            <p className="font-mono text-[11px] uppercase tracking-[0.04em] text-[#5A6578]">
+            <p className="font-mono text-[11px] text-[#5A6578]">
               Role-Based Demo Access (Meridian Dynamics Corp)
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">

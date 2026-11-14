@@ -96,10 +96,10 @@ export function BizSidebar({
             </div>
             {!isCollapsed && (
               <div className="min-w-0">
-                <span className="font-display font-bold text-[16px] tracking-tight text-white block truncate">
+                <span className="font-display font-semibold text-[16px] tracking-tight text-white block truncate">
                   BizSuite
                 </span>
-                <span className="font-mono text-[10px] text-[#7A92B7] block truncate">
+                <span className="font-mono text-[11px] text-[#7A92B7] block truncate">
                   {company.name}
                 </span>
               </div>
@@ -143,7 +143,7 @@ export function BizSidebar({
             return (
               <div key={group.id} className="space-y-1">
                 {!isCollapsed && (
-                  <p className="px-3 pb-1 font-mono text-[10px] font-medium uppercase tracking-[0.06em] text-[#7A92B7]">
+                  <p className="px-3 pb-1 font-mono text-[11px] font-medium text-[#7A92B7]">
                     {group.label}
                   </p>
                 )}
@@ -216,7 +216,7 @@ export function BizSidebar({
               onClick={onViewLanding}
               className="w-full h-8 px-3 rounded border border-white/15 text-xs font-medium text-[#D4E3FF] hover:text-white hover:bg-white/10 transition-colors text-left"
             >
-              Platform Overview
+              Product overview
             </button>
           )}
           <div className={`flex items-center gap-2.5 ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
@@ -230,7 +230,7 @@ export function BizSidebar({
               {!isCollapsed && (
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-white truncate">{user.fullName}</p>
-                  <p className="font-mono text-[10px] uppercase text-[#B0C8F0] truncate">
+                  <p className="font-mono text-[11px] text-[#B0C8F0] truncate">
                     {user.role} · {user.allowedModules.length} modules
                   </p>
                 </div>
