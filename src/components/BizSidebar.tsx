@@ -156,17 +156,20 @@ export function BizSidebar({
                       onClick={() => handleNav(mod.key)}
                       aria-current={active ? 'page' : undefined}
                       title={isCollapsed ? mod.label : undefined}
-                      className={`w-full flex items-center gap-3 rounded px-3 h-9 text-[13px] font-medium transition-colors ${
+                      className={`w-full flex items-center gap-3 rounded-lg px-3 h-9 text-[13px] font-medium transition-all relative ${
                         isCollapsed ? 'justify-center px-0' : ''
                       } ${
                         active
-                          ? 'bg-[#00152F] text-white'
-                          : 'text-[#D4E3FF]/80 hover:bg-white/8 hover:text-white'
+                          ? 'bg-gradient-to-r from-[#0284C7]/20 to-[#0284C7]/5 text-white font-semibold shadow-inner'
+                          : 'text-[#D4E3FF]/75 hover:bg-white/5 hover:text-white'
                       }`}
                     >
+                      {active && !isCollapsed && (
+                        <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-[#38BDF8] shadow-[0_0_8px_#38BDF8]" />
+                      )}
                       <Icon
-                        className={`w-4 h-4 shrink-0 ${
-                          active ? 'text-[#A5EAFD]' : 'text-[#7A92B7]'
+                        className={`w-4 h-4 shrink-0 transition-transform ${
+                          active ? 'text-[#38BDF8] scale-105' : 'text-[#7A92B7]'
                         }`}
                         aria-hidden="true"
                       />
@@ -183,17 +186,20 @@ export function BizSidebar({
                     onClick={() => handleNav('team')}
                     aria-current={activeView === 'team' ? 'page' : undefined}
                     title={isCollapsed ? 'Team & Access' : undefined}
-                    className={`w-full flex items-center gap-3 rounded px-3 h-9 text-[13px] font-medium transition-colors ${
+                    className={`w-full flex items-center gap-3 rounded-lg px-3 h-9 text-[13px] font-medium transition-all relative ${
                       isCollapsed ? 'justify-center px-0' : ''
                     } ${
                       activeView === 'team'
-                        ? 'bg-[#00152F] text-white'
-                        : 'text-[#D4E3FF]/80 hover:bg-white/8 hover:text-white'
+                        ? 'bg-gradient-to-r from-[#0284C7]/20 to-[#0284C7]/5 text-white font-semibold shadow-inner'
+                        : 'text-[#D4E3FF]/75 hover:bg-white/5 hover:text-white'
                     }`}
                   >
+                    {activeView === 'team' && !isCollapsed && (
+                      <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-[#38BDF8] shadow-[0_0_8px_#38BDF8]" />
+                    )}
                     <Users
-                      className={`w-4 h-4 shrink-0 ${
-                        activeView === 'team' ? 'text-[#A5EAFD]' : 'text-[#7A92B7]'
+                      className={`w-4 h-4 shrink-0 transition-transform ${
+                        activeView === 'team' ? 'text-[#38BDF8] scale-105' : 'text-[#7A92B7]'
                       }`}
                       aria-hidden="true"
                     />

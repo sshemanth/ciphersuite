@@ -1,5 +1,5 @@
-import { Bell, Check, Menu, Search } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Bell, Check, Menu, Search, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { getModuleDefinition } from '../config/moduleRegistry';
 import { Company, ModuleKey, NotificationItem, SearchResultItem } from '../types/bizsuite';
 import { apiRequest } from '../utils/apiClient';
@@ -25,6 +25,7 @@ export function BizTopBar({
   const [searchTerm, setSearchTerm] = useState('');
   const [searchResults, setSearchResults] = useState<SearchResultItem[]>([]);
   const [searchOpen, setSearchOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -33,6 +34,22 @@ export function BizTopBar({
     activeView === 'team'
       ? 'Team & Access'
       : getModuleDefinition(activeView as ModuleKey)?.label ?? 'Workspace';
+
+  // Global keyboard shortcut for search (⌘K / Ctrl+K) and Escape
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        if (searchResults.length > 0) setSearchOpen(true);
+      } else if (e.key === 'Escape') {
+        setSearchOpen(false);
+        setNotifOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [searchResults.length]);
 
   useEffect(() => {
     const q = searchTerm.trim();
@@ -91,41 +108,43 @@ export function BizTopBar({
   };
 
   return (
-    <header className="sticky top-0 z-30 h-16 bg-white border-b border-[#E2E8F0] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
-      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+    <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+      <div className="flex items-center gap-2 sm:gap-3.5 min-w-0">
         <button
           type="button"
           onClick={onOpenMobileMenu}
           aria-label="Open navigation menu"
-          className="md:hidden inline-flex items-center justify-center w-10 h-10 -ml-2 rounded text-[#0F2A4A] hover:bg-[#F1F5F9] shrink-0"
+          className="md:hidden inline-flex items-center justify-center w-10 h-10 -ml-2 rounded-lg text-[#0F2A4A] hover:bg-[#F1F5F9] shrink-0"
         >
           <Menu className="w-5 h-5" />
         </button>
 
         <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm min-w-0">
-          <span className="hidden lg:inline text-[#5A6578] whitespace-nowrap truncate max-w-[180px]">
-            {company.name}
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#F1F5F9] border border-[#E2E8F0] text-xs font-medium text-[#43474E] max-w-[160px] truncate">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse shrink-0" title="Active Tenant" />
+            <span className="truncate">{company.name}</span>
           </span>
-          <span className="hidden lg:inline text-[#CBD5E1]" aria-hidden="true">
+          <span className="hidden sm:inline text-[#94A3B8]" aria-hidden="true">
             /
           </span>
-          <span className="font-display font-semibold text-[#111C2C] text-[15px] sm:text-[17px] truncate">
+          <h1 className="font-display font-bold text-[#111C2C] text-[16px] sm:text-[18px] tracking-tight truncate">
             {viewTitle}
-          </span>
+          </h1>
         </nav>
       </div>
 
-      <div className="flex items-center gap-2.5 shrink-0">
-        {/* Global Tenant Search */}
-        <div className="relative hidden sm:block w-56 md:w-72">
+      <div className="flex items-center gap-3 shrink-0">
+        {/* Global Tenant Search with Cmd+K hint */}
+        <div className="relative hidden sm:block w-64 md:w-80">
           <Search
-            className="w-4 h-4 text-[#5A6578] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <label htmlFor="global-tenant-search" className="sr-only">
             Search permitted company records
           </label>
           <input
+            ref={searchInputRef}
             id="global-tenant-search"
             type="text"
             value={searchTerm}
@@ -133,28 +152,44 @@ export function BizTopBar({
               if (searchResults.length > 0) setSearchOpen(true);
             }}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search records"
-            className="w-full h-9 pl-8 pr-3 rounded border border-[#CBD5E1] bg-white text-xs text-[#111C2C] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#1E6B7B]/30 focus:border-[#1E6B7B]"
+            placeholder="Search records, accounts, invoices..."
+            className="w-full h-9 pl-9 pr-14 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white focus:bg-white text-xs text-[#111C2C] placeholder:text-[#94A3B8] transition-all focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
           />
+          {searchTerm ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm('');
+                setSearchOpen(false);
+              }}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#43474E] p-0.5"
+              aria-label="Clear search"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          ) : (
+            <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-[#CBD5E1] bg-white text-[10px] font-mono text-[#64748B] shadow-2xs pointer-events-none">
+              <span className="text-xs">⌘</span>K
+            </kbd>
+          )}
 
           {searchOpen && searchTerm.trim() && (
-            <div className="absolute right-0 mt-1.5 w-80 ep-popover z-40 overflow-hidden">
-              <div className="px-3 py-2 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between">
-                <span className="font-mono text-[11px] text-[#5A6578]">
-                  Search Results ({searchResults.length})
+            <div className="absolute right-0 mt-2 w-88 ep-popover z-40 overflow-hidden">
+              <div className="px-3.5 py-2.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between">
+                <span className="font-mono text-[11px] font-semibold text-[#0F2A4A]">
+                  Results ({searchResults.length})
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setSearchOpen(false)}
-                  className="text-xs text-[#5A6578] hover:text-[#111C2C]"
-                >
-                  Close
-                </button>
+                <span className="text-[11px] text-[#64748B]">
+                  Press <kbd className="px-1 py-0.5 rounded bg-white border border-[#CBD5E1]">esc</kbd> to close
+                </span>
               </div>
               {searchResults.length === 0 ? (
-                <p className="p-4 text-xs text-[#5A6578]">No matching records found.</p>
+                <div className="p-5 text-center">
+                  <p className="text-xs text-[#64748B]">No records found matching "{searchTerm}"</p>
+                  <p className="text-[11px] text-[#94A3B8] mt-1">Try searching by client name, invoice ID, or SKU</p>
+                </div>
               ) : (
-                <div className="max-h-72 overflow-y-auto divide-y divide-[#E2E8F0]">
+                <div className="max-h-80 overflow-y-auto divide-y divide-[#E2E8F0]">
                   {searchResults.map((item) => (
                     <button
                       key={`${item.moduleKey}-${item.id}`}
@@ -164,12 +199,17 @@ export function BizTopBar({
                         setSearchTerm('');
                         onSelectView(item.moduleKey);
                       }}
-                      className="w-full text-left px-3.5 py-2.5 hover:bg-[#F8FAFC] transition-colors"
+                      className="w-full text-left px-4 py-2.5 hover:bg-[#F0F3FF] transition-colors group"
                     >
-                      <div className="text-xs font-semibold text-[#111C2C] truncate">
-                        {item.title}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[#111C2C] group-hover:text-[#0284C7] truncate">
+                          {item.title}
+                        </span>
+                        <span className="font-mono text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#E0F2FE] text-[#0369A1] font-semibold shrink-0">
+                          {item.moduleKey}
+                        </span>
                       </div>
-                      <div className="font-mono text-[11px] text-[#5A6578] mt-0.5">
+                      <div className="font-mono text-[11px] text-[#5A6578] mt-0.5 truncate">
                         {item.subtitle}
                       </div>
                     </button>
@@ -186,26 +226,37 @@ export function BizTopBar({
             type="button"
             onClick={handleToggleNotif}
             aria-label={`Notifications (${unreadCount} unread)`}
-            className="relative inline-flex items-center justify-center w-9 h-9 rounded border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-[#0F2A4A] transition-colors"
+            className={`relative inline-flex items-center justify-center w-9 h-9 rounded-lg border transition-all ${
+              unreadCount > 0
+                ? 'border-[#0284C7]/40 bg-[#F0F9FF] text-[#0284C7]'
+                : 'border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-[#0F2A4A]'
+            }`}
           >
             <Bell className="w-4 h-4" aria-hidden="true" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#D97736] text-white font-mono text-[11px] font-semibold flex items-center justify-center tabular-nums">
+              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#EA580C] text-white font-mono text-[10px] font-bold flex items-center justify-center tabular-nums shadow-xs animate-pulse">
                 {unreadCount}
               </span>
             )}
           </button>
 
           {notifOpen && (
-            <div className="absolute right-0 mt-1.5 w-80 sm:w-96 ep-popover z-40 overflow-hidden">
-              <div className="px-4 py-2.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between">
-                <span className="font-mono text-[11px] font-medium text-[#5A6578]">
-                  Notifications
-                </span>
+            <div className="absolute right-0 mt-2 w-80 sm:w-96 ep-popover z-40 overflow-hidden">
+              <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="font-display text-xs font-bold text-[#0F2A4A]">
+                    Activity & Alerts
+                  </span>
+                  {unreadCount > 0 && (
+                    <span className="px-1.5 py-0.2 rounded-full bg-[#EA580C]/10 text-[#EA580C] text-[10px] font-bold">
+                      {unreadCount} new
+                    </span>
+                  )}
+                </div>
                 <button
                   type="button"
                   onClick={handleMarkAllRead}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#186777] hover:text-[#0F2A4A]"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#0284C7] hover:text-[#0369A1] transition-colors"
                 >
                   <Check className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Mark all read</span>
@@ -213,9 +264,10 @@ export function BizTopBar({
               </div>
               <div className="max-h-80 overflow-y-auto divide-y divide-[#E2E8F0]">
                 {notifications.length === 0 ? (
-                  <p className="p-5 text-xs text-[#5A6578] text-center">
-                    No notifications recorded yet.
-                  </p>
+                  <div className="p-8 text-center">
+                    <p className="text-xs font-medium text-[#43474E]">All caught up!</p>
+                    <p className="text-[11px] text-[#94A3B8] mt-1">No pending operational alerts</p>
+                  </div>
                 ) : (
                   notifications.map((item) => (
                     <button
@@ -223,19 +275,19 @@ export function BizTopBar({
                       type="button"
                       onClick={() => handleMarkOneRead(item)}
                       className={`w-full text-left px-4 py-3 hover:bg-[#F8FAFC] transition-colors ${
-                        item.isRead ? 'opacity-70' : 'bg-[#F0F3FF]/50'
+                        item.isRead ? 'opacity-65' : 'bg-[#F0F9FF]/60'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold text-[#111C2C]">
                           {item.title}
                         </span>
-                        <span className="font-mono text-[11px] text-[#5A6578] shrink-0">
+                        <span className="font-mono text-[10px] font-semibold text-[#0284C7] bg-[#E0F2FE] px-1.5 py-0.5 rounded shrink-0 uppercase">
                           {item.moduleKey}
                         </span>
                       </div>
                       <p className="text-xs text-[#43474E] mt-1 leading-snug">{item.message}</p>
-                      <span className="block font-mono text-[11px] text-[#74777F] mt-1">
+                      <span className="block font-mono text-[10px] text-[#94A3B8] mt-1.5">
                         {item.createdAt}
                       </span>
                     </button>

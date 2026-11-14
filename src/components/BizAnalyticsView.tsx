@@ -143,22 +143,23 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
           <button
             type="button"
             onClick={() => onNavigate('crm')}
-            className="ep-card p-5 text-left hover:border-[#186777] transition-colors"
+            className="ep-card-interactive p-5 text-left bg-white hover:border-[#0284C7] transition-all cursor-pointer group"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] font-medium text-[#5A6578] whitespace-nowrap">
-                Active pipeline
+              <span className="font-mono text-[11px] font-semibold text-[#5A6578] uppercase tracking-wider">
+                Pipeline Value
               </span>
-              <span className="font-mono text-[11px] text-[#186777] tabular-nums whitespace-nowrap">
+              <span className="font-mono text-[11px] text-[#0369A1] bg-[#E0F2FE] px-2 py-0.5 rounded-full font-bold tabular-nums">
                 {kpis.openDealsCount ?? 0} deals
               </span>
             </div>
-            <p className="font-display text-[28px] font-medium text-[#111C2C] tabular-nums mt-2">
+            <p className="font-display text-[28px] font-bold text-[#111C2C] group-hover:text-[#0284C7] transition-colors tabular-nums mt-2">
               {formatCurrency(kpis.pipelineValue ?? 0, true)}
             </p>
-            <p className="text-xs text-[#5A6578] mt-1.5 font-mono tabular-nums">
-              {formatCurrency(kpis.wonDealsValue ?? 0, true)} closed won
-            </p>
+            <div className="flex items-center justify-between text-xs text-[#5A6578] mt-2 font-mono tabular-nums border-t border-[#F1F5F9] pt-2">
+              <span>Won: {formatCurrency(kpis.wonDealsValue ?? 0, true)}</span>
+              <span className="text-[#10B981] font-semibold">▲ Active</span>
+            </div>
           </button>
         )}
 
@@ -166,22 +167,23 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
           <button
             type="button"
             onClick={() => onNavigate('finance')}
-            className="ep-card p-5 text-left hover:border-[#186777] transition-colors"
+            className="ep-card-interactive p-5 text-left bg-white hover:border-[#0284C7] transition-all cursor-pointer group"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] font-medium text-[#5A6578] whitespace-nowrap">
-                Invoiced total
+              <span className="font-mono text-[11px] font-semibold text-[#5A6578] uppercase tracking-wider">
+                Invoiced Ledger
               </span>
-              <span className="font-mono text-[11px] text-[#D97736] tabular-nums whitespace-nowrap">
+              <span className="font-mono text-[11px] text-[#C2410C] bg-[#FFEDD5] px-2 py-0.5 rounded-full font-bold tabular-nums">
                 {kpis.overdueInvoicesCount ?? 0} overdue
               </span>
             </div>
-            <p className="font-display text-[28px] font-medium text-[#111C2C] tabular-nums mt-2">
+            <p className="font-display text-[28px] font-bold text-[#111C2C] group-hover:text-[#0284C7] transition-colors tabular-nums mt-2">
               {formatCurrency(kpis.invoicedTotal ?? 0, true)}
             </p>
-            <p className="text-xs text-[#5A6578] mt-1.5 font-mono tabular-nums">
-              {formatCurrency(kpis.totalExpenses ?? 0, true)} in expenses
-            </p>
+            <div className="flex items-center justify-between text-xs text-[#5A6578] mt-2 font-mono tabular-nums border-t border-[#F1F5F9] pt-2">
+              <span>Expenses: {formatCurrency(kpis.totalExpenses ?? 0, true)}</span>
+              <span className="text-[#0284C7] font-semibold">● Net-30</span>
+            </div>
           </button>
         )}
 
@@ -189,24 +191,27 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
           <button
             type="button"
             onClick={() => onNavigate('hr')}
-            className="ep-card p-5 text-left hover:border-[#186777] transition-colors"
+            className="ep-card-interactive p-5 text-left bg-white hover:border-[#0284C7] transition-all cursor-pointer group"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] font-medium text-[#5A6578] whitespace-nowrap">
-                Team headcount
+              <span className="font-mono text-[11px] font-semibold text-[#5A6578] uppercase tracking-wider">
+                Active Headcount
               </span>
-              <span className="font-mono text-[11px] text-[#5A6578] tabular-nums whitespace-nowrap">
+              <span className="font-mono text-[11px] text-[#5A6578] bg-[#F1F5F9] px-2 py-0.5 rounded-full font-bold tabular-nums">
                 {kpis.pendingLeaveRequests ?? 0} on leave
               </span>
             </div>
-            <p className="font-display text-[28px] font-medium text-[#111C2C] tabular-nums mt-2">
+            <p className="font-display text-[28px] font-bold text-[#111C2C] group-hover:text-[#0284C7] transition-colors tabular-nums mt-2">
               {kpis.activeEmployees ?? 0}
             </p>
-            <p className="text-xs text-[#5A6578] mt-1.5 font-mono tabular-nums">
-              {has('recruitment')
-                ? `${kpis.openPositionsCount ?? 0} open roles · ${kpis.activeCandidatesCount ?? 0} candidates`
-                : 'Active headcount'}
-            </p>
+            <div className="flex items-center justify-between text-xs text-[#5A6578] mt-2 font-mono tabular-nums border-t border-[#F1F5F9] pt-2 truncate">
+              <span>
+                {has('recruitment')
+                  ? `${kpis.openPositionsCount ?? 0} roles · ${kpis.activeCandidatesCount ?? 0} candidates`
+                  : 'Full Staff'}
+              </span>
+              <span className="text-[#10B981] font-semibold">● Stable</span>
+            </div>
           </button>
         )}
 
@@ -214,22 +219,25 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
           <button
             type="button"
             onClick={() => onNavigate('inventory')}
-            className="ep-card p-5 text-left hover:border-[#186777] transition-colors"
+            className="ep-card-interactive p-5 text-left bg-white hover:border-[#0284C7] transition-all cursor-pointer group"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] font-medium text-[#5A6578] whitespace-nowrap">
-                Catalog SKUs
+              <span className="font-mono text-[11px] font-semibold text-[#5A6578] uppercase tracking-wider">
+                Tracked SKUs
               </span>
-              <span className="font-mono text-[11px] text-[#D97736] tabular-nums whitespace-nowrap">
+              <span className="font-mono text-[11px] text-[#C2410C] bg-[#FFEDD5] px-2 py-0.5 rounded-full font-bold tabular-nums">
                 {kpis.lowStockCount ?? 0} low stock
               </span>
             </div>
-            <p className="font-display text-[28px] font-medium text-[#111C2C] tabular-nums mt-2">
+            <p className="font-display text-[28px] font-bold text-[#111C2C] group-hover:text-[#0284C7] transition-colors tabular-nums mt-2">
               {kpis.productCount ?? 0}
             </p>
-            <p className="text-xs text-[#5A6578] mt-1.5 font-mono tabular-nums">
-              {has('support') ? `${kpis.openTicketsCount ?? 0} open support tickets` : 'Tracked catalog'}
-            </p>
+            <div className="flex items-center justify-between text-xs text-[#5A6578] mt-2 font-mono tabular-nums border-t border-[#F1F5F9] pt-2 truncate">
+              <span>
+                {has('support') ? `${kpis.openTicketsCount ?? 0} support tickets` : 'Active catalog'}
+              </span>
+              <span className="text-[#F59E0B] font-semibold">● Monitored</span>
+            </div>
           </button>
         )}
       </div>
