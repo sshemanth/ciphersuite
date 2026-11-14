@@ -1,4 +1,3 @@
-import { GoogleGenAI } from '@google/genai';
 import { AnalyticsSummary } from '../src/types/bizsuite';
 
 function formatMoney(v: number | undefined): string {
@@ -73,9 +72,15 @@ export function buildDeterministicBriefing(
 export async function answerExecutiveQuestion(
   question: string,
   summary: AnalyticsSummary
-): Promise<{ answer: string; source: 'gemini' | 'deterministic' }> {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+): Promise<{ answer: string; source: 'ai' | 'deterministic' }> {
+  // Optional AI provider. Any OpenAI-compatible chat API works
+  // (OpenAI, Groq, a local Ollama server, etc.). Without it, the
+  // assistant answers from the live SQL summary instead.
+  const baseUrl = process.env.AI_BASE_URL?.trim().replace(/\/+$/, '');
+  const model = process.env.AI_MODEL?.trim();
+  const apiKey = process.env.AI_API_KEY?.trim();
+
+  if (!baseUrl || !model) {
     return {
       answer: buildDeterministicBriefing(question, summary),
       source: 'deterministic',
@@ -83,30 +88,42 @@ export async function answerExecutiveQuestion(
   }
 
   try {
-    const ai = new GoogleGenAI({
-      apiKey,
-      httpOptions: {
-        headers: {
-          'User-Agent': 'aistudio-build',
-        },
-      },
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+
+    const res = await fetch(`${baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers,
+      signal: AbortSignal.timeout(20_000),
+      body: JSON.stringify({
+        model,
+        messages: [
+          {
+            role: 'system',
+            content:
+              'You are the BizSuite Executive Assistant. Answer concisely in plain factual prose or clean bullet lines (using •) without Markdown bold asterisks (**). Use ONLY the provided company summary numbers. Never invent metrics not present in the JSON. Keep answers under 140 words.',
+          },
+          {
+            role: 'user',
+            content: `Company Summary Metrics (JSON):\n${JSON.stringify(summary, null, 2)}\n\nExecutive Question: ${question}`,
+          },
+        ],
+      }),
     });
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents: `Company Summary Metrics (JSON):\n${JSON.stringify(summary, null, 2)}\n\nExecutive Question: ${question}`,
-      config: {
-        systemInstruction:
-          'You are the BizSuite Executive Assistant. Answer concisely in plain factual prose or clean bullet lines (using •) without Markdown bold asterisks (**). Use ONLY the provided company summary numbers. Never invent metrics not present in the JSON. Keep answers under 140 words.',
-      },
-    });
+    if (!res.ok) {
+      throw new Error(`AI provider returned ${res.status}`);
+    }
 
-    const text = response.text?.trim();
+    const data = (await res.json()) as {
+      choices?: { message?: { content?: string } }[];
+    };
+    const text = data.choices?.[0]?.message?.content?.trim();
     if (text) {
-      return { answer: text, source: 'gemini' };
+      return { answer: text, source: 'ai' };
     }
   } catch (err) {
-    console.warn('Gemini assistant fallback to deterministic summary:', (err as Error).message);
+    console.warn('AI assistant fallback to deterministic summary:', (err as Error).message);
   }
 
   return {

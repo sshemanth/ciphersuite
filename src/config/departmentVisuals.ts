@@ -181,7 +181,7 @@ export const DEPARTMENT_VISUALS: Record<ModuleKey, DepartmentVisualSpec> = {
       'Isometric executive intelligence room displaying live business metrics across analytics monitors',
     tagline: 'Executive Q&A grounded strictly in permitted department metrics.',
     capabilities: [
-      'Server-side Gemini reasoning over live SQLite summary JSON',
+      'Optional server-side AI reasoning over live SQLite summary JSON',
       'Deterministic fallback ensures answers work even offline',
       'Never sees records from departments outside user permissions',
     ],

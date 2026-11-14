@@ -66,7 +66,7 @@ export function BizAssistantView({ companyName, allowedModules }: BizAssistantVi
     try {
       const res = await apiRequest<{
         answer: string;
-        source: 'gemini' | 'deterministic';
+        source: 'ai' | 'deterministic';
       }>('/api/assistant/ask', {
         method: 'POST',
         body: JSON.stringify({ question: trimmed }),
@@ -78,7 +78,7 @@ export function BizAssistantView({ companyName, allowedModules }: BizAssistantVi
           id: `a-${Date.now()}`,
           role: 'assistant',
           text: res.answer,
-          source: res.source === 'gemini' ? 'Gemini Briefing' : 'Live SQL Summary',
+          source: res.source === 'ai' ? 'AI Briefing' : 'Live SQL Summary',
         },
       ]);
     } catch (err) {
