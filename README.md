@@ -1,11 +1,11 @@
-# BizSuite
+# CipherSuite
 
 Business software for growing companies. CRM, finance, HR, inventory, projects,
 support and hiring live in one workspace, like floors in one building. Each
 company's data is kept separate, and each person only sees the departments you
 give them.
 
-![BizSuite landing page](docs/screenshots/landing.png)
+![CipherSuite landing page](docs/screenshots/landing.png)
 
 ## Features
 
@@ -54,7 +54,8 @@ On the sign-in page you can also try the demo as an operations manager or as a
 sales rep who only sees CRM.
 
 The database is created at `data/bizsuite.db` on first run and filled with demo
-data. Delete the `data/` folder to start fresh.
+data. Delete the `data/` folder to start fresh. (The file keeps the product's old
+name, so data saved before the rename is not lost.)
 
 ## Commands
 
@@ -74,6 +75,7 @@ Copy `.env.example` to `.env` to change settings. Everything is optional.
 | --- | --- | --- |
 | `PORT` | `3000` | Port for the server |
 | `HOST` | `localhost` | Address to listen on. Use `0.0.0.0` to open it to your network |
+| `TRUST_PROXY` | empty | Set to `1` only behind a reverse proxy, so visitor addresses are read correctly |
 | `AI_BASE_URL` | empty | Base URL of an OpenAI-compatible chat API |
 | `AI_MODEL` | empty | Model name for that API |
 | `AI_API_KEY` | empty | API key, if your provider needs one |
