@@ -23,7 +23,7 @@ export function createId(prefix: string): string {
 }
 
 export function openDatabase(dbPath?: string): DatabaseSync {
-  const target = dbPath ?? path.resolve(process.cwd(), 'data', 'bizsuite.db');
+  const target = dbPath ?? process.env.DATABASE_PATH ?? path.resolve(process.cwd(), 'data', 'bizsuite.db');
   if (target !== ':memory:') {
     fs.mkdirSync(path.dirname(target), { recursive: true });
   }
