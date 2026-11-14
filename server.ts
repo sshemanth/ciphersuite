@@ -36,10 +36,12 @@ async function startServer() {
     if (fs.existsSync(distDir)) {
       app.use(
         express.static(distDir, {
-          maxAge: '7d',
+          maxAge: '30d',
           setHeaders: (res, filePath) => {
             if (filePath.endsWith('.html')) {
               res.setHeader('Cache-Control', 'no-cache');
+            } else if (/\.(webp|png|jpg|jpeg|svg|ico|woff2?|css|js)$/i.test(filePath)) {
+              res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
             }
           },
         })

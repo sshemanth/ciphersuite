@@ -1,5 +1,5 @@
 import { Layers } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 interface IsometricImageProps {
   src: string;
@@ -16,7 +16,13 @@ export function IsometricImage({
   imgClassName = 'w-full h-full object-contain',
   fallbackLabel = 'CipherSuite floor',
 }: IsometricImageProps) {
+  const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setLoaded(false);
+    setFailed(false);
+  }, [src]);
 
   if (failed) {
     return (
@@ -32,15 +38,24 @@ export function IsometricImage({
   }
 
   return (
-    <div className={`overflow-hidden ${className}`}>
+    <div className={`overflow-hidden relative ${className}`}>
+      {!loaded && (
+        <div
+          className="absolute inset-0 bg-[#E2E8F0]/50 animate-pulse rounded"
+          aria-hidden="true"
+        />
+      )}
       <img
         src={src}
         alt={alt}
         loading="lazy"
         decoding="async"
         referrerPolicy="no-referrer"
+        onLoad={() => setLoaded(true)}
         onError={() => setFailed(true)}
-        className={imgClassName}
+        className={`${imgClassName} transition-opacity duration-200 ${
+          loaded ? 'opacity-100' : 'opacity-0'
+        }`}
       />
     </div>
   );
