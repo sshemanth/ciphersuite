@@ -13,6 +13,7 @@ import { BizSidebar, WorkspaceView } from './components/BizSidebar';
 import { BizTeamView } from './components/BizTeamView';
 import { BizTopBar } from './components/BizTopBar';
 import { CipherLogo } from './components/CipherLogo';
+import { EnterpriseLoader } from './components/EnterpriseLoader';
 import { LandingPage } from './components/LandingPage';
 import { Company, ModuleKey, UserProfile } from './types/bizsuite';
 import { apiRequest } from './utils/apiClient';
@@ -163,20 +164,7 @@ export default function App() {
   };
 
   if (bootstrapping) {
-    return (
-      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6 select-none">
-        <div className="flex flex-col items-center gap-3">
-          <CipherLogo className="w-12 h-12 animate-pulse" />
-          <div className="flex items-center gap-2">
-            <span className="font-display text-sm font-semibold text-[#0F2A4A] tracking-tight">
-              Cipher<span className="text-[#0284C7]">Suite</span>
-            </span>
-            <span className="w-1.5 h-1.5 rounded-full bg-[#0284C7] animate-ping" />
-          </div>
-          <span className="font-mono text-xs text-[#64748B]">Initializing Enterprise Core…</span>
-        </div>
-      </div>
-    );
+    return <EnterpriseLoader />;
   }
 
   if (surface === 'landing') {
