@@ -209,7 +209,7 @@ export function AuthScreen({
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
                     placeholder="e.g., Helvetia Logistics AG"
-                    className="w-full h-9 px-3 rounded border border-[#CBD5E1] bg-white text-sm text-[#111C2C] focus:outline-none focus:ring-2 focus:ring-[#1E6B7B]/30 focus:border-[#1E6B7B]"
+                    className="w-full h-10 px-3.5 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white focus:bg-white text-xs sm:text-sm text-[#111C2C] transition-all focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
                   />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -223,7 +223,7 @@ export function AuthScreen({
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Elena Rostova"
-                      className="w-full h-9 px-3 rounded border border-[#CBD5E1] bg-white text-sm text-[#111C2C] focus:outline-none focus:ring-2 focus:ring-[#1E6B7B]/30 focus:border-[#1E6B7B]"
+                      className="w-full h-10 px-3.5 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white focus:bg-white text-xs sm:text-sm text-[#111C2C] transition-all focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
                     />
                   </div>
                   <div>
@@ -236,7 +236,7 @@ export function AuthScreen({
                       value={industry}
                       onChange={(e) => setIndustry(e.target.value)}
                       placeholder="Supply Chain"
-                      className="w-full h-9 px-3 rounded border border-[#CBD5E1] bg-white text-sm text-[#111C2C] focus:outline-none focus:ring-2 focus:ring-[#1E6B7B]/30 focus:border-[#1E6B7B]"
+                      className="w-full h-10 px-3.5 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white focus:bg-white text-xs sm:text-sm text-[#111C2C] transition-all focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
                     />
                   </div>
                 </div>
@@ -253,7 +253,7 @@ export function AuthScreen({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="demo@example.com"
-                className="w-full h-9 px-3 rounded border border-[#CBD5E1] bg-white text-sm text-[#111C2C] focus:outline-none focus:ring-2 focus:ring-[#1E6B7B]/30 focus:border-[#1E6B7B]"
+                className="w-full h-10 px-3.5 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white focus:bg-white text-xs sm:text-sm text-[#111C2C] transition-all focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
               />
             </div>
 
@@ -267,43 +267,46 @@ export function AuthScreen({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={mode === 'signup' ? 'Minimum 8 characters' : 'Enter password'}
-                className="w-full h-9 px-3 rounded border border-[#CBD5E1] bg-white text-sm text-[#111C2C] focus:outline-none focus:ring-2 focus:ring-[#1E6B7B]/30 focus:border-[#1E6B7B]"
+                className="w-full h-10 px-3.5 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white focus:bg-white text-xs sm:text-sm text-[#111C2C] transition-all focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
               />
             </div>
 
             <button
               type="submit"
               disabled={submitting}
-              className="w-full h-10 rounded bg-[#0F2A4A] hover:bg-[#1B3E68] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
+              className="w-full h-10 rounded-lg bg-[#0F2A4A] hover:bg-[#1B3E68] disabled:opacity-60 text-white text-sm font-semibold transition-all shadow-xs hover:shadow-md cursor-pointer"
             >
               {submitting
-                ? 'Signing in…'
+                ? 'Authenticating…'
                 : mode === 'login'
-                ? 'Sign in'
-                : 'Create workspace'}
+                ? 'Sign In to Workspace'
+                : 'Provision Organization Instance'}
             </button>
           </form>
 
           {/* 1-Click Role-Based Demo Access */}
           <div className="pt-5 border-t border-[#E2E8F0] space-y-2.5">
-            <p className="font-mono text-[11px] text-[#5A6578]">
-              Role-Based Demo Access (Meridian Dynamics Corp)
-            </p>
+            <div className="flex items-center justify-between">
+              <p className="font-mono text-[11px] font-semibold text-[#0F2A4A]">
+                1-Click Demo Access
+              </p>
+              <span className="text-[10px] text-[#64748B] font-mono">Meridian Dynamics Corp</span>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => handleDemoLogin('demo@example.com')}
-                className="h-9 px-2.5 rounded border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-xs font-medium text-[#0F2A4A] flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+                className="h-9 px-2.5 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-xs font-medium text-[#0F2A4A] flex items-center justify-center gap-1.5 transition-all shadow-2xs hover:shadow-xs cursor-pointer whitespace-nowrap"
               >
-                <Building2 className="w-3.5 h-3.5 text-[#186777] shrink-0" aria-hidden="true" />
-                <span>Demo Admin</span>
+                <Building2 className="w-3.5 h-3.5 text-[#0284C7] shrink-0" aria-hidden="true" />
+                <span>Administrator</span>
               </button>
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => handleDemoLogin('ops@example.com')}
-                className="h-9 px-2.5 rounded border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-xs font-medium text-[#0F2A4A] flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+                className="h-9 px-2.5 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-xs font-medium text-[#0F2A4A] flex items-center justify-center gap-1.5 transition-all shadow-2xs hover:shadow-xs cursor-pointer whitespace-nowrap"
               >
                 <Briefcase className="w-3.5 h-3.5 text-[#0F2A4A] shrink-0" aria-hidden="true" />
                 <span>Ops Manager</span>
@@ -312,9 +315,9 @@ export function AuthScreen({
                 type="button"
                 disabled={submitting}
                 onClick={() => handleDemoLogin('sales@example.com')}
-                className="h-9 px-2.5 rounded border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-xs font-medium text-[#0F2A4A] flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+                className="h-9 px-2.5 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-xs font-medium text-[#0F2A4A] flex items-center justify-center gap-1.5 transition-all shadow-2xs hover:shadow-xs cursor-pointer whitespace-nowrap"
               >
-                <Layers className="w-3.5 h-3.5 text-[#D97736] shrink-0" aria-hidden="true" />
+                <Layers className="w-3.5 h-3.5 text-[#EA580C] shrink-0" aria-hidden="true" />
                 <span>Sales Staff</span>
               </button>
             </div>

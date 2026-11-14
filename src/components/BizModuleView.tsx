@@ -321,14 +321,14 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
             })}
           </div>
         ) : (
-          <span className="font-mono text-xs font-medium text-[#5A6578]">
-            {activeEntity.label} ({rows.length})
+          <span className="font-mono text-xs font-semibold text-[#0F2A4A] bg-[#F1F5F9] px-2.5 py-1 rounded-md border border-[#E2E8F0]">
+            {activeEntity.label} · {rows.length} {rows.length === 1 ? 'record' : 'records'}
           </span>
         )}
 
-        <div className="relative w-full sm:w-64">
+        <div className="relative w-full sm:w-72">
           <Search
-            className="w-4 h-4 text-[#5A6578] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <label htmlFor={`search-${moduleKey}`} className="sr-only">
@@ -339,71 +339,94 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={`Search ${activeEntity.label.toLowerCase()}`}
-            className="w-full h-9 pl-8 pr-3 rounded border border-[#CBD5E1] bg-white text-sm text-[#111C2C] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#1E6B7B]/30 focus:border-[#1E6B7B]"
+            placeholder={`Filter ${activeEntity.label.toLowerCase()}...`}
+            className="w-full h-9 pl-9 pr-8 rounded-lg border border-[#CBD5E1] bg-white text-xs text-[#111C2C] placeholder:text-[#94A3B8] transition-all focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#43474E] p-0.5"
+              aria-label="Clear filter"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
       {/* Data Table / Empty / Loading */}
-      <section className="ep-card overflow-hidden" aria-label={activeEntity.label}>
+      <section className="ep-card overflow-hidden bg-white border border-[#CBD5E1] shadow-xs" aria-label={activeEntity.label}>
         {loading ? (
-          <div className="p-6 space-y-3">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-10 bg-[#F1F5F9] rounded animate-pulse" />
+          <div className="p-8 space-y-3">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-11 bg-[#F1F5F9] rounded-lg animate-pulse" />
             ))}
           </div>
         ) : rows.length === 0 ? (
-          <div className="py-12 px-6 text-center">
-            <h2 className="font-display text-lg font-semibold text-[#111C2C]">
-              No {activeEntity.label.toLowerCase()} recorded
+          <div className="py-16 px-6 text-center max-w-md mx-auto">
+            <div className="w-12 h-12 rounded-full bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center mx-auto mb-3">
+              <Search className="w-6 h-6" />
+            </div>
+            <h2 className="font-display text-lg font-bold text-[#0F2A4A]">
+              No {activeEntity.label.toLowerCase()} found
             </h2>
-            <p className="text-sm text-[#5A6578] mt-1">
+            <p className="text-xs text-[#5A6578] mt-1.5 leading-relaxed">
               {searchQuery
-                ? 'No records match your search query.'
-                : `Add your first ${activeEntity.singularLabel.toLowerCase()} to populate this ledger.`}
+                ? `No records match "${searchQuery}". Clear your search filter or add a new record.`
+                : `Get started by recording your first ${activeEntity.singularLabel.toLowerCase()} in this secure ledger.`}
             </p>
             <button
               type="button"
               onClick={() => {
-                setEditingRecord(null);
-                setModalOpen(true);
+                if (searchQuery) setSearchQuery('');
+                else {
+                  setEditingRecord(null);
+                  setModalOpen(true);
+                }
               }}
-              className="mt-4 h-9 px-4 rounded bg-[#0F2A4A] hover:bg-[#1B3E68] text-white text-sm font-semibold"
+              className="mt-4 inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1B3E68] text-white text-xs font-semibold shadow-xs hover:shadow-md transition-all cursor-pointer"
             >
-              Add {activeEntity.singularLabel.toLowerCase()}
+              {searchQuery ? (
+                'Clear search filter'
+              ) : (
+                <>
+                  <Plus className="w-4 h-4" />
+                  <span>Add {activeEntity.singularLabel.toLowerCase()}</span>
+                </>
+              )}
             </button>
           </div>
         ) : (
           <>
-            {/* Desktop Table */}
-            <div className="hidden md:block overflow-x-auto">
+            {/* Desktop Table with Sticky Header */}
+            <div className="hidden md:block overflow-x-auto max-h-[640px]">
               <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-[#F8FAFC] border-b border-[#CBD5E1]">
+                <thead className="sticky top-0 z-10 bg-[#F8FAFC] shadow-2xs">
+                  <tr className="border-b border-[#CBD5E1]">
                     {activeEntity.columns.map((col) => (
                       <th
                         key={col.key}
-                        className={`py-2.5 px-4 font-mono text-[11px] font-medium text-[#5A6578] ${
+                        className={`py-3 px-4 font-mono text-[11px] font-semibold text-[#0F2A4A] uppercase tracking-wider ${
                           col.align === 'right' ? 'text-right' : ''
                         }`}
                       >
                         {col.label}
                       </th>
                     ))}
-                    <th className="py-2.5 px-4 font-mono text-[11px] font-medium text-[#5A6578] text-right">
+                    <th className="py-3 px-4 font-mono text-[11px] font-semibold text-[#0F2A4A] uppercase tracking-wider text-right">
                       Actions
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
+                <tbody className="divide-y divide-[#E2E8F0] bg-white">
                   {rows.map((row) => {
                     const rowId = String(row.id);
                     const isCandidate = moduleKey === 'recruitment' && activeEntity.key === 'candidates';
                     const isTicket = moduleKey === 'support' && activeEntity.key === 'tickets';
 
                     return (
-                      <tr key={rowId} className="min-h-[44px] hover:bg-[#F8FAFC] transition-colors">
+                      <tr key={rowId} className="min-h-[44px] hover:bg-[#F0F9FF]/60 transition-colors group">
                         {activeEntity.columns.map((col) => (
                           <td
                             key={col.key}
