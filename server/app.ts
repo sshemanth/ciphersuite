@@ -1033,22 +1033,28 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     }
   );
 
-  // --- CSV Export (Company & Module Scoped, Formula-Injection Safe) ---
-  app.get('/api/modules/:moduleKey/:entityKey/export', requireAuth, (req, res) => {
+  // Shared by every /api/modules route: the user must have the module, and the entity must exist.
+  // Replies 403/404 itself and returns null when the request cannot go on.
+  const resolveEntity = (req: Request, res: Response) => {
     const moduleKey = req.params.moduleKey as ModuleKey;
     const entityKey = String(req.params.entityKey);
-
     if (!req.auth!.user.allowedModules.includes(moduleKey)) {
       res.status(403).json({ error: `Access denied for module ${moduleKey}.` });
-      return;
+      return null;
     }
-
-    const modDef = getModuleDefinition(moduleKey);
-    const entityDef = modDef?.entities?.find((e) => e.key === entityKey);
+    const entityDef = getModuleDefinition(moduleKey)?.entities?.find((e) => e.key === entityKey);
     if (!entityDef) {
       res.status(404).json({ error: 'Unknown module or entity.' });
-      return;
+      return null;
     }
+    return { moduleKey, entityKey, entityDef };
+  };
+
+  // --- CSV Export (Company & Module Scoped, Formula-Injection Safe) ---
+  app.get('/api/modules/:moduleKey/:entityKey/export', requireAuth, (req, res) => {
+    const resolved = resolveEntity(req, res);
+    if (!resolved) return;
+    const { moduleKey, entityKey, entityDef } = resolved;
 
     const rows = db
       .prepare(`SELECT * FROM ${entityDef.tableName} WHERE company_id = ?`)
@@ -1083,20 +1089,9 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
   // --- Generic Registry-Driven Multi-Tenant CRUD ---
   app.get('/api/modules/:moduleKey/:entityKey', requireAuth, (req, res) => {
-    const moduleKey = req.params.moduleKey as ModuleKey;
-    const entityKey = String(req.params.entityKey);
-
-    if (!req.auth!.user.allowedModules.includes(moduleKey)) {
-      res.status(403).json({ error: `Access denied for module ${moduleKey}.` });
-      return;
-    }
-
-    const modDef = getModuleDefinition(moduleKey);
-    const entityDef = modDef?.entities?.find((e) => e.key === entityKey);
-    if (!entityDef) {
-      res.status(404).json({ error: 'Unknown module or entity.' });
-      return;
-    }
+    const resolved = resolveEntity(req, res);
+    if (!resolved) return;
+    const { moduleKey, entityKey, entityDef } = resolved;
 
     const q = String(req.query.q ?? '').trim().toLowerCase();
     const rows = db
@@ -1133,20 +1128,9 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   });
 
   app.post('/api/modules/:moduleKey/:entityKey', requireAuth, (req, res) => {
-    const moduleKey = req.params.moduleKey as ModuleKey;
-    const entityKey = String(req.params.entityKey);
-
-    if (!req.auth!.user.allowedModules.includes(moduleKey)) {
-      res.status(403).json({ error: `Access denied for module ${moduleKey}.` });
-      return;
-    }
-
-    const modDef = getModuleDefinition(moduleKey);
-    const entityDef = modDef?.entities?.find((e) => e.key === entityKey);
-    if (!entityDef) {
-      res.status(404).json({ error: 'Unknown module or entity.' });
-      return;
-    }
+    const resolved = resolveEntity(req, res);
+    if (!resolved) return;
+    const { moduleKey, entityKey, entityDef } = resolved;
 
     const companyId = req.auth!.company.id;
     const payload = (req.body ?? {}) as Record<string, unknown>;
@@ -1281,18 +1265,11 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   });
 
   app.put('/api/modules/:moduleKey/:entityKey/:id', requireAuth, (req, res) => {
-    const moduleKey = req.params.moduleKey as ModuleKey;
-    const entityKey = String(req.params.entityKey);
+    const resolved = resolveEntity(req, res);
+    if (!resolved) return;
+    const { moduleKey, entityKey, entityDef } = resolved;
     const recordId = String(req.params.id);
-
-    if (!req.auth!.user.allowedModules.includes(moduleKey)) {
-      res.status(403).json({ error: `Access denied for module ${moduleKey}.` });
-      return;
-    }
-
-    const modDef = getModuleDefinition(moduleKey);
-    const entityDef = modDef?.entities?.find((e) => e.key === entityKey);
-    if (!entityDef || entityDef.allowEdit === false) {
+    if (entityDef.allowEdit === false) {
       res.status(404).json({ error: 'Entity cannot be edited.' });
       return;
     }
@@ -1406,18 +1383,11 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     requireAuth,
     requireManagerOrAdmin,
     (req, res) => {
-      const moduleKey = req.params.moduleKey as ModuleKey;
-      const entityKey = String(req.params.entityKey);
+      const resolved = resolveEntity(req, res);
+      if (!resolved) return;
+      const { moduleKey, entityKey, entityDef } = resolved;
       const recordId = String(req.params.id);
-
-      if (!req.auth!.user.allowedModules.includes(moduleKey)) {
-        res.status(403).json({ error: `Access denied for module ${moduleKey}.` });
-        return;
-      }
-
-      const modDef = getModuleDefinition(moduleKey);
-      const entityDef = modDef?.entities?.find((e) => e.key === entityKey);
-      if (!entityDef || entityDef.allowDelete === false) {
+      if (entityDef.allowDelete === false) {
         res.status(404).json({ error: 'Entity cannot be deleted.' });
         return;
       }
