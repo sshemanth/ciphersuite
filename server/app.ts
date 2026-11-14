@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
+import compression from 'compression';
 import express, { NextFunction, Request, Response } from 'express';
 import { ALL_MODULE_KEYS, getModuleDefinition } from '../src/config/moduleRegistry';
 import { Company, ModuleKey, UserProfile, UserRole } from '../src/types/bizsuite';
@@ -98,6 +99,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   const aiRateLimit = options.aiRateLimit ?? 25;
 
   app.disable('x-powered-by');
+  app.use(compression());
   // Only behind a reverse proxy (nginx, a load balancer) should its X-Forwarded-For be believed.
   if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
   app.use(express.json({ limit: '1mb' }));
