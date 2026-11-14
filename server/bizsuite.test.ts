@@ -322,3 +322,30 @@ test('company signup provisions isolated company workspace, CSV export, and assi
     server.close();
   }
 });
+
+test('signup is all-or-nothing: a failed write leaves no half-made company', async () => {
+  const { db, server, baseUrl } = await startTestServer();
+  try {
+    // Make the last signup write (the audit entry) fail
+    db.exec(`CREATE TEMP TRIGGER fail_audit BEFORE INSERT ON audit_logs
+             WHEN NEW.action = 'tenant_provisioned' BEGIN SELECT RAISE(ABORT, 'forced failure'); END`);
+    const countCompanies = () => (db.prepare('SELECT COUNT(*) as c FROM companies').get() as { c: number }).c;
+    const before = countCompanies();
+
+    const res = await fetch(`${baseUrl}/api/auth/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        companyName: 'Rollback Test Co',
+        fullName: 'Ada Rollback',
+        email: 'ada@rollback.example',
+        password: 'strong-pass-123',
+      }),
+    });
+    assert.equal(res.status, 500);
+    assert.equal(countCompanies(), before);
+    assert.equal(db.prepare('SELECT id FROM users WHERE email = ?').get('ada@rollback.example'), undefined);
+  } finally {
+    server.close();
+  }
+});

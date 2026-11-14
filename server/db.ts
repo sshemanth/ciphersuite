@@ -19,7 +19,7 @@ export function verifyPassword(password: string, storedHash: string): boolean {
 }
 
 export function createId(prefix: string): string {
-  return `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
+  return `${prefix}-${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
 }
 
 export function openDatabase(dbPath?: string): DatabaseSync {

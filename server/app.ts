@@ -51,8 +51,11 @@ function parseCookies(cookieHeader: string | undefined): Record<string, string> 
     const idx = part.indexOf('=');
     if (idx === -1) continue;
     const key = part.slice(0, idx).trim();
-    const val = decodeURIComponent(part.slice(idx + 1).trim());
-    out[key] = val;
+    try {
+      out[key] = decodeURIComponent(part.slice(idx + 1).trim());
+    } catch {
+      // A stray '%' from another app's cookie must not lock the user out.
+    }
   }
   return out;
 }
@@ -335,63 +338,71 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     const userId = createId('usr');
     const slug = slugifyCompany(companyName.trim());
 
-    db.prepare(
-      'INSERT INTO companies (id, name, slug, industry, created_at) VALUES (?, ?, ?, ?, ?)'
-    ).run(
-      companyId,
-      companyName.trim(),
-      slug,
-      industry?.trim() || 'Enterprise Operations',
-      now
-    );
+    // All-or-nothing: a failure halfway must not leave a company without its admin.
+    db.exec('BEGIN');
+    try {
+      db.prepare(
+        'INSERT INTO companies (id, name, slug, industry, created_at) VALUES (?, ?, ?, ?, ?)'
+      ).run(
+        companyId,
+        companyName.trim(),
+        slug,
+        industry?.trim() || 'Enterprise Operations',
+        now
+      );
 
-    db.prepare(
-      'INSERT INTO users (id, company_id, email, password_hash, full_name, role, allowed_modules, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-    ).run(
-      userId,
-      companyId,
-      normalizedEmail,
-      hashPassword(password!),
-      fullName.trim(),
-      'admin',
-      JSON.stringify(ALL_MODULE_KEYS),
-      now
-    );
+      db.prepare(
+        'INSERT INTO users (id, company_id, email, password_hash, full_name, role, allowed_modules, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+      ).run(
+        userId,
+        companyId,
+        normalizedEmail,
+        hashPassword(password!),
+        fullName.trim(),
+        'admin',
+        JSON.stringify(ALL_MODULE_KEYS),
+        now
+      );
 
-    db.prepare(
-      'INSERT INTO auto_rules (id, company_id, name, trigger_event, action_type, target_label, enabled) VALUES (?, ?, ?, ?, ?, ?, 1)'
-    ).run(
-      createId('rule'),
-      companyId,
-      'Notify executive lead when deal is won',
-      'deal_won',
-      'notify_user',
-      fullName.trim()
-    );
+      db.prepare(
+        'INSERT INTO auto_rules (id, company_id, name, trigger_event, action_type, target_label, enabled) VALUES (?, ?, ?, ?, ?, ?, 1)'
+      ).run(
+        createId('rule'),
+        companyId,
+        'Notify executive lead when deal is won',
+        'deal_won',
+        'notify_user',
+        fullName.trim()
+      );
 
-    db.prepare(
-      'INSERT INTO notifications (id, company_id, user_id, title, message, module_key, is_read, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?)'
-    ).run(
-      createId('not'),
-      companyId,
-      userId,
-      `Welcome to ${companyName.trim()}`,
-      'Your isolated multi-tenant workspace is provisioned across all 10 business modules.',
-      'analytics',
-      now.slice(0, 16).replace('T', ' ') + ' UTC'
-    );
+      db.prepare(
+        'INSERT INTO notifications (id, company_id, user_id, title, message, module_key, is_read, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?)'
+      ).run(
+        createId('not'),
+        companyId,
+        userId,
+        `Welcome to ${companyName.trim()}`,
+        'Your isolated multi-tenant workspace is provisioned across all 10 business modules.',
+        'analytics',
+        now.slice(0, 16).replace('T', ' ') + ' UTC'
+      );
 
-    recordAuditLog(db, {
-      companyId,
-      actorUserId: userId,
-      actorName: fullName.trim(),
-      actorRole: 'admin',
-      action: 'tenant_provisioned',
-      moduleKey: 'team',
-      targetId: companyId,
-      summary: `Provisioned isolated company workspace "${companyName.trim()}" and primary administrator`,
-      ipAddress: ip,
-    });
+      recordAuditLog(db, {
+        companyId,
+        actorUserId: userId,
+        actorName: fullName.trim(),
+        actorRole: 'admin',
+        action: 'tenant_provisioned',
+        moduleKey: 'team',
+        targetId: companyId,
+        summary: `Provisioned isolated company workspace "${companyName.trim()}" and primary administrator`,
+        ipAddress: ip,
+      });
+      db.exec('COMMIT');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
 
     issueSession(req, res, userId, companyId);
 
@@ -576,17 +587,23 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       return;
     }
 
-    const summary = getCompanyAnalytics(
-      db,
-      req.auth!.company.id,
-      req.auth!.user.allowedModules
-    );
-    const result = await answerExecutiveQuestion(question.trim(), summary);
-    res.json({
-      answer: result.answer,
-      source: result.source,
-      permittedModules: summary.permittedModules,
-    });
+    // Express 4 does not catch errors thrown in async routes; an uncaught one would stop the server.
+    try {
+      const summary = getCompanyAnalytics(
+        db,
+        req.auth!.company.id,
+        req.auth!.user.allowedModules
+      );
+      const result = await answerExecutiveQuestion(question.trim(), summary);
+      res.json({
+        answer: result.answer,
+        source: result.source,
+        permittedModules: summary.permittedModules,
+      });
+    } catch (err) {
+      console.error('Assistant request failed:', err);
+      res.status(500).json({ error: 'The assistant could not answer right now. Try again.' });
+    }
   });
 
   // --- Notifications ---
