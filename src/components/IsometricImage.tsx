@@ -14,7 +14,7 @@ export function IsometricImage({
   alt,
   className = '',
   imgClassName = 'w-full h-full object-contain',
-  fallbackLabel = 'BizSuite floor',
+  fallbackLabel = 'CipherSuite floor',
 }: IsometricImageProps) {
   const [failed, setFailed] = useState(false);
 

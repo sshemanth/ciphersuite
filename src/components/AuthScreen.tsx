@@ -103,7 +103,7 @@ export function AuthScreen({
               <div className="w-9 h-9 rounded bg-[#186777] flex items-center justify-center shrink-0">
                 <ShieldCheck className="w-5 h-5 text-white" aria-hidden="true" />
               </div>
-              <span className="font-display text-xl font-semibold tracking-tight">BizSuite</span>
+              <span className="font-display text-xl font-semibold tracking-tight">CipherSuite</span>
             </div>
 
             {onBackToLanding && (
@@ -134,7 +134,7 @@ export function AuthScreen({
             alt={OVERVIEW_VISUALS.stackedBuilding.imageAlt}
             className="w-full max-h-[250px] flex items-center justify-center"
             imgClassName="w-full h-full max-h-[240px] object-contain"
-            fallbackLabel="BizSuite Stacked Operating Floors"
+            fallbackLabel="CipherSuite Stacked Operating Floors"
           />
         </div>
 

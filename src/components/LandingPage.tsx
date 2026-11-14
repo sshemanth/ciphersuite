@@ -62,7 +62,7 @@ export function LandingPage({
             href="#overview"
             className="font-display text-xl font-semibold tracking-tight text-[#0F2A4A] whitespace-nowrap shrink-0"
           >
-            BizSuite
+            CipherSuite
           </a>
 
           <nav
@@ -498,7 +498,7 @@ export function LandingPage({
 
       <footer className="bg-white border-t border-[#E2E8F0] py-6">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-4 text-xs text-[#5A6578]">
-          <span className="font-display font-semibold text-sm text-[#0F2A4A]">BizSuite</span>
+          <span className="font-display font-semibold text-sm text-[#0F2A4A]">CipherSuite</span>
           <div className="flex flex-wrap items-center gap-5">
             <a href="#overview" className="hover:text-[#0F2A4A]">
               Overview
