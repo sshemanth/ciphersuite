@@ -116,3 +116,14 @@ Mailbox delivery/monitoring, data retention, subprocessors, backup restoration a
 - GitHub private-reporting scope: https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository
 - Actions usage limits: https://docs.github.com/en/billing/concepts/product-billing/github-actions
 - OpenSSF Scorecard: https://scorecard.dev/
+
+
+## Recovery exercise update — 15 November 2026
+
+The operator created an age-encrypted consistent SQLite snapshot on the running GCP host. The encrypted backup's SHA-256 was verified after transfer to the Mac, and the restore utility completed decryption, SQLite integrity and foreign-key checks and session removal. Private keys remained on the Mac.
+
+The assistant then directly accessed the offline restored file and ran scripts/security/test-recovery.ts against a separate private temporary copy. Synthetic companies/admin/manager/staff accounts exercised health, unauthorized access, login/Secure cookies, CRM create/edit/delete, tenant separation, role/module denial, CSV export, analytics, deterministic assistant, audit persistence, payment pause and logout. Original restored-file digest and pre-existing business table row counts remained unchanged; no external fetch was attempted. Temporary test databases/accounts were removed after testing. Detailed data and original account credentials were not printed or published.
+
+There were no non-demo companies in this backup; existing customer record readability was not exercised. This result is first-party, in-process application recovery evidence, not browser/network/TLS recovery or independent assurance. End-to-end RPO/RTO was not measured. Audit completeness, other configuration/uploads/secrets recovery, off-device retention, full customer workload restoration and incident exercises remain pending. The 12th control remains Partial.
+
+Run `node --import tsx scripts/security/test-recovery.ts PATH_TO_OFFLINE_RESTORED_DB` to repeat on an offline restore. The script refuses a source WAL, does not load .env, disables provider configuration and payment collection, blocks external fetch, and keeps its redacted report under .security-evidence. It never starts a network listener. Use an appropriate isolated environment for any browser-based continuation.
