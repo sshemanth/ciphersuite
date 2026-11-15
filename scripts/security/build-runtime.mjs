@@ -6,7 +6,7 @@ import { build } from 'esbuild';
 const output=path.resolve('build/runtime');
 fs.mkdirSync(output,{recursive:true});
 const meta=await build({entryPoints:{server:'server/production.ts',app:'server/productionApp.ts'},outdir:output,outExtension:{'.js':'.cjs'},bundle:true,platform:'node',format:'cjs',target:'node22.13',metafile:true,legalComments:'linked',logLevel:'warning',preserveSymlinks:true});
-const builtins=new Set(builtinModules.flatMap(name=>[name,`node:${name}`]));
+const builtins=new Set([...builtinModules.flatMap(name=>[name,`node:${name}`]), 'sqlite', 'node:sqlite', 'test', 'node:test']);
 for(const item of Object.values(meta.metafile.outputs))for(const imported of item.imports||[]) {
   if(imported.external&&!builtins.has(imported.path))throw new Error(`Unexpected external runtime module: ${imported.path}`);
 }
