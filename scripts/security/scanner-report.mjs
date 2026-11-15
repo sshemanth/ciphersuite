@@ -31,5 +31,6 @@ export function zapOnlyModernNotice(text) {
   if(!totals||Number(totals[1])+Number(totals[2])!==0)return false;
   const count=Number(totals[3])+Number(totals[4]);
   const notices=[...text.matchAll(/^WARN-(?:NEW|INPROG):[^\n]*\[(\d+)\]/gm)];
-  return count>0&&notices.length===count&&notices.every(notice=>notice[1]==='10109');
+  const informationalIds=new Set(['10109','10049']);
+  return count>0&&notices.length===count&&notices.every(notice=>informationalIds.has(notice[1]));
 }

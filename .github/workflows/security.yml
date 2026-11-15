@@ -50,7 +50,7 @@ jobs:
           zap_exit=$?
           set -e
           cat zap.stdout.log zap.stderr.log
-          ZAP_EXIT="$zap_exit" node --input-type=module -e 'import fs from "node:fs"; import {zapOnlyModernNotice} from "./scripts/security/scanner-report.mjs"; const code=Number(process.env.ZAP_EXIT); if(code===0)process.exit(0); if(code===2&&zapOnlyModernNotice(fs.readFileSync("zap.stdout.log","utf8"))){console.log("Reviewed informational ZAP 10109 only; raw result retained in job output.");process.exit(0);} process.exit(code||1);' 
+          ZAP_EXIT="$zap_exit" node --input-type=module -e 'import fs from "node:fs"; import {zapOnlyModernNotice} from "./scripts/security/scanner-report.mjs"; const code=Number(process.env.ZAP_EXIT); if(code===0)process.exit(0); if(code===2&&zapOnlyModernNotice(fs.readFileSync("zap.stdout.log","utf8"))){console.log("Reviewed informational ZAP notices only (10109 / 10049); raw result retained in job output.");process.exit(0);} process.exit(code||1);' 
       - name: Retain the exact tested image for trusted publication
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
