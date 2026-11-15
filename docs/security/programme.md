@@ -1,0 +1,118 @@
+# CipherSuite security assurance programme
+
+Effective: 15 November 2026. Accountable owner: CipherSuite business owner/maintainer. Budget: A$0 upfront certification expenditure; no certification purchase or paid security suite is required. Existing hosting, bandwidth, operator time and any GitHub usage beyond included allowances are not made free by this programme.
+
+## Scope and assurance boundary
+
+Current operational scope is the Google Cloud-hosted Node/Express/React application, SQLite business database, PM2/Caddy deployment, application source and delivery process. Optional identity, Kubernetes and multi-cloud configuration is design/preparation evidence only until actually deployed and tested. Customer payment collection stays disabled until product completion and payment acceptance testing. Internal finance records are not payment processing.
+
+The repository is private (confirmed through the GitHub connector on 15 November 2026). Publish only the curated /security summary. Do not make exploit reports, scanner logs, source, customer records, hostnames/IP inventories, private keys or raw incident material public to create a badge. No ISO certification, SOC 2 report, independent penetration test, completed ASVS verification, absolute isolation or zero-hallucination guarantee is claimed.
+
+## Roles, cadence and gates
+
+| Activity | Accountable role | Trigger / frequency | Required record |
+|---|---|---|---|
+| Security triage | Owner or delegated maintainer | Each report/alert; review inbox each business day | Private finding with severity, proof, owner, due date and state |
+| Release verification | Release maintainer | Every release; after security fixes | Commit + source/image digest, actual tests/scans, accepted exceptions and rollback plan |
+| Dependency updates | Maintainer | Weekly review of Dependabot PRs and alerts | Triage decisions, applied updates and retest |
+| Public evidence review | Owner | Monthly and after material changes | Dated claims review and updated public scope/limitations |
+| Recovery exercise | Operator | Before sensitive-data onboarding, then quarterly and after storage changes | Restore into a new destination, integrity/business checks, measured RPO/RTO |
+| Incident exercise | Owner + operator | Before production customer onboarding, then quarterly | Timeline, containment decisions, communication draft and lessons |
+| Access / supplier review | Owner | Monthly and after joiner/leaver/provider changes | Account/role review, enabled processors and evidence of revocation |
+
+These are programme procedures, not claims that exercises occurred. No recurring task, cloud VM or paid scanner subscription was created. The owner must assign a backup contact and confirm mailbox monitoring. When only one maintainer is available, document self-review honestly rather than claiming independent review.
+
+## Twelve-control register
+
+Public status lives in src/config/securityAssurance.ts and is reviewed manually; a workflow file never changes it to Passed automatically. Each full control needs scope-appropriate evidence and retesting, not just one unit test. The original 0/12 checklist has been replaced with partial/pending states; none is yet represented as fully verified end to end.
+
+| Control | Existing evidence | Next acceptance evidence |
+|---|---|---|
+| CS-01 TLS | Operator supplied public HTTPS health response | Certificate chain/expiry/renewal, redirects and protocol/cipher assessment for actual host |
+| CS-02 Headers | Operator supplied health-endpoint headers | Representative HTML/API/error routes, CSP, HSTS and browser compatibility review |
+| CS-03 DAST | Disposable ZAP baseline defined | Completed output + triage; authenticated staging accounts and business-logic cases |
+| CS-04 Dependencies | Trivy commands defined | Tool version, advisory DB freshness, lockfile/image digest, findings and retest |
+| CS-05 SAST | Internal assessment + three local Semgrep rules | Actual scan output, rule revision, reviewed exceptions and broader source review |
+| CS-06 Alerts | Dependabot update config added | Owner screenshot/private record that alerts/security updates are available and enabled |
+| CS-07 Secrets | Embedded deployment defaults removed | Current/history scan, deployed rotation proof and secret custody review |
+| CS-08 Tenants | Selected isolated cross-company tests pass | Two synthetic staging tenants across the complete API/export/notification/assistant matrix |
+| CS-09 RBAC | Selected role/module tests pass | Role × endpoint allow/deny matrix, revocation and privilege-change tests |
+| CS-10 Auth | Session expiry/hash/demo-denial/SSO-forgery tests | Deployed recovery lifecycle; MFA/SSO only when enabled; logout/revocation and CSRF testing |
+| CS-11 Uploads/abuse | Malformed input and quota tests | Upload inventory; N/A only with documented route review; staging abuse/concurrency tests |
+| CS-12 Recovery/logs | Backup tools and selected audit tests | Real encrypted restore, audit completeness/tamper/access review and incident exercise |
+
+## Evidence collection
+
+Run `npm run security:evidence`. It runs the actual regression suite, type check and build; stores timestamps, exit codes, source digest and logs under the ignored .security-evidence directory. It reports failures as failures. Local Git metadata may lag remotely created commits, so use the working-tree digest and attach the deployed GitHub commit separately. The record is first-party, unsigned evidence, not an attestation from an auditor.
+
+Run `npm run security:headers -- https://ciphersuite.software/healthz` for a passive HEAD observation. It records selected headers without cookies. It does not grade TLS, invoke Observatory or perform an active vulnerability scan. Also inspect actual HTML/login/error endpoints. Do not publish raw responses without redaction review.
+
+Container scanners in .github/workflows/security.yml require a working Docker daemon and advisory downloads. They were defined earlier but not executed locally in this environment. No completed ZAP/Trivy/Semgrep/Checkov report or clean advisory result is claimed. Evidence from a passing build is not evidence those scanners passed. Lighthouse is supplementary website-quality tooling, not a penetration test; Dependency-Check is optional and need not duplicate the existing npm/Trivy inventory without a useful coverage reason.
+
+For every scanner/report retain: target/environment and authorization, start/end UTC time, deployed commit/image digest, tool and rule/database versions, command/configuration, authenticated scope and exclusions, raw internal report checksum, triage decisions, finding owner/due date, remediation commit, retest and reviewed public summary. A blocked run is BLOCKED, not PASSED. Store reports encrypted in restricted storage or private workflow artifacts with a short reviewed retention period; never in the public web root.
+
+## GitHub setup with no certification spend
+
+Dependabot update PR configuration is committed. This does not prove Dependabot alerts, security updates, branch protection, secret scanning, private reporting or Actions are enabled. In the private repository the owner should verify which protections are included in their account plan; do not enable a paid trial or assume public-repository entitlements apply.
+
+- Check Settings → Code security/Advanced Security for dependency graph, included Dependabot alerts and security updates. Record actual enablement. Checkov/Trivy scans remain usable locally without paid code-security features.
+- Protect main with required reviewed checks where the current plan supports it. If unavailable, use a documented maintainer release checklist; do not claim enforced branch protection.
+- Review Actions billing/usage budgets and artifact retention before enabling long scans. GitHub Free allowances are limited for private repositories. No recurring Actions schedule is added here.
+- GitHub private vulnerability reporting is documented for public repositories. Keep this repository private; use the maintained contact mailbox for initial reports rather than publishing source just to obtain that feature.
+- OpenSSF Scorecard is a repository-practice assessment. Run locally if useful/authorized, keep results internal for a private repository, and publish no score until a real run and limitations review exist.
+
+## ASVS verification plan
+
+Baseline: official OWASP ASVS 5.0.0. Target Level 1 first, with risk-driven higher-level controls for multi-tenancy, privileged access and sensitive business data. This is a target, not a completion or compliance claim. Import the official versioned requirements and record exact IDs/text/version before claiming coverage; the twelve programme controls above are not ASVS requirement IDs.
+
+For each applicable requirement record implementation, method, actual proof, environment, result (pass/fail/partial/not tested/not applicable), reviewer/date and remediation. N/A requires a rationale and review. Reassess after authentication, tenancy, storage or deployment changes. Do not calculate an ASVS completion percentage until the versioned requirement inventory and applicability decisions are complete.
+
+## Finding triage and remediation
+
+Use templates/finding.md privately. Priorities are operating targets:
+
+| Priority | Examples | Response / remediation target |
+|---|---|---|
+| P0 critical | Active cross-tenant disclosure, administrative compromise, exposed live signing credentials | Contain immediately; owner-led incident response; no routine release proceeds |
+| P1 high | Verified unauthenticated state manipulation or serious access bypass | Triage within one business day; mitigate within 24 hours where feasible; fix/retest within 7 days |
+| P2 medium | Bounded data exposure, abuse weaknesses, material configuration defects | Triage within 5 business days; fix/retest within 30 days |
+| P3 low | Lower-impact hardening issues | Review within 10 business days; address within 90 days or documented accepted risk |
+
+Targets are not customer SLAs. Adjust severity using exposure, affected data, exploit prerequisites and business impact; retain reasons. Overdue findings escalate to the owner. A risk exception needs a named approver, compensating controls, expiry and review date; critical/high residual risks block a release unless the owner documents a specific justified decision. Do not close a finding solely because a scanner disappears: reproduce the original case and verify the intended protection.
+
+The previous eight findings have local mitigations/containment and regression evidence, but full deployed acceptance, credential rotation, and operational checks remain necessary. Disabled webhooks are containment, not a finished authenticated webhook integration.
+
+## Incident response
+
+1. Record discovery time, reporter, affected systems and evidence location; open a restricted incident record. Do not post exploit/customer details in public Issues.
+2. Assess whether customer/tenant boundaries, credentials or payment state are affected. Preserve relevant logs and hashes with access controls. Avoid destroying evidence by blindly clearing logs/rebuilding databases.
+3. Contain the minimum necessary surface: disable collection/integration, fence a writer, revoke affected sessions/keys and restrict access. Document who did what and when.
+4. Determine scope and root cause using a staging reproduction; rotate credentials with a migration plan, patch and retest. Restore only from a verified known-good backup into an isolated destination.
+5. Validate integrity, company isolation, authentication and business workflows before reopening. Monitor for recurrence and maintain a rollback/reconciliation plan.
+6. Owner assesses affected-person/customer/provider/regulator communication with qualified advice as needed. Record the factual basis and deadlines; do not assume a generic notification rule fits every incident.
+7. Complete a post-incident review within 5 business days of stabilization: timeline, impact, evidence, root cause, corrective owners/dates and public-summary decision. Run a follow-up test and track closure.
+
+## Privacy and publication gates
+
+The public page discloses current uncertainty; it is not a complete privacy notice. Complete templates/privacy-inventory.md before onboarding sensitive customer data: controller/contact, categories/purposes, enabled providers and regions, retention/deletion/export, backups, authorized support access, optional AI processing and contractual/notification responsibilities. Do not invent a retention period, residency guarantee, encryption claim or legal compliance badge.
+
+Mailbox delivery/monitoring, data retention, subprocessors, backup restoration and any customer-facing SLA need owner validation. Publish only factual, dated claims that link to retained evidence. Review /security and security.txt at least monthly; security.txt expires 15 February 2027 and must be refreshed before then. Detailed findings remain private; provide customers a redacted evidence pack on request.
+
+## Initial review record — 15 November 2026
+
+- Owner-supplied live evidence: application commit 3ad5d93, public/local health, selected headers and authentication config with SSO false/password login true/demo false.
+- Payment-pause commit 1912f88 was pushed; production rollout confirmation has not been supplied. Do not claim that new switch was observed live.
+- Current local suite/type-check/build results: see the generated evidence record. Scanners, actual encrypted restore, incident tabletop, alert enablement and full ASVS verification remain pending.
+- Security contact uses the existing project email; mailbox receipt and operator monitoring remain to be confirmed.
+- CI execution and public-page deployment must be separately verified. Adding this programme does not itself certify or audit CipherSuite.
+
+## Official references
+
+- OWASP ASVS baseline: https://asvs.owasp.org/ and https://github.com/OWASP/ASVS/releases
+- ZAP: https://www.zaproxy.org/
+- Trivy: https://trivy.dev/
+- Semgrep Community Edition: https://semgrep.dev/docs/semgrep-ce-languages
+- Observatory scope/limits: https://developer.mozilla.org/en-US/observatory/docs/faq
+- GitHub private-reporting scope: https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository
+- Actions usage limits: https://docs.github.com/en/billing/concepts/product-billing/github-actions
+- OpenSSF Scorecard: https://scorecard.dev/

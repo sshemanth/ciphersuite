@@ -17,3 +17,6 @@ backups/
 .terraform/
 *.agekey
 secrets.decrypted.*
+
+# Private test/scanner evidence; publish only a reviewed redacted summary.
+.security-evidence/

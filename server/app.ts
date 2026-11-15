@@ -181,6 +181,18 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     next();
   });
 
+  app.get('/.well-known/security.txt', (_req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.type('text/plain').send([
+      'Contact: mailto:contact@ciphersuite.software',
+      'Expires: 2027-02-15T00:00:00Z',
+      'Preferred-Languages: en',
+      'Canonical: https://ciphersuite.software/.well-known/security.txt',
+      'Policy: https://ciphersuite.software/security',
+      '',
+    ].join('\n'));
+  });
+
   // Health Check (/healthz)
   app.get('/healthz', (_req, res) => {
     try {

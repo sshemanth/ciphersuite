@@ -174,3 +174,16 @@ test('payments default off even with credentials; enquiry remains available and 
     unregister();db.close();
   }
 });
+
+test('public security disclosure metadata is readable as text without authentication', async () => {
+  const f = fixture();
+  try {
+    const response = await fetch(`${f.baseUrl}/.well-known/security.txt`);
+    assert.equal(response.status,200);
+    assert.match(response.headers.get('content-type') || '', /^text\/plain/);
+    const body = await response.text();
+    assert.match(body,/Contact: mailto:contact@ciphersuite\.software/);
+    assert.match(body,/Policy: https:\/\/ciphersuite\.software\/security/);
+    assert.ok(new Date(body.match(/Expires: (.+)/)![1]).getTime()>new Date('2026-11-15').getTime());
+  } finally { f.close(); }
+});
