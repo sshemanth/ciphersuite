@@ -8,3 +8,5 @@ data
 backups
 *.age
 *.tfstate*
+
+.security-evidence/

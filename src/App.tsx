@@ -4,6 +4,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
+import { SecurityCentre } from './components/SecurityCentre';
 import { AuthScreen } from './components/AuthScreen';
 import { BizAnalyticsView } from './components/BizAnalyticsView';
 import { BizAssistantView } from './components/BizAssistantView';
@@ -38,6 +39,12 @@ const CRUD_MODULES: ModuleKey[] = [
 ];
 
 export default function App() {
+  // A public assurance page must not bootstrap a session or redirect signed-in visitors.
+  if (window.location.pathname.replace(/\/$/, '') === '/security') return <SecurityCentre />;
+  return <BusinessApp />;
+}
+
+function BusinessApp() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [bootstrapping, setBootstrapping] = useState(true);
   const [surface, setSurface] = useState<SurfaceMode>('landing');

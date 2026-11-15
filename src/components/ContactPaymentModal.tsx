@@ -123,7 +123,7 @@ export function ContactPaymentModal({
                   Consultation Request Received!
                 </h3>
                 <p className="text-xs sm:text-sm text-[#43474E] mt-2">
-                  Thank you, <strong className="text-[#0F2A4A]">{name}</strong>. Our enterprise software architect has received your request regarding <strong className="text-[#0F2A4A]">{successReceipt.inquiryType}</strong> and will reach out via <strong className="text-[#0F2A4A]">{email}</strong> within 4 business hours.
+                  Thank you, <strong className="text-[#0F2A4A]">{name}</strong>. Our enterprise software architect has received your request regarding <strong className="text-[#0F2A4A]">{successReceipt.inquiryType}</strong> and will reach out via <strong className="text-[#0F2A4A]">{email}</strong> after reviewing your requirements.
                 </p>
               </div>
 
@@ -139,7 +139,7 @@ export function ContactPaymentModal({
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[#64748B]">Corporate Entity:</span>
-                  <span className="text-[#0F2A4A]">CipherSuite (Australia · ABN Verified)</span>
+                  <span className="text-[#0F2A4A]">CipherSuite</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[#64748B]">Consultation Fee:</span>
@@ -166,7 +166,7 @@ export function ContactPaymentModal({
                     Talk with our Systems Architects
                   </h3>
                   <p className="text-xs sm:text-sm text-[#43474E] mt-1.5 leading-relaxed">
-                    Deploy your organization onto a unified, multi-tenant architecture with zero third-party data leakage and complete operational synergy.
+                    Discuss your company workflows, access requirements and deployment plans with CipherSuite.
                   </p>
                 </div>
 
@@ -187,8 +187,8 @@ export function ContactPaymentModal({
                   <div className="flex items-start gap-3 p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs">
                     <Building2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-semibold text-[#0F2A4A] block">Corporate Registration</span>
-                      <span className="text-[#64748B] block">Australian Business Register (ABN Verified)</span>
+                      <span className="font-semibold text-[#0F2A4A] block">Business enquiries</span>
+                      <span className="text-[#64748B] block">Sydney-based business software project</span>
                       <span className="text-[#64748B] font-mono text-[11px]">Sydney, New South Wales</span>
                     </div>
                   </div>
@@ -196,16 +196,16 @@ export function ContactPaymentModal({
                   <div className="flex items-start gap-3 p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs">
                     <ShieldCheck className="w-4 h-4 text-[#0F2A4A] shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-semibold text-[#0F2A4A] block">Cryptographic Tenant Vault</span>
-                      <span className="text-[#64748B] block">Row-level isolation on every SQL query</span>
+                      <span className="font-semibold text-[#0F2A4A] block">Company-scoped access</span>
+                      <span className="text-[#64748B] block">Server-side company and module permissions</span>
                     </div>
                   </div>
 
                   <div className="flex items-start gap-3 p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs">
                     <Sparkles className="w-4 h-4 text-[#6366F1] shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-semibold text-[#0F2A4A] block">Enterprise SLA Guarantee</span>
-                      <span className="text-[#64748B] block">Guaranteed response within 4 business hours</span>
+                      <span className="font-semibold text-[#0F2A4A] block">Enquiry follow-up</span>
+                      <span className="text-[#64748B] block">We will review your requirements and contact you</span>
                     </div>
                   </div>
                 </div>

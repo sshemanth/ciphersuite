@@ -41,12 +41,12 @@ const SECURITY_PILLARS = [
   {
     title: 'Row-level company isolation',
     detail:
-      'Every business table stores a foreign-keyed company_id and every SQL query, search, export, and automation rule filters strictly by the signed-in tenant.',
+      'Company-scoped queries and server-side membership checks are designed to separate business records. Selected cross-company workflows have automated regression tests.',
   },
   {
     title: 'scrypt passwords and hashed sessions',
     detail:
-      'User passwords use salted 64-byte scrypt digests with timing-safe comparison. Cookie tokens are stored strictly as SHA-256 hashes with 7-day expiration.',
+      'User passwords use salted 64-byte scrypt digests with timing-safe comparison. Session tokens are stored as SHA-256 hashes with server-enforced expiry.',
   },
   {
     title: 'Origin checks, rate limits and roles',
@@ -56,7 +56,7 @@ const SECURITY_PILLARS = [
   {
     title: 'Audit log and formula-safe CSV',
     detail:
-      'Every sign-in, permission edit, candidate hire, stock movement, and finance change writes to an immutable per-company audit trail with CSV injection escaping.',
+      'Selected business and access actions write company-scoped audit records. CSV output neutralizes formula prefixes; independent log tamper resistance is still to be verified.',
   },
 ];
 
@@ -174,7 +174,7 @@ export function LandingPage({
               ROI &amp; Pricing
             </a>
             <a
-              href="#security"
+              href="/security"
               className="hover:text-[#0F2A4A] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               Security
@@ -842,11 +842,11 @@ export function LandingPage({
                   <div className="pt-2">
                     <div className="flex items-center justify-between gap-3">
                       <h3 className="font-display text-base font-bold text-[#0F2A4A]">
-                        Connected departments, separate company vaults
+                        Connected departments, scoped company access
                       </h3>
                       <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] shrink-0 text-[#065F46] font-mono text-[11px] font-semibold">
                         <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" aria-hidden="true" />
-                        <span>Verified</span>
+                        <span>Internally tested</span>
                       </div>
                     </div>
                     <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
@@ -936,7 +936,7 @@ export function LandingPage({
               <a href="#roi" className="hover:text-[#0F2A4A] transition-colors">
                 ROI &amp; Pricing
               </a>
-              <a href="#security" className="hover:text-[#0F2A4A] transition-colors">
+              <a href="/security" className="hover:text-[#0F2A4A] transition-colors">
                 Security
               </a>
               {onOpenContact && (
@@ -959,7 +959,7 @@ export function LandingPage({
           </div>
           <div className="pt-4 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-mono text-[#64748B]">
             <span>© {new Date().getFullYear()} CipherSuite. All rights reserved.</span>
-            <span>ABN Registered · High-Assurance Architecture · Zero-Trust Access Control</span>
+            <span>Documented controls · Internal testing · Security programme</span>
           </div>
         </div>
       </footer>
