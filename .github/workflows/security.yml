@@ -85,8 +85,13 @@ jobs:
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker load -i /tmp/ciphersuite-image.tar
           docker tag ciphersuite:candidate "$image:$GITHUB_SHA"
+          docker rmi ciphersuite:candidate || true
           docker push "$image:$GITHUB_SHA"
-          digest=$(docker inspect --format='{{index .RepoDigests 0}}' "$image:$GITHUB_SHA")
+          digest=$(docker inspect --format='{{range .RepoDigests}}{{println .}}{{end}}' "$image:$GITHUB_SHA" | grep "^${image}@" | head -n1)
+          if [ -z "$digest" ]; then
+            hash=$(docker inspect --format='{{range .RepoDigests}}{{println .}}{{end}}' "$image:$GITHUB_SHA" | grep -o 'sha256:[a-f0-9]\{64\}' | head -n1)
+            digest="${image}@${hash}"
+          fi
           docker run --rm -e ACTIONS_ID_TOKEN_REQUEST_URL -e ACTIONS_ID_TOKEN_REQUEST_TOKEN -e DOCKER_CONFIG=/docker -v "$HOME/.docker:/docker:ro" ghcr.io/sigstore/cosign/cosign:v2.4.3 sign --yes "$digest"
           docker run --rm -v /tmp/ciphersuite-image.tar:/release.tar:ro aquasec/trivy:0.76.2 image --input /release.tar --format cyclonedx > sbom.json
           docker run --rm -e ACTIONS_ID_TOKEN_REQUEST_URL -e ACTIONS_ID_TOKEN_REQUEST_TOKEN -e DOCKER_CONFIG=/docker -v "$HOME/.docker:/docker:ro" -v "$PWD/sbom.json:/sbom.json:ro" ghcr.io/sigstore/cosign/cosign:v2.4.3 attest --yes --type cyclonedx --predicate /sbom.json "$digest"
