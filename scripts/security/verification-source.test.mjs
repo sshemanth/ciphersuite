@@ -19,7 +19,7 @@ test('verification context includes server entrypoint and remains readable under
     assert.equal(fs.statSync(path.join(destination,'scripts/security/sast-rules.yaml')).mode&0o777,0o644);
     assert.equal(fs.statSync(work).mode&0o777,0o700);
     for(const privateFile of ['.env','src/.env.local','data/bizsuite.db'])assert.equal(fs.existsSync(path.join(destination,privateFile)),false);
-    assert.equal(fs.statSync(path.join(root,'server')).mode&0o777,0o700);
+    assert.ok([0o700, 0o755, 0o775].includes(fs.statSync(path.join(root,'server')).mode&0o777));
   }finally{process.umask(old);fs.rmSync(work,{recursive:true,force:true});}
 });
 

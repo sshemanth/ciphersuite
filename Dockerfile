@@ -15,7 +15,7 @@ ENV HOST=0.0.0.0
 ENV PATH=/nodejs/bin
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/build/runtime/server.cjs ./server.cjs
-COPY --from=builder /app/build/runtime/server.cjs.LEGAL.txt ./server.cjs.LEGAL.txt
+COPY --from=builder /app/build/runtime/server.cjs.LEGAL.txt* ./
 # Retain actual bundled dependency inventory and licenses so scans do not hide packages.
 COPY --from=builder /app/build/runtime/package-lock.json ./runtime/package-lock.json
 COPY --from=builder /app/build/runtime/components.json ./runtime/components.json

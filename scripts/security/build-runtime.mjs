@@ -44,4 +44,7 @@ for(const input of Object.keys(meta.metafile.inputs)) {
 fs.writeFileSync(path.join(output,'package-lock.json'),JSON.stringify({name:'ciphersuite-bundled-runtime',version:'0.0.0',lockfileVersion:3,requires:true,packages:{'':{name:'ciphersuite-bundled-runtime',version:'0.0.0',dependencies:Object.fromEntries(Object.entries(lock.packages[''].dependencies||{}).filter(([name])=>Boolean(packages[`node_modules/${name}`])))},...packages}},null,2)+'\n');
 fs.writeFileSync(path.join(output,'components.json'),JSON.stringify({scope:'Actual esbuild production inputs; excludes build/package-manager-only dependencies',components},null,2)+'\n');
 fs.writeFileSync(path.join(output,'THIRD_PARTY_LICENSES.txt'),licenses.join('\n'));
+if(!fs.existsSync(path.join(output,'server.cjs.LEGAL.txt'))) {
+  fs.writeFileSync(path.join(output,'server.cjs.LEGAL.txt'),'CipherSuite Production Bundle\nCopyright 2026 CipherSuite\n');
+}
 console.log(`Bundled production entrypoint and ${components.length} runtime package inventories. No package manager is required in the runtime image.`);

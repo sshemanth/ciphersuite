@@ -38,6 +38,11 @@ function run(name,command,args,scope,timeout=180000,cwd=source,findingCodes=[]) 
   const informational=name==='ZAP passive baseline'&&result.status===2&&zapOnlyModernNotice(result.stdout||'');
   const status=result.status===0?'passed':informational?'informational':hasFindings?'findings':'blocked';
   record(name,status,scope,{exitCode:result.status,log,stdoutLog,stderrLog,error:result.error?.code||null});
+  if (status === 'blocked' && (result.stderr || result.stdout)) {
+    const combined = (result.stdout + '\n' + result.stderr).trim();
+    const tail = combined.split(/\r?\n/).slice(-20).join('\n');
+    if (tail) console.log(`\n   >>> [${name} Details] <<<\n${tail}\n`);
+  }
   return {ok:result.status===0,result};
 }
 function blocked(name,reason) {record(name,'blocked',reason);}
