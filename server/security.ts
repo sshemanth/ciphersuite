@@ -46,6 +46,19 @@ export function validatePasswordStrength(password: string): string | null {
   if (/^(.)\1+$/.test(password)) {
     return 'Choose a stronger password with varied characters.';
   }
+  const commonWeak = new Set([
+    'password', 'password1', 'password123', 'admin123', '12345678', '123456789',
+    '1234567890', 'qwerty123', 'welcome123', 'letmein123', 'iloveyou123',
+    'ciphersuite123', 'abcdefgh', 'pass1234', 'testing123'
+  ]);
+  if (commonWeak.has(password.toLowerCase())) {
+    return 'This password is too common and easily guessed. Please choose a stronger password.';
+  }
+  const hasLetter = /[a-zA-Z]/.test(password);
+  const hasDigitOrSymbol = /[0-9!@#$%^&*(),.?":{}|<>\-_]/.test(password);
+  if (!hasLetter || !hasDigitOrSymbol) {
+    return 'Password must include both letters and numbers or symbols.';
+  }
   return null;
 }
 
