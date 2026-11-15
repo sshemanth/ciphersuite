@@ -486,3 +486,54 @@ test('Australian accounting bridge and client portal magic links work correctly'
     server.close();
   }
 });
+
+test('Zero-hallucination AI query engine and Obsidian brain vault export operate seamlessly', async () => {
+  const { server, baseUrl, db } = await startTestServer();
+
+  try {
+    const cookie = await loginAs(baseUrl, 'demo@example.com', 'demo-pass-2468');
+
+    // 1. AI Zero-Hallucination Query
+    const aiRes = await fetch(`${baseUrl}/api/ai/query`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({
+        prompt: 'What enterprise deals and active policies are recorded?',
+        allowCloudAi: false,
+      }),
+    });
+    assert.equal(aiRes.status, 200);
+    const aiData = (await aiRes.json()) as {
+      answer: string;
+      verification_passed: boolean;
+      route: string;
+      model_used: string;
+    };
+    assert.ok(aiData.answer);
+    assert.equal(aiData.verification_passed, true);
+    assert.ok(['local', 'deterministic'].includes(aiData.route));
+
+    // 2. Obsidian Brain Vault Export (.zip)
+    const vaultRes = await fetch(`${baseUrl}/api/automation/export-vault`, {
+      headers: { Cookie: cookie },
+    });
+    assert.equal(vaultRes.status, 200);
+    assert.equal(vaultRes.headers.get('content-type'), 'application/zip');
+    assert.ok(vaultRes.headers.get('content-disposition')?.includes('brain-vault'));
+
+    const arrayBuf = await vaultRes.arrayBuffer();
+    const buf = Buffer.from(arrayBuf);
+    assert.ok(buf.length > 100);
+    // Verify standard ZIP header signature 0x04034b50 (PK\x03\x04)
+    assert.equal(buf.readUInt32LE(0), 0x04034b50);
+
+    // 3. Verify audit log was recorded for vault export
+    const audit = db
+      .prepare('SELECT action, summary FROM audit_logs WHERE action = ? AND company_id = ?')
+      .get('export_vault', 'comp-meridian') as { action: string; summary: string };
+    assert.ok(audit);
+    assert.equal(audit.action, 'export_vault');
+  } finally {
+    server.close();
+  }
+});

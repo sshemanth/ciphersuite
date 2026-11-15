@@ -292,6 +292,21 @@ export function seedDemoData(db: DatabaseSync): void {
     now
   );
 
+  // Self-learned AI Playbooks (Distilled Winning Patterns)
+  db.prepare(
+    'INSERT INTO ai_playbooks (id, company_id, module_name, rule_text, confidence_score, approved_by_user_id, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run(
+    'pb-1',
+    companyId,
+    'crm',
+    'When quoting enterprise telemetry licenses over $100k, include high-availability SLA and dedicated solutions engineer onboarding.',
+    0.96,
+    adminId,
+    'approved',
+    '2026-11-13',
+    '2026-11-14'
+  );
+
   // Secondary Tenant Company (ensures strict isolation testing & verification)
   const secondCompanyId = 'comp-nordic';
   db.prepare(
