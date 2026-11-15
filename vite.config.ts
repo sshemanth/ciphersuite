@@ -10,5 +10,8 @@ export default defineConfig(() => {
         '@': import.meta.dirname,
       },
     },
+    build: {
+      sourcemap: false,
+    },
   };
 });
