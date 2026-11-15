@@ -195,6 +195,7 @@ test('HSTS is host-only and only sent for HTTPS through the configured trusted p
   try{
     const secure=await fetch(`${f.baseUrl}/healthz`,{headers:{'X-Forwarded-Proto':'https'}});
     assert.equal(secure.headers.get('strict-transport-security'),'max-age=300');
+    assert.ok(secure.headers.get('content-security-policy')?.includes("form-action 'self'"));
     const plain=await fetch(`${f.baseUrl}/healthz`);
     assert.equal(plain.headers.get('strict-transport-security'),null);
   }finally{f.close();if(previous===undefined)delete process.env.TRUST_PROXY;else process.env.TRUST_PROXY=previous;}
