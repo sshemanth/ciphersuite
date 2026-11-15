@@ -187,3 +187,15 @@ test('public security disclosure metadata is readable as text without authentica
     assert.ok(new Date(body.match(/Expires: (.+)/)![1]).getTime()>new Date('2026-11-15').getTime());
   } finally { f.close(); }
 });
+
+test('HSTS is host-only and only sent for HTTPS through the configured trusted proxy',async()=>{
+  const previous=process.env.TRUST_PROXY;
+  process.env.TRUST_PROXY='1';
+  const f=fixture();
+  try{
+    const secure=await fetch(`${f.baseUrl}/healthz`,{headers:{'X-Forwarded-Proto':'https'}});
+    assert.equal(secure.headers.get('strict-transport-security'),'max-age=300');
+    const plain=await fetch(`${f.baseUrl}/healthz`);
+    assert.equal(plain.headers.get('strict-transport-security'),null);
+  }finally{f.close();if(previous===undefined)delete process.env.TRUST_PROXY;else process.env.TRUST_PROXY=previous;}
+});

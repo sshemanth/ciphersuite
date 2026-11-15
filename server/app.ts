@@ -115,6 +115,8 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
   // Baseline security headers for every response
   app.use((req, res, next) => {
+    // Begin with a short host-only policy; do not assume subdomains are HTTPS-ready.
+    if (req.secure) res.setHeader('Strict-Transport-Security', 'max-age=300');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
