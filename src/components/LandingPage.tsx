@@ -5,10 +5,10 @@ import {
   Building2,
   CheckCircle2,
   Cpu,
-  CreditCard,
   Database,
   Layers,
   Lock,
+  Mail,
   RefreshCw,
   ShieldCheck,
   Sparkles,
@@ -185,7 +185,7 @@ export function LandingPage({
                 onClick={onOpenContact}
                 className="hover:text-[#0F2A4A] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                Contact &amp; Payments
+                Contact Sales
               </button>
             )}
           </nav>
@@ -294,8 +294,8 @@ export function LandingPage({
                           onClick={onOpenContact}
                           className="h-11 px-4 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white text-sm font-semibold text-[#0F2A4A] transition-all whitespace-nowrap cursor-pointer shadow-xs hover:shadow-sm inline-flex items-center gap-2"
                         >
-                          <CreditCard className="w-4 h-4 text-[#0284C7]" />
-                          <span>Contact &amp; Pilot</span>
+                          <Mail className="w-4 h-4 text-[#0284C7]" />
+                          <span>Contact Sales</span>
                         </button>
                       )}
                     </>
@@ -736,7 +736,7 @@ export function LandingPage({
                         onClick={onOpenContact}
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#15803D] hover:text-[#166534] hover:underline cursor-pointer"
                       >
-                        <span>Calculate Custom Deployment or Book Pilot</span>
+                        <span>Request Architecture Consultation</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
@@ -908,8 +908,8 @@ export function LandingPage({
                       onClick={onOpenContact}
                       className="inline-flex items-center gap-2 h-11 px-5 rounded-lg border border-white/25 hover:border-white/50 bg-white/10 hover:bg-white/20 text-white text-sm font-semibold transition-all whitespace-nowrap cursor-pointer"
                     >
-                      <CreditCard className="w-4 h-4 text-[#38BDF8]" aria-hidden="true" />
-                      <span>Contact Sales &amp; Pilot</span>
+                      <Mail className="w-4 h-4 text-[#38BDF8]" aria-hidden="true" />
+                      <span>Contact Enterprise Sales</span>
                     </button>
                   )}
                 </>
@@ -945,7 +945,7 @@ export function LandingPage({
                   onClick={onOpenContact}
                   className="hover:text-[#0F2A4A] transition-colors cursor-pointer"
                 >
-                  Contact &amp; Payments
+                  Contact Sales
                 </button>
               )}
               <button

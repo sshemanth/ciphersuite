@@ -2,17 +2,11 @@ import {
   ArrowRight,
   Building2,
   CheckCircle2,
-  CreditCard,
-  Globe2,
-  Info,
-  Lock,
   Mail,
   Phone,
-  Receipt,
   ShieldCheck,
   Sparkles,
   X,
-  Zap,
 } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
 import { apiRequest } from '../utils/apiClient';
@@ -21,75 +15,34 @@ import { CipherLogo } from './CipherLogo';
 interface ContactPaymentModalProps {
   isOpen: boolean;
   onClose: () => void;
-  defaultTier?: 'free' | 'pilot' | 'retainer';
-}
-
-interface PaymentConfig {
-  isConfigured: boolean;
-  publishableKey: string | null;
-  environment: string;
-  supportedCurrencies: string[];
 }
 
 export function ContactPaymentModal({
   isOpen,
   onClose,
-  defaultTier = 'pilot',
 }: ContactPaymentModalProps) {
-  const [tier, setTier] = useState<'free' | 'pilot' | 'retainer'>(defaultTier);
-  const [currency, setCurrency] = useState<'USD' | 'AUD'>('USD');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [phone, setPhone] = useState('');
+  const [inquiryType, setInquiryType] = useState('Enterprise Architecture & Rollout');
   const [message, setMessage] = useState('');
 
-  // Payment card state
-  const [cardName, setCardName] = useState('');
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardExp, setCardExp] = useState('');
-  const [cardCvc, setCardCvc] = useState('');
-
-  const [paymentConfig, setPaymentConfig] = useState<PaymentConfig | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successReceipt, setSuccessReceipt] = useState<{
     receiptNumber: string;
-    amountCents: number;
-    currency: string;
-    isPaid: boolean;
+    inquiryType: string;
   } | null>(null);
 
   useEffect(() => {
     if (isOpen) {
-      setTier(defaultTier);
       setError(null);
       setSuccessReceipt(null);
-      void apiRequest<PaymentConfig>('/api/payments/hyperswitch/config')
-        .then((cfg) => setPaymentConfig(cfg))
-        .catch(() => {});
     }
-  }, [isOpen, defaultTier]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
-
-  const amounts: Record<'pilot' | 'retainer', { USD: number; AUD: number }> = {
-    pilot: { USD: 4900, AUD: 7500 },
-    retainer: { USD: 49000, AUD: 75000 },
-  };
-
-  const currentAmountCents = tier === 'free' ? 0 : amounts[tier][currency];
-
-  const formatCardNumber = (val: string) => {
-    const raw = val.replace(/\D/g, '').slice(0, 16);
-    return raw.replace(/(\d{4})/g, '$1 ').trim();
-  };
-
-  const formatExp = (val: string) => {
-    const raw = val.replace(/\D/g, '').slice(0, 4);
-    if (raw.length >= 3) return `${raw.slice(0, 2)}/${raw.slice(2)}`;
-    return raw;
-  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -97,75 +50,24 @@ export function ContactPaymentModal({
     setLoading(true);
 
     try {
-      if (tier === 'free') {
-        const res = await apiRequest<{ ok: boolean; inquiryId: string; message: string }>(
-          '/api/contact',
-          {
-            method: 'POST',
-            body: JSON.stringify({
-              name,
-              email,
-              companyName,
-              phone,
-              inquiryType: 'General Consultation Inquiry',
-              message,
-            }),
-          }
-        );
-        setSuccessReceipt({
-          receiptNumber: `CS-INQ-${res.inquiryId.slice(4, 10).toUpperCase()}`,
-          amountCents: 0,
-          currency,
-          isPaid: false,
-        });
-      } else {
-        // Hyperswitch payment path
-        const intentRes = await apiRequest<{
-          ok: boolean;
-          inquiryId: string;
-          paymentId: string;
-          clientSecret: string;
-          isMock: boolean;
-        }>('/api/payments/hyperswitch/create-intent', {
+      const res = await apiRequest<{ ok: boolean; inquiryId: string; message: string }>(
+        '/api/contact',
+        {
           method: 'POST',
           body: JSON.stringify({
             name,
             email,
             companyName,
             phone,
-            inquiryType:
-              tier === 'pilot'
-                ? 'Priority Enterprise Pilot Onboarding Deposit'
-                : 'Custom Multi-Tenant Implementation Retainer',
+            inquiryType,
             message,
-            amountCents: currentAmountCents,
-            currency,
           }),
-        });
-
-        // Simulate or complete Hyperswitch payment confirmation
-        const confirmRes = await apiRequest<{
-          ok: boolean;
-          receiptNumber: string;
-          transactionId: string;
-          amountCents: number;
-          currency: string;
-        }>('/api/payments/hyperswitch/confirm', {
-          method: 'POST',
-          body: JSON.stringify({
-            inquiryId: intentRes.inquiryId,
-            paymentId: intentRes.paymentId,
-            paymentMethod: 'card',
-          }),
-        });
-
-        setSuccessReceipt({
-          receiptNumber: confirmRes.receiptNumber,
-          amountCents: confirmRes.amountCents,
-          currency: confirmRes.currency,
-          isPaid: true,
-        });
-      }
+        }
+      );
+      setSuccessReceipt({
+        receiptNumber: `CS-INQ-${res.inquiryId.slice(4, 10).toUpperCase()}`,
+        inquiryType,
+      });
     } catch (err) {
       setError((err as Error).message || 'Failed to submit contact request.');
     } finally {
@@ -175,10 +77,10 @@ export function ContactPaymentModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 overflow-y-auto bg-[#00152F]/70 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#0F2A4A]/60 backdrop-blur-xs overflow-y-auto"
       role="dialog"
       aria-modal="true"
-      aria-label="Enterprise Contact & Hyperswitch Payments"
+      aria-label="Enterprise Consultation & Contact"
     >
       <div className="relative w-full max-w-4xl bg-white rounded-2xl shadow-2xl border border-[#CBD5E1] overflow-hidden my-auto max-h-[95vh] flex flex-col">
         {/* Top Accent Header */}
@@ -187,9 +89,9 @@ export function ContactPaymentModal({
             <CipherLogo className="w-7 h-7" />
             <div>
               <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
-                <span>Enterprise Consultation &amp; Payments</span>
-                <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-[#0284C7]/30 text-[#38BDF8] border border-[#38BDF8]/30 font-semibold uppercase">
-                  Hyperswitch Enabled
+                <span>Enterprise Consultation &amp; Inquiry</span>
+                <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-[#10B981]/20 text-[#34D399] border border-[#34D399]/30 font-semibold uppercase">
+                  Direct Architect Access
                 </span>
               </h2>
             </div>
@@ -215,15 +117,13 @@ export function ContactPaymentModal({
 
               <div>
                 <span className="font-mono text-xs font-bold text-[#15803D] bg-[#DCFCE7] px-3 py-1 rounded-full uppercase tracking-wider">
-                  {successReceipt.isPaid ? 'Payment Confirmed' : 'Inquiry Dispatched'}
+                  Inquiry Dispatched
                 </span>
                 <h3 className="font-display text-2xl font-bold text-[#0F2A4A] mt-3">
-                  {successReceipt.isPaid
-                    ? 'Priority Onboarding Reserved!'
-                    : 'Consultation Request Received!'}
+                  Consultation Request Received!
                 </h3>
                 <p className="text-xs sm:text-sm text-[#43474E] mt-2">
-                  Thank you, <strong className="text-[#0F2A4A]">{name}</strong>. Our enterprise software architect has received your request and will reach out via <strong className="text-[#0F2A4A]">{email}</strong> within 4 business hours.
+                  Thank you, <strong className="text-[#0F2A4A]">{name}</strong>. Our enterprise software architect has received your request regarding <strong className="text-[#0F2A4A]">{successReceipt.inquiryType}</strong> and will reach out via <strong className="text-[#0F2A4A]">{email}</strong> within 4 business hours.
                 </p>
               </div>
 
@@ -233,23 +133,17 @@ export function ContactPaymentModal({
                   <span className="text-[#64748B]">Reference Number:</span>
                   <span className="font-bold text-[#0F2A4A]">{successReceipt.receiptNumber}</span>
                 </div>
-                {successReceipt.isPaid && (
-                  <>
-                    <div className="flex items-center justify-between">
-                      <span className="text-[#64748B]">Amount Processed:</span>
-                      <span className="font-bold text-[#15803D]">
-                        ${(successReceipt.amountCents / 100).toFixed(2)} {successReceipt.currency}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-[#64748B]">Payment Router:</span>
-                      <span className="text-[#0284C7] font-semibold">Hyperswitch Universal Switch</span>
-                    </div>
-                  </>
-                )}
                 <div className="flex items-center justify-between">
-                  <span className="text-[#64748B]">Business Entity:</span>
+                  <span className="text-[#64748B]">Engagement Type:</span>
+                  <span className="text-[#0284C7] font-semibold">{successReceipt.inquiryType}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[#64748B]">Corporate Entity:</span>
                   <span className="text-[#0F2A4A]">CipherSuite (Australia · ABN Verified)</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[#64748B]">Consultation Fee:</span>
+                  <span className="font-bold text-[#15803D]">$0.00 (Complimentary)</span>
                 </div>
               </div>
 
@@ -272,7 +166,7 @@ export function ContactPaymentModal({
                     Talk with our Systems Architects
                   </h3>
                   <p className="text-xs sm:text-sm text-[#43474E] mt-1.5 leading-relaxed">
-                    Deploy your organization onto a unified, multi-tenant architecture with zero third-party data leakage.
+                    Deploy your organization onto a unified, multi-tenant architecture with zero third-party data leakage and complete operational synergy.
                   </p>
                 </div>
 
@@ -308,16 +202,16 @@ export function ContactPaymentModal({
                   </div>
 
                   <div className="flex items-start gap-3 p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs">
-                    <CreditCard className="w-4 h-4 text-[#EA580C] shrink-0 mt-0.5" />
+                    <Sparkles className="w-4 h-4 text-[#6366F1] shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-semibold text-[#0F2A4A] block">Hyperswitch Universal Gateway</span>
-                      <span className="text-[#64748B] block">Unified payment orchestration &amp; PCI-DSS compliance</span>
+                      <span className="font-semibold text-[#0F2A4A] block">Enterprise SLA Guarantee</span>
+                      <span className="text-[#64748B] block">Guaranteed response within 4 business hours</span>
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Right Column: Interactive Form & Hyperswitch Payment Sheet */}
+              {/* Right Column: Clean Inquiry Form */}
               <div className="lg:col-span-7">
                 {error && (
                   <div
@@ -329,58 +223,23 @@ export function ContactPaymentModal({
                 )}
 
                 <form onSubmit={handleSubmit} noValidate className="space-y-4">
-                  {/* Engagement Tier Selector */}
+                  {/* Topic Selector */}
                   <div>
-                    <label className="block text-xs font-bold text-[#0F2A4A] mb-1.5 uppercase tracking-wider font-mono">
-                      Select Inquiry &amp; Onboarding Tier
+                    <label htmlFor="contact-topic" className="block text-xs font-bold text-[#0F2A4A] mb-1.5 uppercase tracking-wider font-mono">
+                      Inquiry &amp; Consultation Scope
                     </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                      <button
-                        type="button"
-                        onClick={() => setTier('free')}
-                        className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
-                          tier === 'free'
-                            ? 'bg-[#0F2A4A] text-white border-[#0F2A4A] shadow-xs'
-                            : 'bg-[#F8FAFC] text-[#111C2C] border-[#CBD5E1] hover:bg-white'
-                        }`}
-                      >
-                        <span className="font-bold block">General Inquiry</span>
-                        <span className="text-[10px] opacity-80 block mt-0.5">Free Consultation</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setTier('pilot')}
-                        className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer relative ${
-                          tier === 'pilot'
-                            ? 'bg-[#0F2A4A] text-white border-[#0F2A4A] shadow-xs'
-                            : 'bg-[#F8FAFC] text-[#111C2C] border-[#CBD5E1] hover:bg-white'
-                        }`}
-                      >
-                        <span className="font-bold block">Priority Pilot</span>
-                        <span className="text-[10px] opacity-80 block mt-0.5 font-mono">
-                          ${amounts.pilot[currency] / 100} {currency} Deposit
-                        </span>
-                        <span className="absolute -top-1.5 -right-1 px-1.5 py-0.2 rounded-full bg-[#0284C7] text-white text-[9px] font-bold">
-                          Popular
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setTier('retainer')}
-                        className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
-                          tier === 'retainer'
-                            ? 'bg-[#0F2A4A] text-white border-[#0F2A4A] shadow-xs'
-                            : 'bg-[#F8FAFC] text-[#111C2C] border-[#CBD5E1] hover:bg-white'
-                        }`}
-                      >
-                        <span className="font-bold block">Custom Retainer</span>
-                        <span className="text-[10px] opacity-80 block mt-0.5 font-mono">
-                          ${amounts.retainer[currency] / 100} {currency}
-                        </span>
-                      </button>
-                    </div>
+                    <select
+                      id="contact-topic"
+                      value={inquiryType}
+                      onChange={(e) => setInquiryType(e.target.value)}
+                      className="w-full h-10 px-3 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white focus:bg-white text-xs text-[#111C2C] font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7] cursor-pointer"
+                    >
+                      <option value="Enterprise Architecture & Rollout">Enterprise Architecture &amp; Full Platform Rollout</option>
+                      <option value="CRM & Financial Governance Integration">CRM &amp; Automated Financial Governance Integration</option>
+                      <option value="HR & Inventory Migration">Human Capital &amp; Inventory Supply Chain Migration</option>
+                      <option value="Dedicated Tenant Pilot Instance">Dedicated Tenant Sandbox &amp; Pilot Request</option>
+                      <option value="General Technical Consultation">General Technical Architecture Consultation</option>
+                    </select>
                   </div>
 
                   {/* Personal and Company Fields */}
@@ -452,132 +311,13 @@ export function ContactPaymentModal({
                     </label>
                     <textarea
                       id="contact-message"
-                      rows={2}
+                      rows={3}
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
-                      placeholder="Tell us about your team size, current software stack, and operational requirements..."
+                      placeholder="Tell us about your team size, current software stack, and operational objectives..."
                       className="w-full p-2.5 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white focus:bg-white text-xs text-[#111C2C] transition-all focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
                     />
                   </div>
-
-                  {/* Hyperswitch Payment Sheet for Paid Tiers */}
-                  {tier !== 'free' && (
-                    <div className="pt-3 border-t border-[#E2E8F0] space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono text-xs font-bold text-[#0F2A4A] flex items-center gap-1.5">
-                          <CreditCard className="w-4 h-4 text-[#0284C7]" />
-                          <span>Hyperswitch Payment Checkout</span>
-                        </span>
-
-                        {/* Currency Toggle */}
-                        <div className="inline-flex items-center p-0.5 rounded-md bg-[#F1F5F9] text-[11px] font-mono">
-                          <button
-                            type="button"
-                            onClick={() => setCurrency('USD')}
-                            className={`px-2 py-0.5 rounded font-bold cursor-pointer ${
-                              currency === 'USD' ? 'bg-[#0F2A4A] text-white' : 'text-[#64748B]'
-                            }`}
-                          >
-                            USD ($)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setCurrency('AUD')}
-                            className={`px-2 py-0.5 rounded font-bold cursor-pointer ${
-                              currency === 'AUD' ? 'bg-[#0F2A4A] text-white' : 'text-[#64748B]'
-                            }`}
-                          >
-                            AUD (A$)
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Info Banner for Hyperswitch */}
-                      <div className="p-2.5 rounded-lg bg-[#F0F9FF] border border-[#BAE6FD] text-[11px] text-[#0369A1] flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-1.5">
-                          <Info className="w-3.5 h-3.5 shrink-0" />
-                          <span>
-                            {paymentConfig?.isConfigured
-                              ? `Live Hyperswitch Gateway (${paymentConfig.environment})`
-                              : 'Hyperswitch Sandbox Mode Active (Test with any 16-digit card)'}
-                          </span>
-                        </span>
-                        <span className="font-mono font-bold">
-                          ${(currentAmountCents / 100).toFixed(2)} {currency}
-                        </span>
-                      </div>
-
-                      {/* Card Inputs */}
-                      <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#CBD5E1] space-y-2.5">
-                        <div>
-                          <label className="block text-[11px] font-semibold text-[#43474E] mb-1">
-                            Cardholder Name
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            value={cardName}
-                            onChange={(e) => setCardName(e.target.value)}
-                            placeholder="Name on card"
-                            className="w-full h-8 px-2.5 rounded border border-[#CBD5E1] bg-white text-xs text-[#111C2C]"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-[11px] font-semibold text-[#43474E] mb-1">
-                            Card Number
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            value={cardNumber}
-                            onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
-                            placeholder="4242 •••• •••• 4242"
-                            className="w-full h-8 px-2.5 rounded border border-[#CBD5E1] bg-white text-xs font-mono text-[#111C2C]"
-                          />
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2">
-                          <div>
-                            <label className="block text-[11px] font-semibold text-[#43474E] mb-1">
-                              Expires (MM/YY)
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              value={cardExp}
-                              onChange={(e) => setCardExp(formatExp(e.target.value))}
-                              placeholder="12/28"
-                              className="w-full h-8 px-2.5 rounded border border-[#CBD5E1] bg-white text-xs font-mono text-[#111C2C]"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="block text-[11px] font-semibold text-[#43474E] mb-1">
-                              CVC Security Code
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              maxLength={4}
-                              value={cardCvc}
-                              onChange={(e) => setCardCvc(e.target.value.replace(/\D/g, ''))}
-                              placeholder="123"
-                              className="w-full h-8 px-2.5 rounded border border-[#CBD5E1] bg-white text-xs font-mono text-[#111C2C]"
-                            />
-                          </div>
-                        </div>
-
-                        <div className="flex items-center justify-between text-[10px] text-[#64748B] pt-1">
-                          <span className="flex items-center gap-1 font-mono">
-                            <Lock className="w-3 h-3 text-[#10B981]" />
-                            <span>256-Bit SSL Encrypted</span>
-                          </span>
-                          <span className="font-mono">Powered by Hyperswitch</span>
-                        </div>
-                      </div>
-                    </div>
-                  )}
 
                   {/* Submit Action */}
                   <div className="pt-2">
@@ -587,23 +327,16 @@ export function ContactPaymentModal({
                       className="w-full h-11 rounded-lg bg-[#0F2A4A] hover:bg-[#1B3E68] disabled:opacity-60 text-white text-sm font-semibold transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer"
                     >
                       {loading ? (
-                        <span>Processing with Hyperswitch…</span>
-                      ) : tier === 'free' ? (
-                        <>
-                          <span>Submit Consultation Request</span>
-                          <ArrowRight className="w-4 h-4" />
-                        </>
+                        <span>Submitting Request…</span>
                       ) : (
                         <>
-                          <Lock className="w-4 h-4 text-[#38BDF8]" />
-                          <span>
-                            Authorize &amp; Pay ${(currentAmountCents / 100).toFixed(2)} {currency}
-                          </span>
+                          <span>Submit Enterprise Consultation Request</span>
+                          <ArrowRight className="w-4 h-4" />
                         </>
                       )}
                     </button>
                     <p className="text-center font-mono text-[10px] text-[#64748B] mt-2">
-                      Zero long-term lock-in contracts · Full tenant data export anytime
+                      100% Free Consultation · Zero commitment · ABN Verified Entity
                     </p>
                   </div>
                 </form>
