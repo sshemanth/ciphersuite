@@ -248,9 +248,20 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
   app.post('/api/contact', (req, res) => {
     const { name, email, companyName, phone, inquiryType, message } = req.body || {};
-    if (!name || typeof name !== 'string' || !email || typeof email !== 'string') {
-      res.status(400).json({ error: 'Name and a valid business email are required.' });
+    if (!name || typeof name !== 'string' || name.trim().length < 2) {
+      res.status(400).json({ error: 'Please enter your full name (minimum 2 characters).' });
       return;
+    }
+    if (!email || typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      res.status(400).json({ error: 'Please enter a valid business email address.' });
+      return;
+    }
+    if (phone && typeof phone === 'string' && phone.trim()) {
+      const digits = phone.replace(/\D/g, '');
+      if (digits.length < 7 || digits.length > 16 || /^(.)\1+$/.test(digits)) {
+        res.status(400).json({ error: 'Please enter a valid phone number with country/area code (at least 7 digits).' });
+        return;
+      }
     }
 
     const inquiryId = `inq_${crypto.randomBytes(8).toString('hex')}`;
@@ -658,16 +669,21 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       password?: string;
     };
 
-    if (!companyName?.trim() || companyName.trim().length < 2) {
-      res.status(400).json({ error: 'Company name is required (min 2 characters).' });
+    if (!companyName?.trim() || companyName.trim().length < 2 || /^(.)\1+$/.test(companyName.trim())) {
+      res.status(400).json({ error: 'Company name is required (min 2 characters, valid company name).' });
       return;
     }
-    if (!fullName?.trim() || fullName.trim().length < 2) {
-      res.status(400).json({ error: 'Your full name is required.' });
+    if (!fullName?.trim() || fullName.trim().length < 2 || !/[a-zA-Z]/.test(fullName.trim()) || /^(.)\1+$/.test(fullName.trim())) {
+      res.status(400).json({ error: 'Your full name is required (valid characters).' });
       return;
     }
     if (!email?.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       res.status(400).json({ error: 'Enter a valid work email address.' });
+      return;
+    }
+    const normalizedEmail = email.trim().toLowerCase();
+    if (['test@test.com', 'admin@admin.com', 'asdf@asdf.com', 'fake@fake.com'].includes(normalizedEmail)) {
+      res.status(400).json({ error: 'Please enter an active business work email.' });
       return;
     }
     const pwErr = validatePasswordStrength(password ?? '');
@@ -675,8 +691,6 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       res.status(400).json({ error: pwErr });
       return;
     }
-
-    const normalizedEmail = email.trim().toLowerCase();
     const existing = db
       .prepare('SELECT id FROM users WHERE lower(email) = ?')
       .get(normalizedEmail);
