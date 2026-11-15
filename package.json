@@ -15,7 +15,8 @@
     "lint": "tsc --noEmit",
     "test": "node --import tsx --test server/bizsuite.test.ts server/hardening.test.ts src/utils/format.test.ts",
     "security:evidence": "node scripts/security/collect-evidence.mjs",
-    "security:headers": "node scripts/security/check-headers.mjs"
+    "security:headers": "node scripts/security/check-headers.mjs",
+    "security:verify": "node scripts/security/verify-all.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
