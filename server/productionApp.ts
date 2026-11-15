@@ -10,11 +10,13 @@ export function createProductionApp(db: DatabaseSync, distDirectory = path.resol
   if (!fs.existsSync(path.join(distDirectory, 'index.html'))) throw new Error('Built frontend is missing');
   const app = createApp(db);
   app.use(express.static(distDirectory, {
-    maxAge: '30d',
-    setHeaders(res, filePath) {
-      res.setHeader('Cache-Control', filePath.endsWith('.html') ? 'no-cache' : 'public, max-age=2592000, immutable');
+    setHeaders(res) {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     },
   }));
-  app.get('*', (_req, res) => res.sendFile(path.join(distDirectory, 'index.html')));
+  app.get('*', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.sendFile(path.join(distDirectory, 'index.html'));
+  });
   return app;
 }

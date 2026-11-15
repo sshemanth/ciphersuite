@@ -12,6 +12,7 @@ FROM gcr.io/distroless/nodejs22-debian13:nonroot AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
+ENV CSP_STRICT=1
 ENV PATH=/nodejs/bin
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/build/runtime/server.cjs ./server.cjs

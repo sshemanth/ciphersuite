@@ -40,13 +40,13 @@ jobs:
       - name: DAST against disposable local candidate
         run: |
           docker network create security-test
-          docker run -d --name ciphersuite-dast --network security-test --tmpfs /app/data:uid=1000,gid=1000 -e HOST=0.0.0.0 ciphersuite:candidate
+          docker run -d --name ciphersuite-dast --network security-test --tmpfs /app/data:uid=1000,gid=1000 -e HOST=0.0.0.0 -e CSP_STRICT=1 ciphersuite:candidate
           for n in $(seq 1 30); do
             if docker exec ciphersuite-dast node -e "fetch('http://localhost:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"; then break; fi
             sleep 2
           done
           set +e
-          docker run --rm --network security-test ghcr.io/zaproxy/zaproxy:2.17.0 zap-baseline.py -t http://ciphersuite-dast:3000 > zap.stdout.log 2> zap.stderr.log
+          docker run --rm --network security-test ghcr.io/zaproxy/zaproxy:2.17.0 zap-baseline.py -t http://ciphersuite-dast:3000 -m 1 -z "-config autoupdate.checkOnStart=false" > zap.stdout.log 2> zap.stderr.log
           zap_exit=$?
           set -e
           cat zap.stdout.log zap.stderr.log
