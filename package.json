@@ -13,7 +13,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "node --import tsx --test server/bizsuite.test.ts server/hardening.test.ts src/utils/format.test.ts",
+    "test": "node --import tsx --test server/bizsuite.test.ts server/hardening.test.ts src/utils/format.test.ts scripts/security/verification-source.test.mjs",
     "security:evidence": "node scripts/security/collect-evidence.mjs",
     "security:headers": "node scripts/security/check-headers.mjs",
     "security:verify": "node scripts/security/verify-all.mjs"

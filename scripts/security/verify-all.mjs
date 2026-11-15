@@ -5,6 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { snapshotVerificationSource } from './verification-source.mjs';
 const root=process.cwd();
 const quick=process.argv.includes('--quick');
 const id=crypto.randomBytes(6).toString('hex');
@@ -45,15 +46,9 @@ async function observe(route) {
 try {
   const listed=spawnSync('git',['ls-files','-co','--exclude-standard','-z'],{cwd:root,env,encoding:'utf8'});
   if(listed.status!==0)throw new Error('Cannot inventory checkout');
-  const allowed=/^(src\/|server\/|scripts\/security\/|infra\/|deploy\/|package(-lock)?\.json$|Dockerfile$|\.dockerignore$|index\.html$|tsconfig\.json$|vite\.config\.|postcss\.config\.|tailwind\.config\.)/;
-  const digest=crypto.createHash('sha256');
-  for(const file of [...new Set(listed.stdout.split('\0').filter(Boolean))].sort()) {
-    if(!allowed.test(file)||!fs.existsSync(path.join(root,file)))continue;
-    const stat=fs.lstatSync(path.join(root,file));if(!stat.isFile())continue;
-    const data=fs.readFileSync(path.join(root,file));digest.update(file).update('\0').update(data).update('\0');
-    const dest=path.join(source,file);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,data,{mode:stat.mode&0o777});
-  }
-  report.sourceDigestSha256=digest.digest('hex');
+  const snapshot=snapshotVerificationSource(root,source,listed.stdout.split('\0').filter(Boolean));
+  report.sourceDigestSha256=snapshot.sourceDigestSha256;
+  record('Disposable build context','passed','Required entrypoint files present; scanner-readable modes confined to sanitized copy',{copiedFiles:snapshot.copiedFiles});
   report.commit=spawnSync('git',['rev-parse','HEAD'],{cwd:root,env,encoding:'utf8'}).stdout.trim();
   // Dependencies are read through a symlink; build outputs remain in the disposable copy.
   if(fs.existsSync(path.join(root,'node_modules'))) {
@@ -116,6 +111,8 @@ try {
           } else blocked('HTTP/ZAP staging checks','Disposable container did not become healthy');
         }
       }
+    } else {
+      for(const name of ['Image vulnerabilities','Real HTTP staging','ZAP baseline'])blocked(name,'Disposable image build did not complete; review its log');
     }
   } else for(const name of ['Dependency and secret scan','SAST','IaC scans','Image scan','Real HTTP staging','ZAP baseline']) blocked(name,'Container prerequisites unavailable or quick mode; no clean result claimed');
   for(const [name,reason] of [
