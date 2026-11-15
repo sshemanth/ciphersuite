@@ -123,15 +123,16 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     res.setHeader('X-DNS-Prefetch-Control', 'off');
     res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     const production = process.env.NODE_ENV === 'production';
     const strictCsp = production && process.env.CSP_STRICT === '1';
     res.setHeader('Content-Security-Policy', buildContentSecurityPolicy(strictCsp));
     // Browser compatibility must be demonstrated before strict enforcement is activated.
     if (production && !strictCsp) {
       res.setHeader('Content-Security-Policy-Report-Only', buildContentSecurityPolicy(true));
-    }
-    if (req.path.startsWith('/api/')) {
-      res.setHeader('Cache-Control', 'no-store');
     }
     next();
   });
@@ -200,6 +201,16 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       'Policy: https://ciphersuite.software/security',
       '',
     ].join('\n'));
+  });
+
+  app.get('/robots.txt', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.type('text/plain').send('User-agent: *\nAllow: /\n');
+  });
+
+  app.get('/sitemap.xml', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://ciphersuite.software/</loc></url><url><loc>https://ciphersuite.software/security</loc></url></urlset>');
   });
 
   // Health Check (/healthz)
