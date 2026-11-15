@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { Download, Plus, Trash2 } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
 import { DEPARTMENT_VISUALS } from '../config/departmentVisuals';
 import { UserRole } from '../types/bizsuite';
@@ -219,6 +219,28 @@ export function BizAutomationView({ userRole }: BizAutomationViewProps) {
           </div>
         </div>
       </form>
+
+      {/* Obsidian + Graphify Vault Export Card */}
+      <section className="ep-card p-5 bg-gradient-to-r from-[#F8FAFC] to-[#EDF2F7] border border-[#CBD5E1]" aria-label="Export Enterprise Brain">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#186777]" />
+              <h2 className="text-sm font-semibold text-[#111C2C]">Distilled Company Brain (Obsidian Vault & Graphify)</h2>
+            </div>
+            <p className="text-xs text-[#5A6578] mt-1 max-w-xl">
+              Export your approved operational playbooks, departmental SOP policies, and winning win-loss retrospectives as an open-standard Markdown Obsidian Vault with bidirectional <code>[[WikiLinks]]</code>.
+            </p>
+          </div>
+          <a
+            href="/api/automation/export-vault"
+            className="inline-flex items-center justify-center gap-2 h-9 px-4 rounded bg-[#0F2A4A] hover:bg-[#1B3E68] text-white text-xs font-semibold shadow-xs transition-colors shrink-0"
+          >
+            <Download className="w-4 h-4" />
+            <span>Export Brain (.zip)</span>
+          </a>
+        </div>
+      </section>
 
       {/* Rules List */}
       <section className="ep-card overflow-hidden" aria-label="Configured Automation Rules">

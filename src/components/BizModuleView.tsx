@@ -244,7 +244,27 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+          {moduleKey === 'finance' && (
+            <>
+              <a
+                href="/api/finance/accounting/export?format=xero"
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded border border-blue-200 bg-blue-50/50 hover:bg-blue-100/60 text-blue-900 text-xs font-semibold transition-colors whitespace-nowrap"
+                title="Australian Tax Invoice Ledger (Xero CSV format)"
+              >
+                <Download className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
+                <span>Xero Ledger</span>
+              </a>
+              <a
+                href="/api/finance/accounting/export?format=myob"
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded border border-purple-200 bg-purple-50/50 hover:bg-purple-100/60 text-purple-900 text-xs font-semibold transition-colors whitespace-nowrap"
+                title="Australian General Journal Ledger (MYOB JSON format)"
+              >
+                <Download className="w-3.5 h-3.5 text-purple-700" aria-hidden="true" />
+                <span>MYOB Ledger</span>
+              </a>
+            </>
+          )}
           <a
             href={`/api/modules/${moduleKey}/${activeEntity.key}/export`}
             className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-[#0F2A4A] text-xs font-semibold transition-colors whitespace-nowrap"
