@@ -7,6 +7,8 @@ import { ALL_MODULE_KEYS, getModuleDefinition } from '../src/config/moduleRegist
 import { Company, ModuleKey, UserProfile, UserRole } from '../src/types/bizsuite';
 import { getEntityTableName } from './entityTableMap';
 import { answerExecutiveQuestion } from './assistant';
+import { processZeroHallucinationQuery } from './cipherAi';
+import { buildCompanyObsidianVault } from './vaultExporter';
 import { createId, hashPassword, verifyPassword } from './db';
 import {
   computeInvoiceAmounts,
@@ -1522,6 +1524,61 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       resource: resourceData,
       clientEmail: tokenRecord.client_email,
     });
+  });
+
+  // --- Zero-Hallucination AI Citation Engine ---
+  app.post('/api/ai/query', requireAuth, async (req, res) => {
+    const { prompt, allowCloudAi = false } = (req.body ?? {}) as { prompt?: string; allowCloudAi?: boolean };
+    if (!prompt || String(prompt).trim() === '') {
+      res.status(400).json({ error: 'Prompt is required.' });
+      return;
+    }
+
+    const aiResult = await processZeroHallucinationQuery(
+      db,
+      req.auth!.user,
+      req.auth!.company.id,
+      String(prompt).trim(),
+      { allowCloudAi: Boolean(allowCloudAi) }
+    );
+
+    recordAuditLog(db, {
+      companyId: req.auth!.company.id,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'ai_query',
+      moduleKey: 'assistant',
+      summary: `AI Query evaluated via ${aiResult.route} route (${aiResult.model_used})`,
+      ipAddress: getClientIp(req),
+    });
+
+    res.json(aiResult);
+  });
+
+  // --- Obsidian + Graphify Tenant Brain Vault Export ---
+  app.get('/api/automation/export-vault', requireAuth, (req, res) => {
+    if (!req.auth!.user.allowedModules.includes('automation')) {
+      res.status(403).json({ error: 'Access denied for automation module.' });
+      return;
+    }
+
+    const vault = buildCompanyObsidianVault(db, req.auth!.company.id);
+
+    recordAuditLog(db, {
+      companyId: req.auth!.company.id,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'export_vault',
+      moduleKey: 'automation',
+      summary: 'Exported complete company brain as Obsidian Vault archive',
+      ipAddress: getClientIp(req),
+    });
+
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', `attachment; filename="${vault.filename}"`);
+    res.send(vault.zipBuffer);
   });
 
   // Shared by every /api/modules route: the user must have the module, and the entity must exist.
