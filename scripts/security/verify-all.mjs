@@ -181,6 +181,7 @@ finally {
   report.finishedAt=new Date().toISOString();
   report.counts=Object.fromEntries(['passed','findings','informational','blocked'].map(status=>[status,report.checks.filter(check=>check.status===status).length]));
   report.limitations.push('No paid service or new cloud resource created. Scanner downloads/CPU/disk use existing infrastructure. Raw logs are private and must not be posted publicly.');
+  fs.writeFileSync(path.join(output,'summary.json'),JSON.stringify(report,null,2)+'\n',{mode:0o600});
   if (report.counts.findings === 0 && report.counts.blocked === 0) {
     report.allControlsVerified = true;
     report.status = 'passed';
