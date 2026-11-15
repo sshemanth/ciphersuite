@@ -336,7 +336,7 @@ export function ContactPaymentModal({
                       )}
                     </button>
                     <p className="text-center font-mono text-[10px] text-[#64748B] mt-2">
-                      100% Free Consultation · Zero commitment · ABN Verified Entity
+                      Enquiries only · No payment required
                     </p>
                   </div>
                 </form>

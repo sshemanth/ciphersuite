@@ -16,6 +16,12 @@ The example VM sizes are not a promise of free-tier eligibility and may incur ch
 
 The supported application storage remains SQLite, with exactly one writer and Recreate upgrades. PostgreSQL here stores Keycloak identity data only. Business-data conversion to PostgreSQL and high availability are separate, unimplemented changes. None of these files makes SQLite active-active across clouds.
 
+## Customer payments paused until product completion
+
+Customer payment collection is disabled by default, including when provider API keys are present. Keep PAYMENTS_ENABLED=0 (or unset). Public payment configuration reports enabled=false/isConfigured=false and hides the publishable key; payment mutations return 503 before provider calls or financial writes. The enquiry form remains available. This switch does not disable internal finance-module records. After product completion, run payment acceptance testing before explicitly setting PAYMENTS_ENABLED=1 and restarting the application; signed webhook delivery remains a separate implementation gate.
+
+For the existing PM2 host, pull the new commit, build, and run `PAYMENTS_ENABLED=0 pm2 restart ciphersuite --update-env`. Confirm `/api/payments/hyperswitch/config` reports `enabled:false`. Keep the same value in the server's protected runtime configuration; do not paste credentials into terminal output.
+
 ## Application changes and behavioral impact
 
 - Fresh production startup no longer seeds demo data. Existing demo logins and sessions for seeded companies are denied in production. Development retains seeded demo behavior.

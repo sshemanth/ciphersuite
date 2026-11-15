@@ -34,6 +34,7 @@ interface AuthenticatedContext {
 export interface CreateAppOptions {
   authRateLimit?: number;
   aiRateLimit?: number;
+  paymentsEnabled?: boolean;
 }
 
 declare global {
@@ -104,6 +105,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   const rateLimiter = new SlidingWindowRateLimiter();
   const authRateLimit = options.authRateLimit ?? 30;
   const aiRateLimit = options.aiRateLimit ?? 25;
+  const paymentsEnabled = options.paymentsEnabled ?? process.env.PAYMENTS_ENABLED === '1';
 
   app.disable('x-powered-by');
   app.use(compression());
@@ -189,14 +191,24 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     }
   });
 
+  // Customer collection is off by default, even when provider credentials exist.
+  app.use('/api/payments', (req, res, next) => {
+    if (!paymentsEnabled && req.method !== 'GET' && req.method !== 'HEAD') {
+      res.status(503).json({ error: 'Payments are not available while CipherSuite is under development. Please submit an enquiry.' });
+      return;
+    }
+    next();
+  });
+
   // Hyperswitch Payment & Contact Inquiries API
   app.get('/api/payments/hyperswitch/config', (_req, res) => {
     const hasApiKey = Boolean(process.env.HYPERSWITCH_API_KEY);
     const publishableKey = process.env.HYPERSWITCH_PUBLISHABLE_KEY || null;
     const environment = process.env.HYPERSWITCH_ENV || 'sandbox';
     res.json({
-      isConfigured: hasApiKey,
-      publishableKey,
+      enabled: paymentsEnabled,
+      isConfigured: paymentsEnabled && hasApiKey,
+      publishableKey: paymentsEnabled ? publishableKey : null,
       environment,
       supportedCurrencies: ['USD', 'AUD', 'EUR', 'GBP'],
     });
