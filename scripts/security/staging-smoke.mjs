@@ -9,6 +9,10 @@ async function call(route, cookie='', method='GET', body) {
   return fetch(base+route, {method,headers:{...(cookie?{Cookie:cookie}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
 }
 const cookieOf = (response) => response.headers.get('set-cookie')?.split(';')[0];
+const policy=await call('/healthz');
+assert.ok(policy.headers.get('content-security-policy')?.includes("default-src 'self'"),'Synthetic staging must enforce the strict candidate');
+assert.equal(policy.headers.get('content-security-policy-report-only'),null);
+checks++;
 const tenants=[];
 for(const label of ['a','b']) {
   const email=`${label}-${suffix}@example.invalid`;
