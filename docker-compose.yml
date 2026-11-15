@@ -1,0 +1,51 @@
+services:
+  ciphersuite:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ciphersuite:latest
+    container_name: ciphersuite-app
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - HOST=0.0.0.0
+      - TRUST_PROXY=1
+      - DATABASE_PATH=/app/data/bizsuite.db
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "node -e 'fetch(\"http://127.0.0.1:3000/healthz\").then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))'"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - ciphersuite-network
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: ciphersuite-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN:-ciphersuite.software}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      ciphersuite:
+        condition: service_healthy
+    networks:
+      - ciphersuite-network
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  ciphersuite-network:
+    driver: bridge
