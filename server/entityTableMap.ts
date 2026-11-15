@@ -1,0 +1,25 @@
+// Private server-side database table mappings.
+// Kept strictly on the backend to prevent database schema exposure in client JavaScript bundles.
+
+export const ENTITY_TABLE_MAP: Record<string, string> = {
+  'crm/deals': 'crm_deals',
+  'crm/contacts': 'crm_contacts',
+  'finance/invoices': 'fin_invoices',
+  'finance/expenses': 'fin_expenses',
+  'hr/employees': 'hr_employees',
+  'hr/departments': 'hr_departments',
+  'hr/leaves': 'hr_leave_requests',
+  'inventory/products': 'inv_products',
+  'inventory/movements': 'inv_stock_movements',
+  'inventory/suppliers': 'inv_suppliers',
+  'inventory/orders': 'inv_purchase_orders',
+  'projects/projects': 'proj_projects',
+  'projects/tasks': 'proj_tasks',
+  'support/tickets': 'sup_tickets',
+  'recruitment/candidates': 'rec_candidates',
+  'recruitment/openings': 'rec_openings',
+};
+
+export function getEntityTableName(moduleKey: string, entityKey: string): string | undefined {
+  return ENTITY_TABLE_MAP[`${moduleKey}/${entityKey}`];
+}

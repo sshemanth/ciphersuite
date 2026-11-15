@@ -111,7 +111,7 @@ export interface EntityDefinition {
   key: string;
   label: string;
   singularLabel: string;
-  tableName: string;
+  tableName?: string;
   searchKeys: string[];
   columns: ColumnDefinition[];
   fields: FieldDefinition[];
