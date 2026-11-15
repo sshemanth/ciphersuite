@@ -28,6 +28,7 @@ resource "google_compute_network" "platform" {
 resource "google_compute_subnetwork" "platform" {
   name          = var.name
   ip_cidr_range = "10.90.0.0/24"
+  private_ip_google_access = true
   network       = google_compute_network.platform.id
 }
 resource "google_compute_firewall" "public_https" {

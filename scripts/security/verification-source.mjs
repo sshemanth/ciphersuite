@@ -29,3 +29,10 @@ export function snapshotVerificationSource(root, destination, files) {
   }
   return {sourceDigestSha256:digest.digest('hex'),copiedFiles:copied.length};
 }
+
+// Only call for an archive in the private disposable verification directory.
+export function prepareScannerArchive(archive) {
+  const stat=fs.lstatSync(archive);
+  if(!stat.isFile()||stat.isSymbolicLink())throw new Error('Scanner archive must be a regular disposable file');
+  fs.chmodSync(archive,0o644);
+}

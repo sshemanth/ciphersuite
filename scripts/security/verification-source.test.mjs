@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { snapshotVerificationSource } from './verification-source.mjs';
+import { snapshotVerificationSource, prepareScannerArchive } from './verification-source.mjs';
 
 test('verification context includes server entrypoint and remains readable under restrictive umask',()=>{
   const work=fs.mkdtempSync(path.join(os.tmpdir(),'cs-context-test-'));
@@ -27,4 +27,17 @@ test('verification fails closed before Docker if its server entrypoint is missin
   const work=fs.mkdtempSync(path.join(os.tmpdir(),'cs-context-test-'));
   try{assert.throws(()=>snapshotVerificationSource(work,path.join(work,'copy'),[]),/missing server.ts/);}
   finally{fs.rmSync(work,{recursive:true,force:true});}
+});
+
+
+test('scanner image archive is readable while its host temporary parent stays private',()=>{
+  const work=fs.mkdtempSync(path.join(os.tmpdir(),'cs-archive-test-'));
+  try{
+    const archive=path.join(work,'image.tar');fs.writeFileSync(archive,'synthetic',{mode:0o600});
+    prepareScannerArchive(archive);
+    assert.equal(fs.statSync(archive).mode&0o777,0o644);
+    assert.equal(fs.statSync(work).mode&0o777,0o700);
+    const link=path.join(work,'link.tar');fs.symlinkSync(archive,link);
+    assert.throws(()=>prepareScannerArchive(link),/regular/);
+  }finally{fs.rmSync(work,{recursive:true,force:true});}
 });
