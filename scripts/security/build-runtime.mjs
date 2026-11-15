@@ -20,17 +20,24 @@ for(const input of Object.keys(meta.metafile.inputs)) {
   directory = path.dirname(directory);
   while(directory.startsWith('node_modules')) {
     const file = path.resolve(directory, 'package.json');
-    if(fs.existsSync(file) && lock.packages && lock.packages[directory]) {
+    if(fs.existsSync(file)) {
       if(!packages[directory]) {
-        const pkg=JSON.parse(fs.readFileSync(file,'utf8'));
-        packages[directory]={...lock.packages[directory],dev:false};
-        components.push({name:pkg.name,version:pkg.version,license:pkg.license||'SEE LICENSE',path:directory});
-        const candidates=fs.readdirSync(directory).filter(name=>/^licen[sc]e(?:\.|$)/i.test(name));
-        for(const name of candidates)if(fs.statSync(path.join(directory,name)).isFile())licenses.push(`\n=== ${pkg.name}@${pkg.version}: ${name} ===\n${fs.readFileSync(path.join(directory,name),'utf8')}`);
+        try {
+          const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
+          const lockPkg = (lock.packages && lock.packages[directory]) || { name: pkg.name, version: pkg.version };
+          packages[directory] = { ...lockPkg, dev: false };
+          components.push({ name: pkg.name, version: pkg.version, license: pkg.license || 'SEE LICENSE', path: directory });
+          const candidates = fs.readdirSync(directory).filter(name => /^licen[sc]e(?:\.|$)/i.test(name));
+          for(const name of candidates) {
+            if(fs.statSync(path.join(directory, name)).isFile()) {
+              licenses.push(`\n=== ${pkg.name}@${pkg.version}: ${name} ===\n${fs.readFileSync(path.join(directory, name), 'utf8')}`);
+            }
+          }
+        } catch {}
       }
       break;
     }
-    directory=path.dirname(directory);
+    directory = path.dirname(directory);
   }
 }
 // Keep scanner-readable npm inventory of bundled components: bundling must not hide CVEs.

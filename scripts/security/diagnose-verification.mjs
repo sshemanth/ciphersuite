@@ -3,7 +3,13 @@ import path from 'node:path';
 import { parseScannerJson } from './scanner-report.mjs';
 const root=path.resolve('.security-evidence');
 const argument=process.argv[2];
-const dir=argument?path.resolve(argument):path.join(root,fs.readdirSync(root).filter(n=>n.startsWith('verify-')&&fs.existsSync(path.join(root,n,'summary.json'))).sort().at(-1)||'');
+const verifyDirs = fs.existsSync(root) ? fs.readdirSync(root).filter(n=>n.startsWith('verify-')&&fs.existsSync(path.join(root,n,'summary.json'))) : [];
+verifyDirs.sort((a,b)=>fs.statSync(path.join(root,a)).mtimeMs - fs.statSync(path.join(root,b)).mtimeMs);
+const dir=argument?path.resolve(argument):path.join(root,verifyDirs.at(-1)||'');
+if(!fs.existsSync(dir) || !fs.existsSync(path.join(dir,'summary.json'))) {
+  console.log('No completed security verification summary found in .security-evidence/');
+  process.exit(1);
+}
 const report=JSON.parse(fs.readFileSync(path.join(dir,'summary.json'),'utf8'));
 const flagged = report.checks.filter(c=>c.status==='findings'||c.status==='blocked'||c.status==='informational');
 if (flagged.length === 0) {
@@ -34,8 +40,12 @@ for(const check of flagged) {
     console.log('No parsed scanner findings; this check remains blocked, not verified.');
   }catch{}
   const stderr=check.stderrLog?fs.readFileSync(path.join(dir,check.stderrLog),'utf8'):'';
-  const lines=(stdout+'\n'+stderr).split(/\r?\n/);
-  const useful=lines.filter(line=>/^(WARN-NEW|FAIL-NEW|WARN-INPROG|FAIL-INPROG)|permission denied|FATAL|ERROR|ENOSPC|no space|OOM|not a directory|unable|failed|timed? ?out/i.test(line.trim()));
-  console.log(useful.length?useful.slice(-45).join('\n'):'No structured findings or recognizable completion/error lines. Inspect the private logs locally.');
+  const fullOutput = (stdout + '\n' + stderr).trim();
+  const lines=fullOutput.split(/\r?\n/).filter(Boolean);
+  if(lines.length) {
+    console.log(lines.slice(-30).join('\n'));
+  } else {
+    console.log(check.scope || 'No log output recorded for this check.');
+  }
 }
 console.log('\nThis diagnostic omits matched secrets and raw source. Review before sharing.');
