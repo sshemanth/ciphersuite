@@ -4,13 +4,25 @@ set -euo pipefail
 # ==============================================================================
 # CipherSuite - Universal 1-Click Cloud Deployment Script
 # Supports: Ubuntu, Debian, CentOS, RHEL, Fedora, Amazon Linux, Google Cloud, AWS
+# Usage:
+#   ./deploy.sh                  (Deploys CipherSuite + Caddy Auto-SSL)
+#   ./deploy.sh --with-payments  (Deploys CipherSuite + Hyperswitch Router + Caddy)
 # ==============================================================================
+
+WITH_PAYMENTS=false
+for arg in "$@"; do
+  case $arg in
+    --with-payments|--full|--all)
+      WITH_PAYMENTS=true
+      shift
+      ;;
+  esac
+done
 
 BOLD='\033[1m'
 GREEN='\033[0;32m'
 BLUE='\033[0;34m'
 YELLOW='\033[1;33m'
-RED='\033[0;31m'
 NC='\033[0m' # No Color
 
 echo -e "${BLUE}${BOLD}================================================================${NC}"
@@ -36,7 +48,7 @@ if ! command -v docker &> /dev/null; then
   fi
   echo -e "${GREEN}✓ Docker successfully installed.${NC}"
 else
-  echo -e "${GREEN}✓ Docker is already installed: $(docker --version)${NC}"
+  echo -e "${GREEN}✓ Docker is ready: $(docker --version)${NC}"
 fi
 
 # 3. Check / Install Docker Compose Plugin
@@ -75,16 +87,22 @@ NODE_ENV=production
 TRUST_PROXY=1
 DATABASE_PATH=/app/data/bizsuite.db
 DOMAIN=ciphersuite.software
+HYPERSWITCH_API_URL=http://hyperswitch-router:8080
 EOF
   fi
 fi
 
 # 7. Build and Launch the Stack
-echo -e "${YELLOW}🚀 Building and launching CipherSuite containers...${NC}"
-$SUDO docker compose up -d --build
+if [ "$WITH_PAYMENTS" = true ]; then
+  echo -e "${YELLOW}🚀 Building and launching CipherSuite + Hyperswitch Payment Router...${NC}"
+  $SUDO docker compose --profile payments up -d --build
+else
+  echo -e "${YELLOW}🚀 Building and launching CipherSuite...${NC}"
+  $SUDO docker compose up -d --build
+fi
 
 # 8. Health Check Verification
-echo -e "${YELLOW}⏳ Waiting for CipherSuite health check...${NC}"
+echo -e "${YELLOW}⏳ Verifying stack health...${NC}"
 MAX_RETRIES=20
 COUNT=0
 HEALTHY=false
@@ -99,7 +117,7 @@ while [ $COUNT -lt $MAX_RETRIES ]; do
 done
 
 if [ "$HEALTHY" = true ]; then
-  echo -e "${GREEN}${BOLD}✓ CipherSuite is running and healthy!${NC}"
+  echo -e "${GREEN}${BOLD}✓ CipherSuite appliance is running and healthy!${NC}"
 else
   echo -e "${YELLOW}Containers started. Checking live status...${NC}"
   $SUDO docker compose ps
@@ -108,9 +126,13 @@ fi
 echo -e "\n${GREEN}${BOLD}================================================================${NC}"
 echo -e "${GREEN}${BOLD}                  DEPLOYMENT SUCCESSFUL!                        ${NC}"
 echo -e "${GREEN}${BOLD}================================================================${NC}"
-echo -e "• Web URL:       ${BOLD}https://ciphersuite.software${NC} (or http://${PUBLIC_IP})"
-echo -e "• Container Status:  run '${BOLD}docker compose ps${NC}'"
-echo -e "• View Live Logs:    run '${BOLD}docker compose logs -f${NC}'"
-echo -e "• Create Backup:     run '${BOLD}./backup.sh${NC}'"
-echo -e "• Migrate to Cloud:  copy backup archive and run '${BOLD}./restore.sh <file>${NC}'"
+echo -e "• Web URL:             ${BOLD}https://ciphersuite.software${NC} (or http://${PUBLIC_IP})"
+if [ "$WITH_PAYMENTS" = true ]; then
+  echo -e "• Payment Router API:  ${BOLD}http://${PUBLIC_IP}:8080${NC} (or https://payments.ciphersuite.software)"
+  echo -e "• Control Center UI:   ${BOLD}http://${PUBLIC_IP}:9000${NC} (or https://dashboard.ciphersuite.software)"
+fi
+echo -e "• Container Status:    run '${BOLD}docker compose ps${NC}'"
+echo -e "• View Live Logs:      run '${BOLD}docker compose logs -f${NC}'"
+echo -e "• Create Full Backup:  run '${BOLD}./backup.sh${NC}'"
+echo -e "• Migrate to Cloud:    copy backup archive and run '${BOLD}./restore.sh <file>${NC}'"
 echo -e "${GREEN}================================================================${NC}\n"

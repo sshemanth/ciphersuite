@@ -3,6 +3,7 @@
     email contact@ciphersuite.software
 }
 
+# 1. Main Website & ERP App
 {$DOMAIN:ciphersuite.software}, www.{$DOMAIN:ciphersuite.software} {
     encode gzip zstd
 
@@ -12,4 +13,14 @@
         header_up X-Forwarded-For {remote_host}
         header_up X-Forwarded-Proto {scheme}
     }
+}
+
+# 2. Hyperswitch Router API (Optional Subdomain)
+payments.{$DOMAIN:ciphersuite.software} {
+    reverse_proxy hyperswitch-router:8080
+}
+
+# 3. Hyperswitch Control Center Dashboard (Optional Subdomain)
+dashboard.{$DOMAIN:ciphersuite.software} {
+    reverse_proxy hyperswitch-control-center:9000
 }

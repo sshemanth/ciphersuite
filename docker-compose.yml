@@ -1,4 +1,7 @@
 services:
+  # ============================================================================
+  # 1. CipherSuite Enterprise Application (Node 22 + React 19 + SQLite)
+  # ============================================================================
   ciphersuite:
     build:
       context: .
@@ -12,6 +15,7 @@ services:
       - HOST=0.0.0.0
       - TRUST_PROXY=1
       - DATABASE_PATH=/app/data/bizsuite.db
+      - HYPERSWITCH_API_URL=http://hyperswitch-router:8080
     volumes:
       - ./data:/app/data
     healthcheck:
@@ -23,6 +27,9 @@ services:
     networks:
       - ciphersuite-network
 
+  # ============================================================================
+  # 2. Caddy Reverse Proxy & Automatic Let's Encrypt TLS/SSL
+  # ============================================================================
   caddy:
     image: caddy:2-alpine
     container_name: ciphersuite-caddy
@@ -42,9 +49,95 @@ services:
     networks:
       - ciphersuite-network
 
+  # ============================================================================
+  # 3. Hyperswitch Universal Payment Router (Optional Profile: payments)
+  # ============================================================================
+  hyperswitch-router:
+    image: docker.juspay.io/juspaydotin/hyperswitch-router:standalone
+    container_name: hyperswitch-router
+    restart: unless-stopped
+    profiles: ["payments", "all"]
+    ports:
+      - "8080:8080"
+    environment:
+      - ROUTER__SERVER__HOST=0.0.0.0
+      - ROUTER__SERVER__PORT=8080
+      - ROUTER__MASTER_DATABASE__HOST=hyperswitch-pg
+      - ROUTER__MASTER_DATABASE__PORT=5432
+      - ROUTER__MASTER_DATABASE__USERNAME=hyperswitch_user
+      - ROUTER__MASTER_DATABASE__PASSWORD=SuperSecureHyperswitchPass2026!
+      - ROUTER__MASTER_DATABASE__DBNAME=hyperswitch_db
+      - ROUTER__REPLICA_DATABASE__HOST=hyperswitch-pg
+      - ROUTER__REPLICA_DATABASE__PORT=5432
+      - ROUTER__REPLICA_DATABASE__USERNAME=hyperswitch_user
+      - ROUTER__REPLICA_DATABASE__PASSWORD=SuperSecureHyperswitchPass2026!
+      - ROUTER__REPLICA_DATABASE__DBNAME=hyperswitch_db
+      - ROUTER__REDIS__HOST=hyperswitch-redis
+      - ROUTER__REDIS__PORT=6379
+      - ROUTER__SECRETS__MASTER_ENC_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      - ROUTER__SECRETS__ADMIN_API_KEY=hs_admin_secret_key_prod_2026
+      - ROUTER__SECRETS__JWT_SECRET=0123456789abcdef0123456789abcdef0123456789abcdef
+    depends_on:
+      hyperswitch-pg:
+        condition: service_healthy
+      hyperswitch-redis:
+        condition: service_started
+    networks:
+      - ciphersuite-network
+
+  # ============================================================================
+  # 4. Hyperswitch Control Center Web Dashboard (Optional Profile: payments)
+  # ============================================================================
+  hyperswitch-control-center:
+    image: docker.juspay.io/juspaydotin/hyperswitch-control-center:latest
+    container_name: hyperswitch-control-center
+    restart: unless-stopped
+    profiles: ["payments", "all"]
+    ports:
+      - "9000:9000"
+    networks:
+      - ciphersuite-network
+
+  # ============================================================================
+  # 5. Hyperswitch PostgreSQL Database (Optional Profile: payments)
+  # ============================================================================
+  hyperswitch-pg:
+    image: postgres:15-alpine
+    container_name: hyperswitch-pg
+    restart: unless-stopped
+    profiles: ["payments", "all"]
+    environment:
+      POSTGRES_USER: hyperswitch_user
+      POSTGRES_PASSWORD: SuperSecureHyperswitchPass2026!
+      POSTGRES_DB: hyperswitch_db
+    volumes:
+      - hyperswitch_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hyperswitch_user -d hyperswitch_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ciphersuite-network
+
+  # ============================================================================
+  # 6. Hyperswitch Redis Cache (Optional Profile: payments)
+  # ============================================================================
+  hyperswitch-redis:
+    image: redis:7-alpine
+    container_name: hyperswitch-redis
+    restart: unless-stopped
+    profiles: ["payments", "all"]
+    volumes:
+      - hyperswitch_redis_data:/data
+    networks:
+      - ciphersuite-network
+
 volumes:
   caddy_data:
   caddy_config:
+  hyperswitch_pg_data:
+  hyperswitch_redis_data:
 
 networks:
   ciphersuite-network:

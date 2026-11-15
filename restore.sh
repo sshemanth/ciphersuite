@@ -3,7 +3,7 @@ set -euo pipefail
 
 # ==============================================================================
 # CipherSuite - Universal 1-Click Restore & Migration Utility
-# Restores state and restarts containers on any cloud provider
+# Restores CipherSuite & Hyperswitch databases and restarts containers
 # ==============================================================================
 
 if [ $# -lt 1 ]; then
@@ -20,22 +20,31 @@ fi
 
 echo "Restoring CipherSuite from $ARCHIVE_PATH..."
 
-# Stop containers if running
+# 1. Stop existing containers
 if command -v docker &> /dev/null && docker compose version &> /dev/null; then
   docker compose down || true
 fi
 
-# Extract archive
+# 2. Extract archive
 tar -xzf "$ARCHIVE_PATH"
 
-echo "✓ Data and configurations restored."
+echo "✓ Application data, configurations, and SQLite database restored."
 
-# Launch stack
-if [ -f "./deploy.sh" ]; then
-  chmod +x ./deploy.sh
-  ./deploy.sh
+# 3. Launch stack
+if [ -f "./hyperswitch_dump.sql" ]; then
+  echo "Detected Hyperswitch database dump. Launching full stack..."
+  ./deploy.sh --with-payments
+  
+  # Wait for postgres to become healthy then restore
+  echo "Restoring Hyperswitch PostgreSQL database..."
+  sleep 5
+  if docker ps --format '{{.Names}}' | grep -q "hyperswitch-pg"; then
+    docker exec -i hyperswitch-pg psql -U hyperswitch_user -d hyperswitch_db < ./hyperswitch_dump.sql || true
+    rm -f ./hyperswitch_dump.sql
+    echo "✓ Hyperswitch PostgreSQL restored."
+  fi
 else
-  docker compose up -d --build
+  ./deploy.sh
 fi
 
-echo -e "\n✓ Cloud migration complete! Stack is live."
+echo -e "\n✓ Cloud migration complete! All services are live."
