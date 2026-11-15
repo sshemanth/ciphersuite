@@ -5,6 +5,7 @@ import compression from 'compression';
 import express, { NextFunction, Request, Response, RequestHandler } from 'express';
 import { ALL_MODULE_KEYS, getModuleDefinition } from '../src/config/moduleRegistry';
 import { Company, ModuleKey, UserProfile, UserRole } from '../src/types/bizsuite';
+import { getEntityTableName } from './entityTableMap';
 import { answerExecutiveQuestion } from './assistant';
 import { createId, hashPassword, verifyPassword } from './db';
 import {
@@ -1419,21 +1420,22 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       return null;
     }
     const entityDef = getModuleDefinition(moduleKey)?.entities?.find((e) => e.key === entityKey);
-    if (!entityDef) {
+    const tableName = getEntityTableName(moduleKey, entityKey);
+    if (!entityDef || !tableName) {
       res.status(404).json({ error: 'Unknown module or entity.' });
       return null;
     }
-    return { moduleKey, entityKey, entityDef };
+    return { moduleKey, entityKey, entityDef, tableName };
   };
 
   // --- CSV Export (Company & Module Scoped, Formula-Injection Safe) ---
   app.get('/api/modules/:moduleKey/:entityKey/export', requireAuth, (req, res) => {
     const resolved = resolveEntity(req, res);
     if (!resolved) return;
-    const { moduleKey, entityKey, entityDef } = resolved;
+    const { moduleKey, entityKey, entityDef, tableName } = resolved;
 
     const rows = db
-      .prepare(`SELECT * FROM ${entityDef.tableName} WHERE company_id = ?`)
+      .prepare(`SELECT * FROM ${tableName} WHERE company_id = ?`)
       .all(req.auth!.company.id) as Array<Record<string, unknown>>;
 
     const headers = ['ID', ...entityDef.columns.map((c) => c.label)];
@@ -1467,11 +1469,11 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   app.get('/api/modules/:moduleKey/:entityKey', requireAuth, (req, res) => {
     const resolved = resolveEntity(req, res);
     if (!resolved) return;
-    const { moduleKey, entityKey, entityDef } = resolved;
+    const { moduleKey, entityKey, entityDef, tableName } = resolved;
 
     const q = String(req.query.q ?? '').trim().toLowerCase();
     const rows = db
-      .prepare(`SELECT * FROM ${entityDef.tableName} WHERE company_id = ?`)
+      .prepare(`SELECT * FROM ${tableName} WHERE company_id = ?`)
       .all(req.auth!.company.id) as Array<Record<string, unknown>>;
 
     const filtered = q
@@ -1506,7 +1508,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   app.post('/api/modules/:moduleKey/:entityKey', requireAuth, (req, res) => {
     const resolved = resolveEntity(req, res);
     if (!resolved) return;
-    const { moduleKey, entityKey, entityDef } = resolved;
+    const { moduleKey, entityKey, entityDef, tableName } = resolved;
 
     const companyId = req.auth!.company.id;
     const payload = (req.body ?? {}) as Record<string, unknown>;
@@ -1586,7 +1588,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     const values = columns.map((c) => record[c] as string | number | null);
 
     db.prepare(
-      `INSERT INTO ${entityDef.tableName} (${columns.join(', ')}) VALUES (${placeholders})`
+      `INSERT INTO ${tableName} (${columns.join(', ')}) VALUES (${placeholders})`
     ).run(...values);
 
     const labelVal = String(
@@ -1635,7 +1637,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     }
 
     const created = db
-      .prepare(`SELECT * FROM ${entityDef.tableName} WHERE id = ? AND company_id = ?`)
+      .prepare(`SELECT * FROM ${tableName} WHERE id = ? AND company_id = ?`)
       .get(id, companyId);
     res.status(201).json({ row: created });
   });
@@ -1643,7 +1645,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   app.put('/api/modules/:moduleKey/:entityKey/:id', requireAuth, (req, res) => {
     const resolved = resolveEntity(req, res);
     if (!resolved) return;
-    const { moduleKey, entityKey, entityDef } = resolved;
+    const { moduleKey, entityKey, entityDef, tableName } = resolved;
     const recordId = String(req.params.id);
     if (entityDef.allowEdit === false) {
       res.status(404).json({ error: 'Entity cannot be edited.' });
@@ -1652,7 +1654,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
     const companyId = req.auth!.company.id;
     const existing = db
-      .prepare(`SELECT * FROM ${entityDef.tableName} WHERE id = ? AND company_id = ?`)
+      .prepare(`SELECT * FROM ${tableName} WHERE id = ? AND company_id = ?`)
       .get(recordId, companyId) as Record<string, unknown> | undefined;
     if (!existing) {
       res.status(404).json({ error: 'Record not found in your company.' });
@@ -1699,7 +1701,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     const values = Object.keys(updates).map((k) => updates[k] as string | number | null);
 
     db.prepare(
-      `UPDATE ${entityDef.tableName} SET ${setClauses.join(', ')} WHERE id = ? AND company_id = ?`
+      `UPDATE ${tableName} SET ${setClauses.join(', ')} WHERE id = ? AND company_id = ?`
     ).run(...values, recordId, companyId);
 
     const labelVal = String(
@@ -1749,7 +1751,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     }
 
     const updated = db
-      .prepare(`SELECT * FROM ${entityDef.tableName} WHERE id = ? AND company_id = ?`)
+      .prepare(`SELECT * FROM ${tableName} WHERE id = ? AND company_id = ?`)
       .get(recordId, companyId);
     res.json({ row: updated });
   });
@@ -1761,7 +1763,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     (req, res) => {
       const resolved = resolveEntity(req, res);
       if (!resolved) return;
-      const { moduleKey, entityKey, entityDef } = resolved;
+      const { moduleKey, entityKey, entityDef, tableName } = resolved;
       const recordId = String(req.params.id);
       if (entityDef.allowDelete === false) {
         res.status(404).json({ error: 'Entity cannot be deleted.' });
@@ -1769,7 +1771,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       }
 
       const result = db
-        .prepare(`DELETE FROM ${entityDef.tableName} WHERE id = ? AND company_id = ?`)
+        .prepare(`DELETE FROM ${tableName} WHERE id = ? AND company_id = ?`)
         .run(recordId, req.auth!.company.id);
 
       if (result.changes === 0) {

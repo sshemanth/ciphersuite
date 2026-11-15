@@ -6,6 +6,7 @@ import {
   SearchResultItem,
 } from '../src/types/bizsuite';
 import { createId } from './db';
+import { getEntityTableName } from './entityTableMap';
 
 export type TriggerEvent =
   | 'deal_won'
@@ -456,8 +457,10 @@ export function searchCompanyRecords(
   for (const mod of MODULE_REGISTRY) {
     if (!allowedModules.includes(mod.key) || !mod.entities) continue;
     for (const ent of mod.entities) {
+      const tableName = getEntityTableName(mod.key, ent.key) || ent.tableName;
+      if (!tableName) continue;
       const rows = db
-        .prepare(`SELECT * FROM ${ent.tableName} WHERE company_id = ?`)
+        .prepare(`SELECT * FROM ${tableName} WHERE company_id = ?`)
         .all(companyId) as Array<Record<string, unknown>>;
 
       for (const row of rows) {
