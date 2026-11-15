@@ -2,10 +2,12 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
+  CSP_STRICT: '0'
   PAYMENTS_ENABLED: '0'
   name: ciphersuite-runtime
   namespace: ciphersuite
 data:
+  CSP_STRICT: '0'
   PAYMENTS_ENABLED: '0'
   PUBLIC_ORIGIN: https://ciphersuite.software
   PUBLIC_HOST: ciphersuite.software

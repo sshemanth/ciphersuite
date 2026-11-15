@@ -19,6 +19,7 @@ import {
 } from './domainServices';
 import {
   buildCsvDocument,
+  buildContentSecurityPolicy,
   hashSessionToken,
   isSafeSameOrigin,
   SlidingWindowRateLimiter,
@@ -122,7 +123,13 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     res.setHeader('X-DNS-Prefetch-Control', 'off');
     res.setHeader('X-Frame-Options', 'DENY');
-    res.setHeader('Content-Security-Policy', "frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none'");
+    const production = process.env.NODE_ENV === 'production';
+    const strictCsp = production && process.env.CSP_STRICT === '1';
+    res.setHeader('Content-Security-Policy', buildContentSecurityPolicy(strictCsp));
+    // Browser compatibility must be demonstrated before strict enforcement is activated.
+    if (production && !strictCsp) {
+      res.setHeader('Content-Security-Policy-Report-Only', buildContentSecurityPolicy(true));
+    }
     if (req.path.startsWith('/api/')) {
       res.setHeader('Cache-Control', 'no-store');
     }

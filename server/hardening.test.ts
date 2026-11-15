@@ -200,3 +200,26 @@ test('HSTS is host-only and only sent for HTTPS through the configured trusted p
     assert.equal(plain.headers.get('strict-transport-security'),null);
   }finally{f.close();if(previous===undefined)delete process.env.TRUST_PROXY;else process.env.TRUST_PROXY=previous;}
 });
+
+test('strict CSP candidate is report-only until enabled and has explicit restrictive resource defaults',async()=>{
+  const previous={mode:process.env.NODE_ENV,strict:process.env.CSP_STRICT};
+  process.env.NODE_ENV='production';delete process.env.CSP_STRICT;
+  const f=fixture();
+  try{
+    const response=await fetch(`${f.baseUrl}/healthz`);
+    const candidate=response.headers.get('content-security-policy-report-only');
+    assert.ok(candidate?.includes("default-src 'self'"));
+    assert.ok(candidate?.includes("script-src 'self'"));
+    assert.ok(candidate?.includes("style-src 'self'"));
+    assert.ok(candidate?.includes("connect-src 'self'"));
+    assert.ok(!candidate?.includes('*'));
+    assert.ok(!candidate?.includes('unsafe-inline'));
+    assert.ok(!candidate?.includes('unsafe-eval'));
+    process.env.CSP_STRICT='1';
+    const enforced=await fetch(`${f.baseUrl}/healthz`);
+    assert.equal(enforced.headers.get('content-security-policy'),candidate);
+    assert.equal(enforced.headers.get('content-security-policy-report-only'),null);
+  }finally{
+    f.close();for(const [name,value]of Object.entries({NODE_ENV:previous.mode,CSP_STRICT:previous.strict})){if(value===undefined)delete process.env[name];else process.env[name]=value;}
+  }
+});

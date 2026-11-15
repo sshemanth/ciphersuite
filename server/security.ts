@@ -99,3 +99,14 @@ export class SlidingWindowRateLimiter {
     };
   }
 }
+
+export function buildContentSecurityPolicy(production: boolean): string {
+  const boundaries = ["frame-ancestors 'none'", "form-action 'self'", "base-uri 'self'", "object-src 'none'"];
+  if (!production) return boundaries.join('; '); // Vite's development runtime uses inline scripts/styles and HMR.
+  return [
+    "default-src 'self'", "script-src 'self'", "script-src-attr 'none'",
+    "style-src 'self'", "style-src-attr 'none'", "img-src 'self'", "font-src 'self'",
+    "connect-src 'self'", "frame-src 'none'", "worker-src 'none'", "media-src 'none'",
+    "manifest-src 'self'", ...boundaries,
+  ].join('; ');
+}
