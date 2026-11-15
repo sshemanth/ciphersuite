@@ -1,40 +1,27 @@
-FROM node:22-bookworm-slim AS builder
-
+# Build tooling is isolated from the production image.
+FROM node:22-trixie-slim AS builder
 WORKDIR /app
-
-# Copy dependency specifications
 COPY package*.json ./
 RUN npm ci
-
-# Copy project source and build frontend
 COPY . .
-RUN npm run build
+RUN npm run build && npm run build:runtime && mkdir -p /app/runtime-data
 
-# Runner stage
-FROM node:22-bookworm-slim AS runner
-
+# Open-source minimal glibc/Node runtime; mirror into any OCI registry if desired.
+# Scan/promote its resolved digest. No npm, Yarn, tsx, Vite or Linux administration tools.
+FROM gcr.io/distroless/nodejs22-debian13:nonroot AS runner
 WORKDIR /app
-
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
-
-# Install production dependencies only
-COPY package*.json ./
-RUN npm ci --omit=dev
-
-# Copy built frontend assets
+ENV PATH=/nodejs/bin
 COPY --from=builder /app/dist ./dist
-
-# Copy application source code for server
-COPY --from=builder /app/server ./server
-COPY --from=builder /app/src ./src
-COPY --from=builder /app/server.ts ./server.ts
-
-# Ensure data directory exists
-RUN mkdir -p /app/data && chown node:node /app/data
-
-USER node
-
+COPY --from=builder /app/build/runtime/server.cjs ./server.cjs
+COPY --from=builder /app/build/runtime/server.cjs.LEGAL.txt ./server.cjs.LEGAL.txt
+# Retain actual bundled dependency inventory and licenses so scans do not hide packages.
+COPY --from=builder /app/build/runtime/package-lock.json ./runtime/package-lock.json
+COPY --from=builder /app/build/runtime/components.json ./runtime/components.json
+COPY --from=builder /app/build/runtime/THIRD_PARTY_LICENSES.txt ./runtime/THIRD_PARTY_LICENSES.txt
+COPY --from=builder --chown=1000:1000 /app/runtime-data ./data
+USER 1000:1000
 EXPOSE 3000
-
-CMD ["npm", "start"]
+ENTRYPOINT ["/nodejs/bin/node"]
+CMD ["/app/server.cjs"]

@@ -13,13 +13,14 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "node --import tsx --test server/bizsuite.test.ts server/hardening.test.ts src/utils/format.test.ts scripts/security/verification-source.test.mjs scripts/security/scanner-report.test.mjs",
+    "test": "npm run build:runtime && node --import tsx --test server/bizsuite.test.ts server/hardening.test.ts src/utils/format.test.ts scripts/security/verification-source.test.mjs scripts/security/scanner-report.test.mjs server/production.test.ts",
     "security:evidence": "node scripts/security/collect-evidence.mjs",
     "security:headers": "node scripts/security/check-headers.mjs",
     "security:verify": "node scripts/security/verify-all.mjs",
     "security:diagnose": "node scripts/security/diagnose-verification.mjs",
     "security:csp-browser": "npm run build && node --import tsx scripts/security/test-csp-browser.mjs",
-    "security:preflight": "node scripts/security/preflight.mjs"
+    "security:preflight": "node scripts/security/preflight.mjs",
+    "build:runtime": "node scripts/security/build-runtime.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
@@ -41,6 +42,7 @@
     "@types/react-dom": "^19.3.0",
     "playwright": "^1.65.1",
     "tailwindcss": "^4.3.3",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "esbuild": "0.28.2"
   }
 }

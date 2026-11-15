@@ -10,3 +10,4 @@ backups
 *.tfstate*
 
 .security-evidence/
+build/

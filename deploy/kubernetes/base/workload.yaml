@@ -45,7 +45,7 @@ spec:
       containers:
         - name: app
           image: ciphersuite:release-required
-          command: [node, --import, tsx, server.ts, --production]
+          command: [/nodejs/bin/node, /app/server.cjs]
           envFrom:
             - configMapRef:
                 name: ciphersuite-runtime

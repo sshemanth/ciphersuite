@@ -133,3 +133,12 @@ Original assessment evidence is retained in docs/security/evidence as historical
 - https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/
 - https://github.com/getsops/sops
 - https://docs.github.com/en/actions/reference/secure-use-reference
+
+
+## Reduced runtime image follow-up
+
+The candidate container now builds frontend assets and a CommonJS production server bundle, then copies only that bundle, frontend, actual dependency lock inventory and third-party licences into the maintained open-source gcr.io/distroless/nodejs22-debian13 runtime. Registry hosting is an artifact source, not an application dependency on Google Cloud; the image can be mirrored into any OCI registry. The runtime has no npm/Yarn/tsx/Vite, shell, PAM/mount utilities or development-source tree. A dedicated production factory serves the frontend/API without importing Vite or loading .env/seeding demos. Runtime secret files and explicit environment configuration remain supported. Existing PM2 server.ts operation is unchanged.
+
+Bundling does not remove the obligation to scan third-party code: package-lock.json and components.json in /app/runtime describe the actual bundled dependency graph, and the runner still scans the image without ignore-unfixed/blanket exclusions. The build stages still need their own maintained toolchain and source/dependency review. The builder uses a current Debian 13 Node 22 image and pulls current base manifests; production promotion must pin the resulting scanned digest rather than assume floating tags remain unchanged. New container startup, SQLite support, probes, mounts and real HTTP workflows must pass on the server before any production container migration.
+
+The image runs as UID/GID 1000 and starts /nodejs/bin/node /app/server.cjs. PATH includes /nodejs/bin for existing node-based health checks; Kubernetes command was adjusted accordingly. Compose deployment remains a separate migration from the current PM2 service. A new image scan may still report findings: no zero-CVE claim is made from source changes or local bundle tests.
