@@ -9,7 +9,7 @@ import { registerTestApp, testFetch as fetch } from './testSupport';
 function fixture(options = {}) {
   const db = openDatabase(':memory:');
   seedDemoData(db);
-  const { baseUrl, unregister } = registerTestApp(createApp(db, options));
+  const { baseUrl, unregister } = registerTestApp(createApp(db, { paymentsEnabled: true, ...options }));
   const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
     fetch(`${baseUrl}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
   return { db, baseUrl, post, close() { unregister(); db.close(); } };
@@ -136,5 +136,41 @@ test('SSO requires an explicit issuer/subject mapping and production rejects old
       if (value===undefined) delete process.env[name]; else process.env[name]=value;
     }
     f.close();
+  }
+});
+
+test('payments default off even with credentials; enquiry remains available and no provider call occurs', async () => {
+  const original = {enabled:process.env.PAYMENTS_ENABLED,key:process.env.HYPERSWITCH_API_KEY,publishable:process.env.HYPERSWITCH_PUBLISHABLE_KEY};
+  const originalFetch = globalThis.fetch;
+  delete process.env.PAYMENTS_ENABLED;
+  process.env.HYPERSWITCH_API_KEY='test-only-configured-provider';
+  process.env.HYPERSWITCH_PUBLISHABLE_KEY='test-only-publishable';
+  const db = openDatabase(':memory:');
+  const {baseUrl,unregister} = registerTestApp(createApp(db));
+  let providerCalls=0;
+  globalThis.fetch = (async () => {providerCalls++; throw new Error('Provider must not be called');}) as typeof globalThis.fetch;
+  try {
+    const config = await (await fetch(`${baseUrl}/api/payments/hyperswitch/config`)).json();
+    assert.equal(config.enabled,false);
+    assert.equal(config.isConfigured,false);
+    assert.equal(config.publishableKey,null);
+    for (const route of ['create-intent','confirm','webhook']) {
+      const response = await fetch(`${baseUrl}/api/payments/hyperswitch/${route}`,{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({name:'Test',email:'test@example.invalid',inquiryId:'inq-test',paymentId:'pay-test'})
+      });
+      assert.equal(response.status,503);
+    }
+    assert.equal(providerCalls,0);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM contact_inquiries').get()?.n,0);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM payment_transactions').get()?.n,0);
+    const enquiry = await fetch(`${baseUrl}/api/contact`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Test',email:'test@example.invalid'})});
+    assert.equal(enquiry.status,201);
+  } finally {
+    globalThis.fetch=originalFetch;
+    for (const [name,value] of Object.entries({PAYMENTS_ENABLED:original.enabled,HYPERSWITCH_API_KEY:original.key,HYPERSWITCH_PUBLISHABLE_KEY:original.publishable})) {
+      if(value===undefined)delete process.env[name];else process.env[name]=value;
+    }
+    unregister();db.close();
   }
 });

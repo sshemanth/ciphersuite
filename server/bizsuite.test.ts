@@ -357,7 +357,7 @@ test('signup is all-or-nothing: a failed write leaves no half-made company', asy
 });
 
 test('contact form submissions and Hyperswitch payment intents process safely', async () => {
-  const { db, server, baseUrl } = await startTestServer();
+  const { db, server, baseUrl } = await startTestServer({ paymentsEnabled: true });
   try {
     // 1. Submit free contact inquiry
     const contactRes = await fetch(`${baseUrl}/api/contact`, {
