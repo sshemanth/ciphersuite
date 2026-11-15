@@ -1,0 +1,15 @@
+{
+    # Global options
+    email contact@ciphersuite.software
+}
+
+{$DOMAIN:ciphersuite.software}, www.{$DOMAIN:ciphersuite.software} {
+    encode gzip zstd
+
+    reverse_proxy ciphersuite:3000 {
+        header_up Host {upstream_hostport}
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+}
