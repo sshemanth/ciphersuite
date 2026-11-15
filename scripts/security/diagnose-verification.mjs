@@ -19,7 +19,10 @@ for(const check of report.checks.filter(c=>c.status==='findings'||c.status==='bl
         for(const secret of target.Secrets||[])findings.push({id:secret.RuleID,severity:secret.Severity,target:target.Target,note:'Secret value deliberately omitted'});
       }
     }
-    console.log(JSON.stringify({count:findings.length,findings:findings.slice(0,100)},null,2));continue;
+    if(findings.length || check.status==='findings') {
+      console.log(JSON.stringify({count:findings.length,findings:findings.slice(0,100)},null,2));continue;
+    }
+    console.log('No parsed scanner findings; this check remains blocked, not verified.');
   }catch{}
   const stderr=check.stderrLog?fs.readFileSync(path.join(dir,check.stderrLog),'utf8'):'';
   const lines=(stdout+'\n'+stderr).split(/\r?\n/);

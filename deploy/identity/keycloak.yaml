@@ -100,8 +100,9 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: keycloak
-          image: quay.io/keycloak/keycloak:26.6.0
-          args: [start, --db=postgres, --health-enabled=true, --import-realm]
+          # Build deploy/identity/Dockerfile; replace with reviewed signed image digest.
+          image: ciphersuite-keycloak:release-required
+          args: [start, --optimized, --import-realm]
           env:
             - {name: KC_DB_URL, value: 'jdbc:postgresql://identity-db.identity.svc.cluster.local:5432/keycloak?sslmode=verify-full&sslrootcert=/db-ca/ca.crt'}
             - {name: KC_DB_USERNAME, value: keycloak}
@@ -122,8 +123,7 @@ spec:
             - {name: https, containerPort: 8443}
           securityContext:
             allowPrivilegeEscalation: false
-            # Keycloak performs augmentation on first production start.
-            readOnlyRootFilesystem: false
+            readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
           resources:
             requests: {cpu: 250m, memory: 768Mi}
@@ -137,10 +137,14 @@ spec:
           livenessProbe:
             tcpSocket: {port: https}
           volumeMounts:
+            - {name: keycloak-data, mountPath: /opt/keycloak/data}
+            - {name: keycloak-tmp, mountPath: /tmp}
             - {name: db-ca, mountPath: /db-ca, readOnly: true}
             - {name: tls, mountPath: /tls, readOnly: true}
             - {name: realm, mountPath: /opt/keycloak/data/import, readOnly: true}
       volumes:
+        - {name: keycloak-data, emptyDir: {sizeLimit: 128Mi}}
+        - {name: keycloak-tmp, emptyDir: {sizeLimit: 64Mi}}
         - {name: db-ca, configMap: {name: identity-db-ca}}
         - {name: tls, secret: {secretName: identity-tls, defaultMode: 0440}}
         - {name: realm, configMap: {name: keycloak-realm}}
