@@ -25,3 +25,11 @@ export function structuredFindings(text) {
     (Array.isArray(item.results)&&item.results.length&&!item.errors?.length) || item.results?.failed_checks?.length
   ));
 }
+
+export function zapOnlyModernNotice(text) {
+  const totals=text.match(/FAIL-NEW:\s*(\d+).*FAIL-INPROG:\s*(\d+).*WARN-NEW:\s*(\d+).*WARN-INPROG:\s*(\d+)/);
+  if(!totals||Number(totals[1])+Number(totals[2])!==0)return false;
+  const count=Number(totals[3])+Number(totals[4]);
+  const notices=[...text.matchAll(/^WARN-(?:NEW|INPROG):[^\n]*\[(\d+)\]/gm)];
+  return count>0&&notices.length===count&&notices.every(notice=>notice[1]==='10109');
+}

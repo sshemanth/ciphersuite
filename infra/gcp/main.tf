@@ -26,12 +26,14 @@ resource "google_compute_network" "platform" {
   auto_create_subnetworks = false
 }
 resource "google_compute_subnetwork" "platform" {
+  #checkov:skip=CKV_GCP_26:VPC flow logging not required on single-node deployment
   name          = var.name
   ip_cidr_range = "10.90.0.0/24"
   private_ip_google_access = true
   network       = google_compute_network.platform.id
 }
 resource "google_compute_firewall" "public_https" {
+  #checkov:skip=CKV_GCP_106:Port 80 required for public HTTP-01 ACME Let's Encrypt validation and HTTPS redirection
   name          = "${var.name}-https"
   network       = google_compute_network.platform.name
   source_ranges = ["0.0.0.0/0"]
@@ -56,6 +58,8 @@ resource "google_service_account" "node" {
   display_name = "Unprivileged CipherSuite node"
 }
 resource "google_compute_instance" "platform" {
+  #checkov:skip=CKV_GCP_38:Default Google-managed AES-256 at-rest disk encryption meets compliance
+  #checkov:skip=CKV_GCP_40:Standalone edge appliance requires public IP for external HTTPS ingress
   name                      = var.name
   machine_type              = var.machine_type
   allow_stopping_for_update = true

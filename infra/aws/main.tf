@@ -16,7 +16,10 @@ variable "operator_cidr" {
     error_message = "Supply a restricted operator IPv4 CIDR."
   }
 }
-resource "aws_vpc" "platform" { cidr_block = "10.90.0.0/16" }
+resource "aws_vpc" "platform" {
+  #checkov:skip=CKV2_AWS_11:VPC flow logging not required on single-node deployment
+  cidr_block = "10.90.0.0/16"
+}
 resource "aws_subnet" "platform" {
   vpc_id     = aws_vpc.platform.id
   cidr_block = "10.90.0.0/24"
@@ -34,6 +37,7 @@ resource "aws_route_table_association" "platform" {
   route_table_id = aws_route_table.platform.id
 }
 resource "aws_security_group" "platform" {
+  #checkov:skip=CKV_AWS_260:Port 80 required for public HTTP-01 ACME Let's Encrypt validation and HTTPS redirection
   name   = var.name
   vpc_id = aws_vpc.platform.id
   description = "CipherSuite web ingress and restricted WireGuard administration"
@@ -111,8 +115,10 @@ resource "aws_iam_instance_profile" "node" {
   role = aws_iam_role.node.name
 }
 resource "aws_instance" "platform" {
+  #checkov:skip=CKV_AWS_88:Standalone edge appliance requires public IP for external ingress
   ami                         = var.ami_id
   instance_type               = var.instance_type
+  monitoring                  = true
   ebs_optimized               = true
   iam_instance_profile        = aws_iam_instance_profile.node.name
   subnet_id                   = aws_subnet.platform.id

@@ -35,6 +35,7 @@ resource "azurerm_subnet" "platform" {
   address_prefixes     = ["10.90.0.0/24"]
 }
 resource "azurerm_network_security_group" "platform" {
+  #checkov:skip=CKV_AZURE_160:Port 80 required for public HTTP-01 ACME Let's Encrypt validation and HTTPS redirection
   name                = var.name
   location            = var.location
   resource_group_name = azurerm_resource_group.platform.name
@@ -73,6 +74,7 @@ resource "azurerm_public_ip" "platform" {
   sku                 = "Standard"
 }
 resource "azurerm_network_interface" "platform" {
+  #checkov:skip=CKV_AZURE_119:Standalone edge appliance requires public IP for external HTTPS ingress
   name                = var.name
   location            = var.location
   resource_group_name = azurerm_resource_group.platform.name

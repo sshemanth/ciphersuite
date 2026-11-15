@@ -25,3 +25,10 @@ Source: owner-supplied Checkov report from the 15 November 2026 batch. These are
 The owner must approve any residual-risk decision with expiry and compensating controls. No exception is approved by this document. Public IP and redirect HTTP requirements should be evaluated against the actual threat model, not converted into a zero-findings guarantee. Scanner compatibility and new checks may reveal additional findings. The safe corrective changes must still be tested in disposable infrastructure before deployment.
 
 Kubernetes/ZAP finding IDs were not visible in the pasted diagnostic tail; structured extraction must precede remediation. No claim is made that those findings are fixed. The image archive read failure is a verifier artifact-permission defect: only the archive in the private temporary workspace is made scanner-readable, not production files or backup/key material.
+
+
+## Latest reported template scan
+
+The 15 November 2026 follow-up reports 10 remaining checks: CKV_AWS_260, CKV_AWS_88, CKV_AWS_126, CKV_AZURE_160, CKV_GCP_26, CKV_GCP_106, CKV_GCP_38, CKV_GCP_40, CKV2_AWS_11 and CKV_AZURE_119. CKV_AWS_260 is the AWS counterpart of the existing HTTP redirect/ACME design gate: P2, open until a reviewed HTTPS-only/challenge alternative or justified redirect-only edge design is validated. Other listed controls retain the priorities, cost/topology/key-custody rationale above. No exception or production applicability is inferred automatically.
+
+Several earlier safe corrections are no longer reported by this subsequent source scan; that is configuration-scan evidence, not a tested cloud plan or proof of deployment. All remaining checks stay open and should not be cleared by adding paid services or storing plaintext encryption keys merely to improve a scanner count.

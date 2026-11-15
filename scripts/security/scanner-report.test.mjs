@@ -18,3 +18,12 @@ test('ZAP findings require actual completed alert totals, not Docker download me
   assert.equal(zapAlerts('FAIL-NEW: 0\tFAIL-INPROG: 0\tWARN-NEW: 2\tWARN-INPROG: 0\tPASS: 50'),true);
   assert.equal(zapAlerts('FAIL-NEW: 0 FAIL-INPROG: 0 WARN-NEW: 0 WARN-INPROG: 0 PASS: 50'),false);
 });
+
+test('only the documented modern-application notice is informational, never mixed findings or failed scans',async()=>{
+  const {zapOnlyModernNotice}=await import('./scanner-report.mjs');
+  const totals='FAIL-NEW: 0 FAIL-INPROG: 0 WARN-NEW: 1 WARN-INPROG: 0 PASS: 61';
+  assert.equal(zapOnlyModernNotice('WARN-NEW: Modern Web Application [10109] x 4\n'+totals),true);
+  assert.equal(zapOnlyModernNotice('WARN-NEW: CSP [10055] x 4\n'+totals),false);
+  assert.equal(zapOnlyModernNotice('WARN-NEW: Modern Web Application [10109] x 4\n'+totals.replace('FAIL-NEW: 0','FAIL-NEW: 1')),false);
+  assert.equal(zapOnlyModernNotice('WARN-NEW: Modern Web Application [10109] x 4'),false);
+});

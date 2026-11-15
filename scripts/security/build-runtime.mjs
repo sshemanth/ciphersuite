@@ -1,0 +1,37 @@
+// Bundle the actual production dependency graph; retain its lock inventory and licenses.
+import fs from 'node:fs';
+import path from 'node:path';
+import { builtinModules } from 'node:module';
+import { build } from 'esbuild';
+const output=path.resolve('build/runtime');
+fs.mkdirSync(output,{recursive:true});
+const meta=await build({entryPoints:{server:'server/production.ts',app:'server/productionApp.ts'},outdir:output,outExtension:{'.js':'.cjs'},bundle:true,platform:'node',format:'cjs',target:'node22.13',metafile:true,legalComments:'linked',logLevel:'warning'});
+const builtins=new Set(builtinModules.flatMap(name=>[name,`node:${name}`]));
+for(const item of Object.values(meta.metafile.outputs))for(const imported of item.imports||[]) {
+  if(imported.external&&!builtins.has(imported.path))throw new Error(`Unexpected external runtime module: ${imported.path}`);
+}
+const lock=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+const packages={};const components=[];const licenses=[];
+for(const input of Object.keys(meta.metafile.inputs)) {
+  if(!input.startsWith('node_modules/'))continue;
+  let directory=path.dirname(input);
+  while(directory.startsWith('node_modules')) {
+    const file=path.join(directory,'package.json');
+    if(fs.existsSync(file)&&lock.packages[directory]) {
+      if(!packages[directory]) {
+        const pkg=JSON.parse(fs.readFileSync(file,'utf8'));
+        packages[directory]={...lock.packages[directory],dev:false};
+        components.push({name:pkg.name,version:pkg.version,license:pkg.license||'SEE LICENSE',path:directory});
+        const candidates=fs.readdirSync(directory).filter(name=>/^licen[sc]e(?:\.|$)/i.test(name));
+        for(const name of candidates)if(fs.statSync(path.join(directory,name)).isFile())licenses.push(`\n=== ${pkg.name}@${pkg.version}: ${name} ===\n${fs.readFileSync(path.join(directory,name),'utf8')}`);
+      }
+      break;
+    }
+    directory=path.dirname(directory);
+  }
+}
+// Keep scanner-readable npm inventory of bundled components: bundling must not hide CVEs.
+fs.writeFileSync(path.join(output,'package-lock.json'),JSON.stringify({name:'ciphersuite-bundled-runtime',version:'0.0.0',lockfileVersion:3,requires:true,packages:{'':{name:'ciphersuite-bundled-runtime',version:'0.0.0',dependencies:Object.fromEntries(Object.entries(lock.packages[''].dependencies||{}).filter(([name])=>Boolean(packages[`node_modules/${name}`])))},...packages}},null,2)+'\n');
+fs.writeFileSync(path.join(output,'components.json'),JSON.stringify({scope:'Actual esbuild production inputs; excludes build/package-manager-only dependencies',components},null,2)+'\n');
+fs.writeFileSync(path.join(output,'THIRD_PARTY_LICENSES.txt'),licenses.join('\n'));
+console.log(`Bundled production entrypoint and ${components.length} runtime package inventories. No package manager is required in the runtime image.`);

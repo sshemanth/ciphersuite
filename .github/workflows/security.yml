@@ -34,7 +34,7 @@ jobs:
           docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.76.2 config --severity HIGH,CRITICAL --exit-code 1 /src/deploy
       - name: Build and scan immutable candidate
         run: |
-          docker build -t ciphersuite:candidate .
+          docker build --pull -t ciphersuite:candidate .
           docker save ciphersuite:candidate -o /tmp/ciphersuite-image.tar
           docker run --rm -v /tmp/ciphersuite-image.tar:/image.tar:ro aquasec/trivy:0.76.2 image --input /image.tar --severity HIGH,CRITICAL --exit-code 1
       - name: DAST against disposable local candidate
@@ -45,7 +45,12 @@ jobs:
             if docker exec ciphersuite-dast node -e "fetch('http://localhost:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"; then break; fi
             sleep 2
           done
-          docker run --rm --network security-test ghcr.io/zaproxy/zaproxy:2.17.0 zap-baseline.py -t http://ciphersuite-dast:3000
+          set +e
+          docker run --rm --network security-test ghcr.io/zaproxy/zaproxy:2.17.0 zap-baseline.py -t http://ciphersuite-dast:3000 > zap.stdout.log 2> zap.stderr.log
+          zap_exit=$?
+          set -e
+          cat zap.stdout.log zap.stderr.log
+          ZAP_EXIT="$zap_exit" node --input-type=module -e 'import fs from "node:fs"; import {zapOnlyModernNotice} from "./scripts/security/scanner-report.mjs"; const code=Number(process.env.ZAP_EXIT); if(code===0)process.exit(0); if(code===2&&zapOnlyModernNotice(fs.readFileSync("zap.stdout.log","utf8"))){console.log("Reviewed informational ZAP 10109 only; raw result retained in job output.");process.exit(0);} process.exit(code||1);' 
       - name: Retain the exact tested image for trusted publication
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
