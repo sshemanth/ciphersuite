@@ -36,9 +36,11 @@ resource "aws_route_table_association" "platform" {
 resource "aws_security_group" "platform" {
   name   = var.name
   vpc_id = aws_vpc.platform.id
+  description = "CipherSuite web ingress and restricted WireGuard administration"
   dynamic "ingress" {
     for_each = [80, 443]
     content {
+      description = "Public web listener"
       from_port   = ingress.value
       to_port     = ingress.value
       protocol    = "tcp"
@@ -46,21 +48,73 @@ resource "aws_security_group" "platform" {
     }
   }
   ingress {
+    description = "WireGuard from approved operator range"
     from_port   = 51820
     to_port     = 51820
     protocol    = "udp"
     cidr_blocks = [var.operator_cidr]
   }
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
+  dynamic "egress" {
+    for_each = [80, 443]
+    content {
+      description = "Package mirrors, container registries and provider HTTPS"
+      from_port   = egress.value
+      to_port     = egress.value
+      protocol    = "tcp"
+      cidr_blocks = ["0.0.0.0/0"]
+    }
   }
+  egress {
+    description = "VPC DNS resolver"
+    from_port   = 53
+    to_port     = 53
+    protocol    = "udp"
+    cidr_blocks = ["10.90.0.2/32"]
+  }
+  egress {
+    description = "VPC DNS resolver TCP fallback"
+    from_port   = 53
+    to_port     = 53
+    protocol    = "tcp"
+    cidr_blocks = ["10.90.0.2/32"]
+  }
+  egress {
+    description = "Amazon time synchronization"
+    from_port   = 123
+    to_port     = 123
+    protocol    = "udp"
+    cidr_blocks = ["169.254.169.123/32"]
+  }
+  egress {
+    description = "Approved WireGuard operator endpoint"
+    from_port   = 51820
+    to_port     = 51820
+    protocol    = "udp"
+    cidr_blocks = [var.operator_cidr]
+  }
+}
+resource "aws_default_security_group" "restricted" {
+  vpc_id  = aws_vpc.platform.id
+  ingress = []
+  egress  = []
+}
+resource "aws_iam_role" "node" {
+  name = "${var.name}-node"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{ Effect = "Allow", Principal = { Service = "ec2.amazonaws.com" }, Action = "sts:AssumeRole" }]
+  })
+  # No permission policies: this identity grants no application cloud API access.
+}
+resource "aws_iam_instance_profile" "node" {
+  name = "${var.name}-node"
+  role = aws_iam_role.node.name
 }
 resource "aws_instance" "platform" {
   ami                         = var.ami_id
   instance_type               = var.instance_type
+  ebs_optimized               = true
+  iam_instance_profile        = aws_iam_instance_profile.node.name
   subnet_id                   = aws_subnet.platform.id
   associate_public_ip_address = true
   vpc_security_group_ids      = [aws_security_group.platform.id]

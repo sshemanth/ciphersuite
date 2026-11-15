@@ -61,6 +61,10 @@ resource "azurerm_network_security_group" "platform" {
     destination_address_prefix = "*"
   }
 }
+resource "azurerm_subnet_network_security_group_association" "platform" {
+  subnet_id                 = azurerm_subnet.platform.id
+  network_security_group_id = azurerm_network_security_group.platform.id
+}
 resource "azurerm_public_ip" "platform" {
   name                = var.name
   resource_group_name = azurerm_resource_group.platform.name
@@ -90,6 +94,7 @@ resource "azurerm_linux_virtual_machine" "platform" {
   size                            = var.vm_size
   admin_username                  = "operator"
   disable_password_authentication = true
+  allow_extension_operations      = false
   network_interface_ids           = [azurerm_network_interface.platform.id]
   custom_data                     = base64encode(local.bootstrap)
   secure_boot_enabled             = true

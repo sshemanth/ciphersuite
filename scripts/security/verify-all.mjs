@@ -5,7 +5,8 @@ import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { snapshotVerificationSource } from './verification-source.mjs';
+import { structuredFindings, zapAlerts } from './scanner-report.mjs';
+import { snapshotVerificationSource, prepareScannerArchive } from './verification-source.mjs';
 const root=process.cwd();
 const quick=process.argv.includes('--quick');
 const id=crypto.randomBytes(6).toString('hex');
@@ -23,19 +24,18 @@ function run(name,command,args,scope,timeout=180000,cwd=source,findingCodes=[]) 
   const result=spawnSync(command,args,{cwd,env,encoding:'utf8',timeout,maxBuffer:16*1024*1024});
   const log=`${report.checks.length}-${name.replace(/[^a-z0-9]+/gi,'-').toLowerCase()}.log`;
   fs.writeFileSync(path.join(output,log),`${result.stdout||''}\n${result.stderr||''}`,{mode:0o600});
+  const stdoutLog=log.replace(/\.log$/,'.stdout.log');
+  const stderrLog=log.replace(/\.log$/,'.stderr.log');
+  fs.writeFileSync(path.join(output,stdoutLog),result.stdout||'',{mode:0o600});
+  fs.writeFileSync(path.join(output,stderrLog),result.stderr||'',{mode:0o600});
   let hasFindings=false;
   if(findingCodes.includes(result.status)) {
-    if(name==='ZAP passive baseline')hasFindings=true; // ZAP documents alert exits 1/2.
-    else try {
-      const parsed=JSON.parse(result.stdout);
-      hasFindings=Boolean(
-        parsed.Results?.some(item=>(item.Vulnerabilities?.length||item.Secrets?.length||item.Misconfigurations?.some(m=>m.Status==='FAIL'))) ||
-        (parsed.results?.length&&!parsed.errors?.length) || parsed.results?.failed_checks?.length
-      );
-    } catch {} // Download/configuration failures are BLOCKED, never a clean scan.
+    if(name==='ZAP passive baseline')hasFindings=zapAlerts(result.stdout||'');
+    else try {hasFindings=structuredFindings(result.stdout||'');}catch{}
+
   }
   const status=result.status===0?'passed':hasFindings?'findings':'blocked';
-  record(name,status,scope,{exitCode:result.status,log,error:result.error?.code||null});
+  record(name,status,scope,{exitCode:result.status,log,stdoutLog,stderrLog,error:result.error?.code||null});
   return {ok:result.status===0,result};
 }
 function blocked(name,reason) {record(name,'blocked',reason);}
@@ -94,8 +94,9 @@ try {
     for(const [name,tool,args,scope] of scans) run(name,'docker',['run',...flags,...mounted,tool,...args],scope,600000,root,[1]);
     const built=run('Disposable application image build','docker',['build','-t',image,source],'Clean source context without .env, backups, .git or production records',900000,root).ok;
     if(built) {
-      run('Save tested image','docker',['save',image,'-o',path.join(work,'image.tar')],'Temporary image archive, removed after run',180000,root);
-      run('Image vulnerabilities','docker',['run',...flags,'-v',`${path.join(work,'image.tar')}:/image.tar:ro`,'aquasec/trivy:0.76.2','image','--input','/image.tar','--format','json','--severity','HIGH,CRITICAL','--exit-code','1'],'Built candidate only, not deployed PM2 host/package assessment',600000,root,[1]);
+      const saved=run('Save tested image','docker',['save',image,'-o',path.join(work,'image.tar')],'Temporary image archive, removed after run',180000,root);
+      if(saved.ok)prepareScannerArchive(path.join(work,'image.tar'));
+      if(saved.ok)run('Image vulnerabilities','docker',['run',...flags,'-v',`${path.join(work,'image.tar')}:/image.tar:ro`,'aquasec/trivy:0.76.2','image','--input','/image.tar','--format','json','--severity','HIGH,CRITICAL','--exit-code','1'],'Built candidate only, not deployed PM2 host/package assessment',600000,root,[1]);
       const net=run('Create isolated test network','docker',['network','create','--internal',network],'No host published ports; no external routing from test network',30000,root).ok;
       if(net) {
         const started=run('Start synthetic staging','docker',['run','-d','--name',container,'--network',network,'--cpus','1','--memory','768m','--pids-limit','256','--cap-drop','ALL','--security-opt','no-new-privileges','--read-only','--tmpfs','/tmp:rw,size=64m,mode=1777','--tmpfs','/app/data:rw,size=64m,uid=1000,gid=1000','-e','HOST=0.0.0.0','-e','PAYMENTS_ENABLED=0',image],'Disposable empty SQLite; no production mounts or credentials',30000,root).ok;
