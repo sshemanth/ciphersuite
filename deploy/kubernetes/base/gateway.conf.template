@@ -1,0 +1,43 @@
+server {
+  listen 8080;
+  server_name ${PUBLIC_HOST};
+  client_max_body_size 1m;
+  # Only Envoy pods in ingress-system may reach this listener (NetworkPolicy).
+  # Envoy must overwrite X-Envoy-External-Address from the actual peer, never trust client XFF.
+  set_real_ip_from 10.42.0.0/16;
+  real_ip_header X-Envoy-External-Address;
+  location /oauth2/ {
+    proxy_pass http://127.0.0.1:4180;
+    proxy_set_header Host ${PUBLIC_HOST};
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $remote_addr;
+  }
+  location = /oauth2/auth {
+    internal;
+    proxy_pass http://127.0.0.1:4180;
+    proxy_pass_request_body off;
+    proxy_set_header Content-Length "";
+    proxy_set_header Host ${PUBLIC_HOST};
+    proxy_set_header X-Forwarded-Proto https;
+  }
+  location = /api/auth/sso {
+    auth_request /oauth2/auth;
+    error_page 401 = /oauth2/start?rd=/api/auth/sso;
+    auth_request_set $subject $upstream_http_x_auth_request_user;
+    proxy_set_header X-CipherSuite-Subject $subject;
+    proxy_set_header X-CipherSuite-Gateway ${SSO_GATEWAY_SECRET};
+    proxy_set_header Host ${PUBLIC_HOST};
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_pass http://127.0.0.1:3000;
+  }
+  location / {
+    proxy_set_header X-CipherSuite-Subject "";
+    proxy_set_header X-CipherSuite-Gateway "";
+    proxy_set_header Host ${PUBLIC_HOST};
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_pass http://127.0.0.1:3000;
+  }
+}

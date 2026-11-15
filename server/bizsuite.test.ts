@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import http from 'node:http';
+import { registerTestApp, testFetch as fetch } from './testSupport';
 import { createApp, CreateAppOptions } from './app';
 import { openDatabase } from './db';
 import { seedDemoData } from './seed';
@@ -11,10 +11,8 @@ async function startTestServer(options?: CreateAppOptions) {
   const db = openDatabase(':memory:');
   seedDemoData(db);
   const app = createApp(db, options);
-  const server = http.createServer(app);
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const addr = server.address() as { port: number };
-  const baseUrl = `http://127.0.0.1:${addr.port}`;
+  const { baseUrl, unregister } = registerTestApp(app);
+  const server = { close() { unregister(); db.close(); } };
   return { db, server, baseUrl };
 }
 
@@ -415,25 +413,14 @@ test('contact form submissions and Hyperswitch payment intents process safely', 
         paymentMethod: 'card',
       }),
     });
-    assert.equal(confirmRes.status, 200);
-    const confirmData = (await confirmRes.json()) as {
-      ok: boolean;
-      receiptNumber: string;
-      transactionId: string;
-    };
-    assert.equal(confirmData.ok, true);
-    assert.ok(confirmData.receiptNumber.startsWith('CS-HYPER-'));
-
-    const updatedInquiry = db
-      .prepare('SELECT payment_status FROM contact_inquiries WHERE id = ?')
+    assert.equal(confirmRes.status, 503);
+    // Development mock intents must never settle real financial records.
+    const updatedInquiry = db.prepare('SELECT payment_status FROM contact_inquiries WHERE id = ?')
       .get(intentData.inquiryId) as { payment_status: string };
-    assert.equal(updatedInquiry.payment_status, 'succeeded');
-
-    const tx = db
-      .prepare('SELECT * FROM payment_transactions WHERE inquiry_id = ?')
-      .get(intentData.inquiryId) as { status: string; amount_cents: number };
-    assert.equal(tx.status, 'succeeded');
-    assert.equal(tx.amount_cents, 4900);
+    assert.equal(updatedInquiry.payment_status, 'pending');
+    const transactions = db.prepare('SELECT COUNT(*) AS n FROM payment_transactions WHERE inquiry_id = ?')
+      .get(intentData.inquiryId) as { n: number };
+    assert.equal(transactions.n, 0);
   } finally {
     server.close();
   }

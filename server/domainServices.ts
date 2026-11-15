@@ -94,18 +94,16 @@ export function triggerAutomation(
     }
 
     // A notify rule goes to the person it names; with no name match (or for task rules),
-    // everyone who can see the module or automation is notified.
+    // everyone with current source-module access is eligible.
     const target = rule.target_label.trim().toLowerCase();
     const named =
       rule.action_type === 'notify_user'
         ? companyUsers.filter((u) => u.full_name.trim().toLowerCase() === target)
         : [];
-    const recipients = named.length
-      ? named
-      : companyUsers.filter((u) => {
+    const recipients = (named.length ? named : companyUsers).filter((u) => {
           try {
             const mods = JSON.parse(u.allowed_modules) as ModuleKey[];
-            return mods.includes(context.moduleKey) || mods.includes('automation');
+            return mods.includes(context.moduleKey);
           } catch {
             return false;
           }

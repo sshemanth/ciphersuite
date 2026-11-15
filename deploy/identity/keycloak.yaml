@@ -1,0 +1,210 @@
+# Install in staging after creating identity-secrets and identity-tls through SOPS/cert-manager.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: identity
+  labels:
+    ciphersuite-edge-access: 'true'
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: identity-db
+  namespace: identity
+spec:
+  serviceName: identity-db
+  replicas: 1
+  selector:
+    matchLabels: {app: identity-db}
+  template:
+    metadata:
+      labels: {app: identity-db}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: postgres
+          image: postgres:17.6-bookworm
+          args: [postgres, -c, ssl=on, -c, ssl_cert_file=/tls/tls.crt, -c, ssl_key_file=/tls/tls.key]
+          env:
+            - {name: POSTGRES_USER, value: keycloak}
+            - {name: POSTGRES_DB, value: keycloak}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: identity-secrets, key: db-password}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: '1', memory: 1Gi}
+          readinessProbe:
+            exec: {command: [pg_isready, -U, keycloak]}
+          livenessProbe:
+            exec: {command: [pg_isready, -U, keycloak]}
+            initialDelaySeconds: 30
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: socket, mountPath: /var/run/postgresql}
+            - {name: tmp, mountPath: /tmp}
+            - {name: db-tls, mountPath: /tls, readOnly: true}
+      volumes:
+        - {name: db-tls, secret: {secretName: identity-db-tls, defaultMode: 0440}}
+        - {name: socket, emptyDir: {}}
+        - {name: tmp, emptyDir: {}}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: {storage: 5Gi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: identity-db
+  namespace: identity
+spec:
+  clusterIP: None
+  selector: {app: identity-db}
+  ports:
+    - {port: 5432}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+  namespace: identity
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: keycloak}
+  template:
+    metadata:
+      labels: {app: keycloak}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:26.6.0
+          args: [start, --db=postgres, --health-enabled=true, --import-realm]
+          env:
+            - {name: KC_DB_URL, value: 'jdbc:postgresql://identity-db.identity.svc.cluster.local:5432/keycloak?sslmode=verify-full&sslrootcert=/db-ca/ca.crt'}
+            - {name: KC_DB_USERNAME, value: keycloak}
+            - name: KC_DB_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: identity-secrets, key: db-password}
+            - {name: KC_HOSTNAME, value: 'https://identity.ciphersuite.software'}
+            - {name: KC_HTTPS_CERTIFICATE_FILE, value: /tls/tls.crt}
+            - {name: KC_HTTPS_CERTIFICATE_KEY_FILE, value: /tls/tls.key}
+            - {name: KC_BOOTSTRAP_ADMIN_USERNAME, value: bootstrap-admin}
+            - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: identity-secrets, key: bootstrap-password}
+            - name: CIPHERSUITE_OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef: {name: identity-secrets, key: oidc-client-secret}
+          ports:
+            - {name: https, containerPort: 8443}
+          securityContext:
+            allowPrivilegeEscalation: false
+            # Keycloak performs augmentation on first production start.
+            readOnlyRootFilesystem: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 250m, memory: 768Mi}
+            limits: {cpu: '2', memory: 2Gi}
+          startupProbe:
+            tcpSocket: {port: https}
+            failureThreshold: 60
+            periodSeconds: 5
+          readinessProbe:
+            tcpSocket: {port: https}
+          livenessProbe:
+            tcpSocket: {port: https}
+          volumeMounts:
+            - {name: db-ca, mountPath: /db-ca, readOnly: true}
+            - {name: tls, mountPath: /tls, readOnly: true}
+            - {name: realm, mountPath: /opt/keycloak/data/import, readOnly: true}
+      volumes:
+        - {name: db-ca, configMap: {name: identity-db-ca}}
+        - {name: tls, secret: {secretName: identity-tls, defaultMode: 0440}}
+        - {name: realm, configMap: {name: keycloak-realm}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+  namespace: identity
+spec:
+  selector: {app: keycloak}
+  ports:
+    - {name: https, port: 8443, targetPort: https}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: identity-isolation
+  namespace: identity
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress: []
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: keycloak
+  namespace: identity
+spec:
+  podSelector:
+    matchLabels: {app: keycloak}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: ingress-system}
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: ciphersuite}
+      ports: [{protocol: TCP, port: 8443}]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {app: identity-db}
+      ports: [{protocol: TCP, port: 5432}]
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: identity-db
+  namespace: identity
+spec:
+  podSelector:
+    matchLabels: {app: identity-db}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: keycloak}
+      ports: [{protocol: TCP, port: 5432}]

@@ -1,0 +1,5 @@
+# Replace the recipient in a protected setup change. The template is deliberately unusable.
+creation_rules:
+  - path_regex: deploy/secrets/.*\.enc\.yaml$
+    encrypted_regex: '^(data|stringData)$'
+    age: REPLACE_WITH_OFFLINE_CUSTODIAN_AGE_PUBLIC_KEY

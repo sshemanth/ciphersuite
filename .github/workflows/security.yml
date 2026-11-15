@@ -1,0 +1,88 @@
+name: Security gates
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.13.1'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint && npm test && npm run build
+      - name: Secret and dependency scanning
+        run: |
+          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.76.2 fs --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --skip-dirs docs/security/evidence /src
+      - name: SAST (local rules, no hosted account)
+        run: |
+          docker run --rm -v "$PWD:/src:ro" semgrep/semgrep:1.185.0 semgrep scan --config /src/scripts/security/sast-rules.yaml --error --metrics=off /src/server /src/src
+      - name: IaC scanning (no blanket suppressions)
+        run: |
+          docker run --rm -v "$PWD:/src:ro" bridgecrew/checkov:3.3.26 --directory /src/infra --framework terraform --compact
+          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.76.2 config --severity HIGH,CRITICAL --exit-code 1 /src/deploy
+      - name: Build and scan immutable candidate
+        run: |
+          docker build -t ciphersuite:candidate .
+          docker save ciphersuite:candidate -o /tmp/ciphersuite-image.tar
+          docker run --rm -v /tmp/ciphersuite-image.tar:/image.tar:ro aquasec/trivy:0.76.2 image --input /image.tar --severity HIGH,CRITICAL --exit-code 1
+      - name: DAST against disposable local candidate
+        run: |
+          docker network create security-test
+          docker run -d --name ciphersuite-dast --network security-test --tmpfs /app/data:uid=1000,gid=1000 -e HOST=0.0.0.0 ciphersuite:candidate
+          for n in $(seq 1 30); do
+            if docker exec ciphersuite-dast node -e "fetch('http://localhost:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"; then break; fi
+            sleep 2
+          done
+          docker run --rm --network security-test ghcr.io/zaproxy/zaproxy:2.17.0 zap-baseline.py -t http://ciphersuite-dast:3000
+      - name: Retain the exact tested image for trusted publication
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: verified-image
+          path: /tmp/ciphersuite-image.tar
+          retention-days: 1
+      - name: Cleanup
+        if: always()
+        run: |
+          docker rm -f ciphersuite-dast || true
+          docker network rm security-test || true
+  publish:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: verified-image
+          path: /tmp
+      - name: Publish signed candidate (does not deploy production)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker load -i /tmp/ciphersuite-image.tar
+          docker tag ciphersuite:candidate "$image:$GITHUB_SHA"
+          docker push "$image:$GITHUB_SHA"
+          digest=$(docker inspect --format='{{index .RepoDigests 0}}' "$image:$GITHUB_SHA")
+          docker run --rm -e ACTIONS_ID_TOKEN_REQUEST_URL -e ACTIONS_ID_TOKEN_REQUEST_TOKEN -e DOCKER_CONFIG=/docker -v "$HOME/.docker:/docker:ro" ghcr.io/sigstore/cosign/cosign:v2.4.3 sign --yes "$digest"
+          docker run --rm -v /tmp/ciphersuite-image.tar:/release.tar:ro aquasec/trivy:0.76.2 image --input /release.tar --format cyclonedx > sbom.json
+          docker run --rm -e ACTIONS_ID_TOKEN_REQUEST_URL -e ACTIONS_ID_TOKEN_REQUEST_TOKEN -e DOCKER_CONFIG=/docker -v "$HOME/.docker:/docker:ro" -v "$PWD/sbom.json:/sbom.json:ro" ghcr.io/sigstore/cosign/cosign:v2.4.3 attest --yes --type cyclonedx --predicate /sbom.json "$digest"
+          printf 'Signed candidate: `%s`\n' "$digest" >> "$GITHUB_STEP_SUMMARY"

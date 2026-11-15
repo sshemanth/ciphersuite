@@ -1,4 +1,5 @@
 import express from 'express';
+import { loadRuntimeSecrets } from './server/runtimeSecrets';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -11,12 +12,17 @@ if (fs.existsSync('.env')) process.loadEnvFile();
 // Express hides error details from visitors only when NODE_ENV is 'production'.
 if (process.argv.includes('--production')) process.env.NODE_ENV = 'production';
 
+loadRuntimeSecrets();
+if (process.env.PUBLIC_ORIGIN && new URL(process.env.PUBLIC_ORIGIN).protocol !== 'https:') {
+  throw new Error('PUBLIC_ORIGIN must use HTTPS.');
+}
+
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || (process.env.NODE_ENV === 'production' ? '0.0.0.0' : 'localhost');
 
 async function startServer() {
   const db = openDatabase();
-  seedDemoData(db);
+  if (process.env.NODE_ENV !== 'production') seedDemoData(db);
 
   const app = createApp(db);
   const httpServer = http.createServer(app);

@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {openDatabase} from '../../../server/db.ts';
+import {seedDemoData} from '../../../server/seed.ts';
+import {executeStockMovement,hireCandidateToHr,searchCompanyRecords,getCompanyAnalytics} from '../../../server/domainServices.ts';
+const db=openDatabase(':memory:');seedDemoData(db);
+const prod=db.prepare('SELECT id FROM inv_products WHERE company_id=? LIMIT 1').get('comp-meridian') as any;
+assert.throws(()=>executeStockMovement(db,'comp-nordic',{product_id:prod.id,delta_qty:1,reason:'cross tenant test'}),/not found/);
+assert.throws(()=>hireCandidateToHr(db,'comp-nordic','cand-1'),/not found/);
+const summary=getCompanyAnalytics(db,'comp-meridian',['crm','analytics','assistant']);
+assert.equal(summary.kpis.activeEmployees,undefined);assert.equal(summary.kpis.invoicedTotal,undefined);
+assert.deepEqual(summary.lowStockItems,[]);
+const results=searchCompanyRecords(db,'comp-meridian',['crm'],'nordic');
+assert.ok(!results.some(r=>r.id==='deal-nordic-1'));
+console.log('PASS: cross-tenant stock/hiring rejected, analytics omits HR/finance/inventory, search excludes Nordic deal');db.close();

@@ -31,7 +31,9 @@ COPY --from=builder /app/src ./src
 COPY --from=builder /app/server.ts ./server.ts
 
 # Ensure data directory exists
-RUN mkdir -p /app/data
+RUN mkdir -p /app/data && chown node:node /app/data
+
+USER node
 
 EXPOSE 3000
 

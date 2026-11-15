@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
+import { trustedSsoSubject } from './sso';
 import { DatabaseSync } from 'node:sqlite';
 import compression from 'compression';
-import express, { NextFunction, Request, Response } from 'express';
+import express, { NextFunction, Request, Response, RequestHandler } from 'express';
 import { ALL_MODULE_KEYS, getModuleDefinition } from '../src/config/moduleRegistry';
 import { Company, ModuleKey, UserProfile, UserRole } from '../src/types/bizsuite';
 import { answerExecutiveQuestion } from './assistant';
@@ -45,6 +46,12 @@ declare global {
 
 const COOKIE_NAME = 'bizsuite_sid';
 
+// Express 4 does not forward rejected handler promises to error middleware.
+export const asyncRoute = (handler: RequestHandler): RequestHandler => (req, res, next) => {
+  Promise.resolve().then(() => handler(req, res, next)).catch(next);
+};
+
+
 function parseCookies(cookieHeader: string | undefined): Record<string, string> {
   const out: Record<string, string> = {};
   if (!cookieHeader) return out;
@@ -68,7 +75,7 @@ function getClientIp(req: Request): string {
 }
 
 function setSessionCookie(req: Request, res: Response, token: string): void {
-  const secureFlag = req.secure ? '; Secure' : '';
+  const secureFlag = req.secure || process.env.NODE_ENV === 'production' ? '; Secure' : '';
   res.setHeader(
     'Set-Cookie',
     `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=604800${secureFlag}`
@@ -76,7 +83,7 @@ function setSessionCookie(req: Request, res: Response, token: string): void {
 }
 
 function clearSessionCookie(req: Request, res: Response): void {
-  const secureFlag = req.secure ? '; Secure' : '';
+  const secureFlag = req.secure || process.env.NODE_ENV === 'production' ? '; Secure' : '';
   res.setHeader(
     'Set-Cookie',
     `${COOKIE_NAME}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0${secureFlag}`
@@ -110,6 +117,8 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     res.setHeader('X-DNS-Prefetch-Control', 'off');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Content-Security-Policy', "frame-ancestors 'none'; base-uri 'self'; object-src 'none'");
     if (req.path.startsWith('/api/')) {
       res.setHeader('Cache-Control', 'no-store');
     }
@@ -120,13 +129,51 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   app.use('/api', (req, res, next) => {
     if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
       const origin = req.headers.origin;
-      const host =
-        (typeof req.headers['x-forwarded-host'] === 'string' &&
-          req.headers['x-forwarded-host'].split(',')[0].trim()) ||
-        req.headers.host;
+      // Never derive the expected origin from a caller-controlled forwarded host.
+      const host = process.env.PUBLIC_ORIGIN
+        ? new URL(process.env.PUBLIC_ORIGIN).host
+        : req.headers.host;
+      if (process.env.PUBLIC_ORIGIN && origin && origin !== process.env.PUBLIC_ORIGIN) {
+        res.status(403).json({ error: 'Cross-origin mutation rejected.' });
+        return;
+      }
       if (!isSafeSameOrigin(origin, host)) {
         res.status(403).json({ error: 'Cross-origin mutation rejected by CSRF policy.' });
         return;
+      }
+    }
+    next();
+  });
+
+  app.use('/api', (req, res, next) => {
+    const publicWrite = ['/contact', '/payments/hyperswitch/create-intent',
+      '/payments/hyperswitch/confirm', '/payments/hyperswitch/webhook'].includes(req.path);
+    if (req.method === 'POST' && publicWrite) {
+      const ipBudget = rateLimiter.consume(`public:${getClientIp(req)}`, 20, 60_000);
+      const globalBudget = rateLimiter.consume('public:global', 200, 60_000);
+      if (!ipBudget.allowed || !globalBudget.allowed) {
+        res.setHeader('Retry-After', '60');
+        res.status(429).json({ error: 'Too many requests. Try again later.' });
+        return;
+      }
+    }
+    if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
+      if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+        res.status(400).json({ error: 'A JSON object is required.' });
+        return;
+      }
+      const fields: Record<string, number> = req.path.startsWith('/auth/')
+        ? { email: 254, password: 128, companyName: 200, industry: 200, fullName: 200 }
+        : req.path.startsWith('/payments/') || req.path === '/contact'
+          ? { name: 200, email: 254, companyName: 200, phone: 50, inquiryType: 200,
+              message: 5000, inquiryId: 200, paymentId: 200, paymentMethod: 50, currency: 3 }
+          : req.path === '/assistant/ask' ? { question: 4000 } : {};
+      for (const [field, max] of Object.entries(fields)) {
+        const value = req.body[field];
+        if (value !== undefined && (typeof value !== 'string' || value.length > max)) {
+          res.status(400).json({ error: `Invalid ${field}.` });
+          return;
+        }
       }
     }
     next();
@@ -181,7 +228,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
     // Notify company administrator
     try {
-      const admin = db.prepare(`SELECT id, company_id FROM users WHERE role = 'admin' LIMIT 1`).get() as
+      const admin = db.prepare(`SELECT id, company_id FROM users WHERE id = ? AND role = 'admin' AND id NOT LIKE 'usr-demo-%' AND company_id NOT IN ('comp-meridian', 'comp-nordic')`).get(process.env.PLATFORM_SALES_USER_ID || '') as
         | { id: string; company_id: string }
         | undefined;
       if (admin) {
@@ -208,7 +255,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     });
   });
 
-  app.post('/api/payments/hyperswitch/create-intent', async (req, res) => {
+  app.post('/api/payments/hyperswitch/create-intent', asyncRoute(async (req, res) => {
     const {
       name,
       email,
@@ -232,6 +279,10 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
     const apiKey = process.env.HYPERSWITCH_API_KEY;
     const isMock = !apiKey;
+    if (!apiKey && process.env.NODE_ENV === 'production') {
+      res.status(503).json({ error: 'Payments are not configured.' });
+      return;
+    }
 
     let clientSecret = '';
     let paymentId = '';
@@ -247,6 +298,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         const customerId = `cust_${email.replace(/[^a-zA-Z0-9]/g, '_').slice(0, 32)}`;
         const hsRes = await fetch(`${hsBaseUrl}/payments`, {
           method: 'POST',
+          signal: AbortSignal.timeout(10_000),
           headers: {
             'api-key': apiKey,
             'Content-Type': 'application/json',
@@ -271,12 +323,15 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
           throw new Error(String(hsData.error || hsData.message || 'Hyperswitch API error'));
         }
 
-        paymentId = String(hsData.payment_id || `hs_pay_${Date.now()}`);
-        clientSecret = String(hsData.client_secret || '');
+        if (typeof hsData.payment_id !== 'string' || typeof hsData.client_secret !== 'string') {
+          throw new Error('Incomplete payment provider response');
+        }
+        paymentId = hsData.payment_id;
+        clientSecret = hsData.client_secret;
       } catch (err) {
-        console.error('Hyperswitch API call failed, falling back to sandbox mode:', err);
-        paymentId = `hs_sandbox_${crypto.randomBytes(8).toString('hex')}`;
-        clientSecret = `hs_secret_${crypto.randomBytes(12).toString('hex')}`;
+        console.error('Hyperswitch payment creation failed.');
+        res.status(502).json({ error: 'Payment provider unavailable.' });
+        return;
       }
     } else {
       paymentId = `hs_sandbox_${crypto.randomBytes(8).toString('hex')}`;
@@ -310,103 +365,59 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       isMock,
       publishableKey: process.env.HYPERSWITCH_PUBLISHABLE_KEY || null,
     });
-  });
+  }));
 
-  app.post('/api/payments/hyperswitch/confirm', (req, res) => {
-    const { inquiryId, paymentId, paymentMethod = 'card' } = req.body || {};
-    if (!inquiryId || !paymentId) {
+  app.post('/api/payments/hyperswitch/confirm', asyncRoute(async (req, res) => {
+    const { inquiryId, paymentId } = req.body || {};
+    if (typeof inquiryId !== 'string' || typeof paymentId !== 'string') {
       res.status(400).json({ error: 'inquiryId and paymentId are required.' });
       return;
     }
-
-    const inquiry = db.prepare(`SELECT * FROM contact_inquiries WHERE id = ?`).get(inquiryId) as
-      | {
-          id: string;
-          name: string;
-          email: string;
-          company_name: string | null;
-          phone: string | null;
-          inquiry_type: string;
-          message: string;
-          amount_cents: number | null;
-          currency: string | null;
-        }
-      | undefined;
-
-    if (!inquiry) {
-      res.status(404).json({ error: 'Inquiry record not found.' });
+    const inquiry = db.prepare('SELECT * FROM contact_inquiries WHERE id = ? AND payment_id = ?')
+      .get(inquiryId, paymentId) as Record<string, any> | undefined;
+    if (!inquiry) { res.status(404).json({ error: 'Payment not found.' }); return; }
+    const apiKey = process.env.HYPERSWITCH_API_KEY;
+    if (!apiKey || paymentId.startsWith('hs_sandbox_')) {
+      res.status(503).json({ error: 'Verified payment provider required.' });
       return;
     }
-
-    const nowIso = new Date().toISOString();
-    const txId = `tx_${crypto.randomBytes(8).toString('hex')}`;
-    const amountCents = Number(inquiry.amount_cents ?? 0);
-    const currency = String(inquiry.currency ?? 'USD');
-    const safePaymentMethod = String(paymentMethod);
-    const safePaymentId = String(paymentId);
-    const safeInquiryId = String(inquiryId);
-
-    db.prepare(
-      `UPDATE contact_inquiries
-       SET payment_status = 'succeeded', payment_id = ?
-       WHERE id = ?`
-    ).run(safePaymentId, safeInquiryId);
-
-    db.prepare(
-      `INSERT INTO payment_transactions (id, inquiry_id, amount_cents, currency, status, payment_method, psp_reference, created_at)
-       VALUES (?, ?, ?, ?, 'succeeded', ?, ?, ?)`
-    ).run(
-      txId,
-      safeInquiryId,
-      amountCents,
-      currency,
-      safePaymentMethod,
-      safePaymentId,
-      nowIso
-    );
-
-    try {
-      const admin = db.prepare(`SELECT id, company_id FROM users WHERE role = 'admin' LIMIT 1`).get() as
-        | { id: string; company_id: string }
-        | undefined;
-      if (admin) {
-        db.prepare(
-          `INSERT INTO notifications (id, company_id, user_id, title, message, module_key, is_read, created_at)
-           VALUES (?, ?, ?, ?, ?, 'finance', 0, ?)`
-        ).run(
-          `notif_${crypto.randomBytes(8).toString('hex')}`,
-          admin.company_id,
-          admin.id,
-          `Payment Received: ${inquiry.currency} $${(Number(inquiry.amount_cents) / 100).toFixed(2)}`,
-          `Confirmed via Hyperswitch from ${inquiry.name} (${inquiry.email}) for ${inquiry.inquiry_type}`,
-          nowIso
-        );
-      }
-    } catch {
-      // Non-fatal
-    }
-
-    res.json({
-      ok: true,
-      receiptNumber: `CS-HYPER-${inquiryId.slice(4, 10).toUpperCase()}`,
-      transactionId: txId,
-      amountCents: inquiry.amount_cents,
-      currency: inquiry.currency,
-      confirmedAt: nowIso,
+    const base = process.env.HYPERSWITCH_API_URL || (process.env.HYPERSWITCH_ENV === 'production'
+      ? 'https://api.hyperswitch.io' : 'https://sandbox.hyperswitch.io');
+    const provider = await fetch(`${base}/payments/${encodeURIComponent(paymentId)}`, {
+      headers: { 'api-key': apiKey }, signal: AbortSignal.timeout(10_000),
     });
-  });
-
-  app.post('/api/payments/hyperswitch/webhook', (req, res) => {
-    const event = req.body;
-    const paymentId = event?.content?.payment_id || event?.payment_id;
-    const status = event?.content?.status || event?.status;
-
-    if (paymentId && status === 'succeeded') {
-      db.prepare(
-        `UPDATE contact_inquiries SET payment_status = 'succeeded' WHERE payment_id = ?`
-      ).run(paymentId);
+    if (!provider.ok) { res.status(502).json({ error: 'Payment verification unavailable.' }); return; }
+    const verified = await provider.json() as Record<string, any>;
+    if (verified.payment_id !== paymentId || verified.status !== 'succeeded' ||
+        verified.amount !== inquiry.amount_cents || verified.currency !== inquiry.currency ||
+        verified.metadata?.inquiry_id !== inquiryId) {
+      res.status(409).json({ error: 'Payment has not been verified.' });
+      return;
     }
-    res.status(200).json({ received: true });
+    // No await inside this transaction: replay/concurrent callbacks settle once.
+    db.exec('BEGIN IMMEDIATE');
+    let transaction: Record<string, any> | undefined;
+    try {
+      transaction = db.prepare('SELECT * FROM payment_transactions WHERE inquiry_id = ? AND psp_reference = ? AND status = ?')
+        .get(inquiryId, paymentId, 'succeeded') as Record<string, any> | undefined;
+      if (!transaction) {
+        transaction = { id: createId('tx') };
+        db.prepare(`INSERT INTO payment_transactions
+          (id, inquiry_id, amount_cents, currency, status, payment_method, psp_reference, created_at)
+          VALUES (?, ?, ?, ?, 'succeeded', 'provider_verified', ?, ?)`)
+          .run(transaction.id, inquiryId, inquiry.amount_cents, inquiry.currency, paymentId, new Date().toISOString());
+        db.prepare("UPDATE contact_inquiries SET payment_status = 'succeeded' WHERE id = ?").run(inquiryId);
+      }
+      db.exec('COMMIT');
+    } catch (err) { db.exec('ROLLBACK'); throw err; }
+    res.json({ ok: true, receiptNumber: `CS-HYPER-${inquiryId.slice(4, 10).toUpperCase()}`,
+      transactionId: transaction.id, amountCents: inquiry.amount_cents, currency: inquiry.currency });
+  }));
+
+  // Provider-specific signature verification is not configured: never trust event JSON.
+  // Browser confirmation above retrieves authoritative state directly from the provider.
+  app.post('/api/payments/hyperswitch/webhook', (_req, res) => {
+    res.status(503).json({ error: 'Webhook verification is not configured.' });
   });
 
   // Session loader middleware (enforces SHA-256 token lookup + strict expiration)
@@ -434,6 +445,8 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       .get(tokenHash) as Record<string, string> | undefined;
 
     if (!row) return null;
+    if (process.env.NODE_ENV === 'production' &&
+        ['comp-meridian', 'comp-nordic'].includes(row.c_id)) return null;
 
     if (row.expires_at <= nowIso) {
       db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
@@ -524,7 +537,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     const rawToken = crypto.randomBytes(32).toString('hex');
     const tokenHash = hashSessionToken(rawToken);
     const nowIso = new Date().toISOString();
-    const expiresAt = new Date(Date.now() + 7 * 86400_000).toISOString();
+    const expiresAt = new Date(Date.now() + (process.env.OIDC_ISSUER ? 3600_000 : 7 * 86400_000)).toISOString();
     const ip = getClientIp(req);
 
     // Opportunistically prune expired sessions for this user
@@ -538,6 +551,29 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   };
 
   // --- Auth Routes ---
+  app.get('/api/auth/config', (_req, res) => {
+    res.json({ sso: Boolean(process.env.OIDC_ISSUER && process.env.SSO_GATEWAY_SECRET),
+      passwordLogin: process.env.DISABLE_PASSWORD_LOGIN !== '1',
+      demo: process.env.NODE_ENV !== 'production' });
+  });
+
+  app.get('/api/auth/sso', (req, res) => {
+    const subject = trustedSsoSubject(req);
+    if (!subject || !process.env.OIDC_ISSUER) {
+      res.status(401).json({ error: 'Verified identity gateway required.' }); return;
+    }
+    // Explicit issuer+subject mapping: never auto-link by email or token tenant claims.
+    const user = db.prepare(`SELECT u.id, u.company_id FROM external_identities e
+      JOIN users u ON u.id = e.user_id WHERE e.issuer = ? AND e.subject = ?`)
+      .get(process.env.OIDC_ISSUER, subject) as { id: string; company_id: string } | undefined;
+    if (!user || (process.env.NODE_ENV === 'production' &&
+        ['comp-meridian', 'comp-nordic'].includes(user.company_id))) {
+      res.status(403).json({ error: 'Ask your administrator to provision your company membership.' }); return;
+    }
+    issueSession(req, res, user.id, user.company_id);
+    res.redirect('/?view=login');
+  });
+
   app.get('/api/auth/me', (req, res) => {
     const ctx = loadSession(req);
     if (!ctx) {
@@ -546,9 +582,9 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     }
     const unreadRow = db
       .prepare(
-        'SELECT COUNT(*) as count FROM notifications WHERE company_id = ? AND user_id = ? AND is_read = 0'
+        'SELECT COUNT(*) as count FROM notifications WHERE company_id = ? AND user_id = ? AND is_read = 0 AND module_key IN (SELECT value FROM json_each(?))'
       )
-      .get(ctx.company.id, ctx.user.id) as { count: number };
+      .get(ctx.company.id, ctx.user.id, JSON.stringify(ctx.user.allowedModules)) as { count: number };
 
     res.json({
       authenticated: true,
@@ -559,6 +595,9 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   });
 
   app.post('/api/auth/signup', (req, res) => {
+    if (process.env.DISABLE_PASSWORD_LOGIN === '1') {
+      res.status(403).json({ error: 'Use your company identity provider.' }); return;
+    }
     const ip = getClientIp(req);
     const rl = rateLimiter.consume(`signup:${ip}`, authRateLimit, 60_000);
     if (!rl.allowed) {
@@ -697,9 +736,19 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   });
 
   app.post('/api/auth/login', (req, res) => {
+    if (process.env.DISABLE_PASSWORD_LOGIN === '1') {
+      res.status(403).json({ error: 'Use your company identity provider.' }); return;
+    }
     const ip = getClientIp(req);
     const { email, password } = req.body as { email?: string; password?: string };
-    const normalizedEmail = (email ?? '').trim().toLowerCase();
+    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const budgets = [rateLimiter.consume(`login-ip:${ip}`, authRateLimit * 3, 60_000),
+      rateLimiter.consume(`login-account:${normalizedEmail}`, authRateLimit, 60_000)];
+    if (budgets.some((budget) => !budget.allowed)) {
+      res.setHeader('Retry-After', '60');
+      res.status(429).json({ error: 'Too many sign-in attempts.' });
+      return;
+    }
 
     const rl = rateLimiter.consume(`login:${ip}:${normalizedEmail}`, authRateLimit, 60_000);
     if (!rl.allowed) {
@@ -718,9 +767,9 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         `SELECT u.*, c.name as c_name, c.slug as c_slug, c.industry as c_industry, c.created_at as c_created_at
          FROM users u
          JOIN companies c ON c.id = u.company_id
-         WHERE lower(u.email) = ?`
+         WHERE lower(u.email) = ? AND (? = 0 OR u.company_id NOT IN ('comp-meridian', 'comp-nordic'))`
       )
-      .get(normalizedEmail) as Record<string, string> | undefined;
+      .get(normalizedEmail, process.env.NODE_ENV === 'production' ? 1 : 0) as Record<string, string> | undefined;
 
     if (!row || !verifyPassword(password, row.password_hash)) {
       if (row) {
@@ -756,9 +805,9 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
     const unreadRow = db
       .prepare(
-        'SELECT COUNT(*) as count FROM notifications WHERE company_id = ? AND user_id = ? AND is_read = 0'
+        'SELECT COUNT(*) as count FROM notifications WHERE company_id = ? AND user_id = ? AND is_read = 0 AND module_key IN (SELECT value FROM json_each(?))'
       )
-      .get(row.company_id, row.id) as { count: number };
+      .get(row.company_id, row.id, row.allowed_modules) as { count: number };
 
     res.json({
       user: {
@@ -842,7 +891,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     res.json({ results });
   });
 
-  app.post('/api/assistant/ask', requireAuth, requireModule('assistant'), async (req, res) => {
+  app.post('/api/assistant/ask', requireAuth, requireModule('assistant'), asyncRoute(async (req, res) => {
     const rl = rateLimiter.consume(`ai:${req.auth!.user.id}`, aiRateLimit, 60_000);
     if (!rl.allowed) {
       res.setHeader('Retry-After', String(rl.retryAfterSec));
@@ -873,15 +922,15 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       console.error('Assistant request failed:', err);
       res.status(500).json({ error: 'The assistant could not answer right now. Try again.' });
     }
-  });
+  }));
 
   // --- Notifications ---
   app.get('/api/notifications', requireAuth, (req, res) => {
     const rows = db
       .prepare(
-        'SELECT * FROM notifications WHERE company_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT 30'
+        'SELECT * FROM notifications WHERE company_id = ? AND user_id = ? AND module_key IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC LIMIT 30'
       )
-      .all(req.auth!.company.id, req.auth!.user.id) as Array<Record<string, unknown>>;
+      .all(req.auth!.company.id, req.auth!.user.id, JSON.stringify(req.auth!.user.allowedModules)) as Array<Record<string, unknown>>;
     res.json({
       notifications: rows.map((r) => ({
         id: r.id,
@@ -1687,5 +1736,10 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     }
   );
 
+  app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) { next(err); return; }
+    const status = err?.type === 'entity.too.large' ? 413 : err instanceof SyntaxError ? 400 : 500;
+    res.status(status).json({ error: status === 500 ? 'Request could not be completed.' : 'Invalid request body.' });
+  });
   return app;
 }

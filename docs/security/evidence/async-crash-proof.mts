@@ -1,0 +1,13 @@
+import {createApp} from '../../../server/app.ts';
+import {openDatabase} from '../../../server/db.ts';
+const db=openDatabase(':memory:');delete process.env.HYPERSWITCH_API_KEY;
+const app=createApp(db);
+const assistant=process.argv.includes('--assistant');
+const path=assistant?'/api/assistant/ask':'/api/payments/hyperswitch/create-intent';
+const route=(app as any)._router.stack.find((l:any)=>l.route?.path===path).route;
+const layer=route.stack.at(-1);
+const req=assistant?{body:{question:123},auth:{user:{id:'proof-user'}}}:{body:{name:123,email:123}};
+let nextCalled=false;
+layer.handle_request(req,{status(){return this},json(){return this},setHeader(){}},(err:any)=>{nextCalled=true;console.log('Express next called',!!err)});
+console.log(JSON.stringify({path,expressHandlerReturned:true,nextCalled}));
+setTimeout(()=>{console.log('process survived');db.close()},30);

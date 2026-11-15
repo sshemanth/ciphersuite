@@ -9,3 +9,11 @@ coverage/
 
 # Local SQLite database (created on first run)
 data/
+
+# Security material and infrastructure working state
+backups/
+*.tfstate*
+*.tfplan
+.terraform/
+*.agekey
+secrets.decrypted.*

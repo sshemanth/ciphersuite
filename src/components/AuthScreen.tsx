@@ -21,6 +21,10 @@ export function AuthScreen({
   onBackToLanding,
   onAuthenticated,
 }: AuthScreenProps) {
+  const [authConfig, setAuthConfig] = useState({ sso: false, passwordLogin: true, demo: false });
+  useEffect(() => {
+    apiRequest<typeof authConfig>('/api/auth/config').then(setAuthConfig).catch(() => {});
+  }, []);
   const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -40,6 +44,7 @@ export function AuthScreen({
     setError(null);
     setSubmitting(true);
     try {
+      if (!authConfig.passwordLogin) { window.location.assign('/api/auth/sso'); return; }
       if (mode === 'login') {
         const data = await apiRequest<{
           user: UserProfile;
@@ -196,7 +201,9 @@ export function AuthScreen({
             </div>
           )}
 
-          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          {authConfig.sso && <a href="/api/auth/sso" className="block mb-5 rounded-lg bg-[#0F2A4A] px-4 py-3 text-center text-white">Sign in with your company account</a>}
+          {!authConfig.passwordLogin && <p className="mb-4 text-sm text-slate-600">Use your company account to sign in securely.</p>}
+          <form hidden={!authConfig.passwordLogin} onSubmit={handleSubmit} noValidate className="space-y-4">
             {mode === 'signup' && (
               <>
                 <div>
@@ -284,8 +291,8 @@ export function AuthScreen({
             </button>
           </form>
 
-          {/* 1-Click Role-Based Demo Access */}
-          <div className="pt-5 border-t border-[#E2E8F0] space-y-2.5">
+          {/* Demo identities are disabled in production. */}
+          <div hidden={!authConfig.demo} className="pt-5 border-t border-[#E2E8F0] space-y-2.5">
             <div className="flex items-center justify-between">
               <p className="font-mono text-[11px] font-semibold text-[#0F2A4A]">
                 1-Click Demo Access
