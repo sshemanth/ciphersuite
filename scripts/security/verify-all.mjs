@@ -5,6 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { scanResources } from './scan-resources.mjs';
 import { structuredFindings, zapAlerts } from './scanner-report.mjs';
 import { snapshotVerificationSource, prepareScannerArchive } from './verification-source.mjs';
 const root=process.cwd();
@@ -77,12 +78,11 @@ try {
   run('Cloud firewall inventory','gcloud',['compute','firewall-rules','list','--project=project-a7d546a3-d035-498d-8d8','--format=json'],'Read-only configuration; insufficient VM scopes are BLOCKED, not passed; effective rule review still required',20000,root);
   if(process.env.RECOVERY_DB) run('Offline restored-database exercise','node',['--import','tsx',path.join(source,'scripts/security/test-recovery.ts'),path.resolve(process.env.RECOVERY_DB)],'Disposable copy of an existing offline restore; no private key or production database used',180000,source);
   else blocked('Recovery exercise in this run','No RECOVERY_DB supplied. Earlier recovery evidence is separate; no new restore or RPO/RTO result is claimed.');
-  const disk=fs.statfsSync(work);const enoughDisk=Number(disk.bavail)*Number(disk.bsize)>10*1024**3;
-  let enoughMemory=false;
-  try {enoughMemory=Number(fs.readFileSync('/proc/meminfo','utf8').match(/MemAvailable:\s+(\d+)/)?.[1])>3*1024**2;}catch{}
-  if(!quick&&enoughDisk&&enoughMemory) {
+  const resources=scanResources(work);
+  report.scanResources=resources;
+  if(!quick&&resources.enoughDisk&&resources.enoughMemory) {
     dockerReady=run('Docker availability','docker',['info','--format','{{.ServerVersion}}'],'Existing Docker only; never installs or starts the daemon',15000,root).ok;
-  } else blocked('Container scan prerequisites',quick?'Quick mode: scanner/container checks not run':'Requires Ubuntu memory availability >3 GiB and free disk >10 GiB to protect the live host');
+  } else record('Container scan prerequisites','blocked',quick?'Quick mode: scanner/container checks not run':`Available disk ${resources.freeDiskGiB} GiB (required >10), available RAM ${resources.availableMemoryGiB ?? 'unknown'} GiB (required >3)`,resources);
   if(dockerReady) {
     const mounted=['-v',`${source}:/src:ro`];
     const scans=[
@@ -99,7 +99,7 @@ try {
       if(saved.ok)run('Image vulnerabilities','docker',['run',...flags,'-v',`${path.join(work,'image.tar')}:/image.tar:ro`,'aquasec/trivy:0.76.2','image','--input','/image.tar','--format','json','--severity','HIGH,CRITICAL','--exit-code','1'],'Built candidate only, not deployed PM2 host/package assessment',600000,root,[1]);
       const net=run('Create isolated test network','docker',['network','create','--internal',network],'No host published ports; no external routing from test network',30000,root).ok;
       if(net) {
-        const started=run('Start synthetic staging','docker',['run','-d','--name',container,'--network',network,'--cpus','1','--memory','768m','--pids-limit','256','--cap-drop','ALL','--security-opt','no-new-privileges','--read-only','--tmpfs','/tmp:rw,size=64m,mode=1777','--tmpfs','/app/data:rw,size=64m,uid=1000,gid=1000','-e','HOST=0.0.0.0','-e','PAYMENTS_ENABLED=0',image],'Disposable empty SQLite; no production mounts or credentials',30000,root).ok;
+        const started=run('Start synthetic staging','docker',['run','-d','--name',container,'--network',network,'--cpus','1','--memory','768m','--pids-limit','256','--cap-drop','ALL','--security-opt','no-new-privileges','--read-only','--tmpfs','/tmp:rw,size=64m,mode=1777','--tmpfs','/app/data:rw,size=64m,uid=1000,gid=1000','-e','HOST=0.0.0.0','-e','PAYMENTS_ENABLED=0','-e','CSP_STRICT=1',image],'Disposable empty SQLite; no production mounts or credentials',30000,root).ok;
         if(started) {
           let ready=false;
           for(let n=0;n<30;n++) {

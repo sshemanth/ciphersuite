@@ -18,7 +18,8 @@
     "security:headers": "node scripts/security/check-headers.mjs",
     "security:verify": "node scripts/security/verify-all.mjs",
     "security:diagnose": "node scripts/security/diagnose-verification.mjs",
-    "security:csp-browser": "npm run build && node --import tsx scripts/security/test-csp-browser.mjs"
+    "security:csp-browser": "npm run build && node --import tsx scripts/security/test-csp-browser.mjs",
+    "security:preflight": "node scripts/security/preflight.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
