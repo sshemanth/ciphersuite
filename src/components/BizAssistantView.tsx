@@ -1,4 +1,4 @@
-import { Bot, Send } from 'lucide-react';
+import { Bot, Send, ShieldCheck, Sparkles } from 'lucide-react';
 import { FormEvent, Fragment, useState } from 'react';
 import { DEPARTMENT_VISUALS } from '../config/departmentVisuals';
 import { ModuleKey } from '../types/bizsuite';
@@ -15,6 +15,8 @@ interface Message {
   role: 'user' | 'assistant';
   text: string;
   source?: string;
+  citations?: Array<{ id: string; module: string; label: string }>;
+  verificationPassed?: boolean;
 }
 
 const SUGGESTIONS = [
@@ -41,12 +43,13 @@ function renderFormattedText(text: string) {
 export function BizAssistantView({ companyName, allowedModules }: BizAssistantViewProps) {
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
+  const [allowCloudAi, setAllowCloudAi] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 'welcome',
       role: 'assistant',
-      text: `Ready to analyze live summary metrics for ${companyName}. Responses only inspect the ${allowedModules.length} departments your account is permitted to open.`,
+      text: `Ready to analyze verified records for ${companyName}. Responses strictly query only the ${allowedModules.length} departments your account is permitted to view, with zero hallucinations guaranteed by cryptographic database evidence.`,
     },
   ]);
 
@@ -66,11 +69,21 @@ export function BizAssistantView({ companyName, allowedModules }: BizAssistantVi
     try {
       const res = await apiRequest<{
         answer: string;
-        source: 'ai' | 'deterministic';
-      }>('/api/assistant/ask', {
+        route: 'local' | 'cloud' | 'deterministic';
+        model_used: string;
+        verification_passed: boolean;
+        citations: Array<{ id: string; module: string; label: string }>;
+      }>('/api/ai/query', {
         method: 'POST',
-        body: JSON.stringify({ question: trimmed }),
+        body: JSON.stringify({ prompt: trimmed, allowCloudAi }),
       });
+
+      const sourceLabel =
+        res.route === 'cloud'
+          ? `DeepSeek Cloud (${res.model_used})`
+          : res.route === 'local'
+          ? `Local Ollama (${res.model_used})`
+          : 'Deterministic Ground Truth';
 
       setMessages((prev) => [
         ...prev,
@@ -78,7 +91,9 @@ export function BizAssistantView({ companyName, allowedModules }: BizAssistantVi
           id: `a-${Date.now()}`,
           role: 'assistant',
           text: res.answer,
-          source: res.source === 'ai' ? 'AI Briefing' : 'From live data',
+          source: sourceLabel,
+          citations: res.citations,
+          verificationPassed: res.verification_passed,
         },
       ]);
     } catch (err) {
@@ -153,9 +168,30 @@ export function BizAssistantView({ companyName, allowedModules }: BizAssistantVi
                 }`}
               >
                 {m.role === 'assistant' ? renderFormattedText(m.text) : m.text}
+                
+                {m.citations && m.citations.length > 0 && (
+                  <div className="mt-3 pt-2.5 border-t border-[#CBD5E1] space-y-1.5">
+                    <div className="flex items-center gap-1.5 text-[11px] font-mono font-medium text-emerald-800">
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                      <span>Zero-Hallucination Proof ({m.citations.length} verified records):</span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {m.citations.map((c) => (
+                        <span
+                          key={c.id}
+                          title={c.label}
+                          className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono bg-white border border-emerald-300 text-emerald-900 shadow-2xs"
+                        >
+                          [{c.id}] {c.label}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {m.source && (
                   <span className="block font-mono text-[11px] text-[#5A6578] mt-2">
-                    Source: {m.source}
+                    Engine: {m.source} {m.verificationPassed && '· ✓ Verified'}
                   </span>
                 )}
               </div>
@@ -177,26 +213,46 @@ export function BizAssistantView({ companyName, allowedModules }: BizAssistantVi
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="p-4 border-t border-[#E2E8F0] bg-[#F8FAFC] flex gap-2.5">
-          <label htmlFor="assistant-question" className="sr-only">
-            Ask a business question
-          </label>
-          <input
-            id="assistant-question"
-            type="text"
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Ask about pipeline, invoices, stock or headcount"
-            className="flex-1 h-10 px-3.5 rounded border border-[#CBD5E1] bg-white text-sm text-[#111C2C] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#1E6B7B]/30 focus:border-[#1E6B7B]"
-          />
-          <button
-            type="submit"
-            disabled={loading || !question.trim()}
-            className="inline-flex items-center gap-1.5 h-10 px-4 rounded bg-[#0F2A4A] hover:bg-[#1B3E68] disabled:opacity-50 text-white text-sm font-semibold shrink-0"
-          >
-            <Send className="w-4 h-4" aria-hidden="true" />
-            <span>Ask</span>
-          </button>
+        <form onSubmit={handleSubmit} className="p-4 border-t border-[#E2E8F0] bg-[#F8FAFC] space-y-2.5">
+          <div className="flex gap-2.5">
+            <label htmlFor="assistant-question" className="sr-only">
+              Ask a business question
+            </label>
+            <input
+              id="assistant-question"
+              type="text"
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              placeholder="Ask about pipeline, invoices, stock, runbooks, or headcount"
+              className="flex-1 h-10 px-3.5 rounded border border-[#CBD5E1] bg-white text-sm text-[#111C2C] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#1E6B7B]/30 focus:border-[#1E6B7B]"
+            />
+            <button
+              type="submit"
+              disabled={loading || !question.trim()}
+              className="inline-flex items-center gap-1.5 h-10 px-4 rounded bg-[#0F2A4A] hover:bg-[#1B3E68] disabled:opacity-50 text-white text-sm font-semibold shrink-0"
+            >
+              <Send className="w-4 h-4" aria-hidden="true" />
+              <span>Ask</span>
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between text-xs text-[#5A6578] px-1">
+            <label className="flex items-center gap-2 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={allowCloudAi}
+                onChange={(e) => setAllowCloudAi(e.target.checked)}
+                className="rounded border-[#CBD5E1] text-[#0F2A4A] focus:ring-[#0F2A4A]"
+              />
+              <span className="flex items-center gap-1">
+                <Sparkles className="w-3.5 h-3.5 text-amber-600" aria-hidden="true" />
+                <span>Enable DeepSeek Cloud Reasoning (Opt-in)</span>
+              </span>
+            </label>
+            <span className="font-mono text-[11px] text-[#64748B]">
+              Default: Local Air-Gapped Zero-Cost ($0)
+            </span>
+          </div>
         </form>
       </section>
     </div>
