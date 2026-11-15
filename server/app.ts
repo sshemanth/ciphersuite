@@ -11,8 +11,10 @@ import { createId, hashPassword, verifyPassword } from './db';
 import {
   computeInvoiceAmounts,
   executeStockMovement,
+  generateAccountingExport,
   getCompanyAnalytics,
   getCompanyAuditLogs,
+  getGstBasSummary,
   hireCandidateToHr,
   recordAuditLog,
   searchCompanyRecords,
@@ -1409,6 +1411,118 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       res.status(201).json({ reply });
     }
   );
+
+  // --- Australian Accounting Bridge (GST / BAS Summary) ---
+  app.get('/api/finance/accounting/gst-summary', requireAuth, (req, res) => {
+    if (!req.auth!.user.allowedModules.includes('finance')) {
+      res.status(403).json({ error: 'Access denied for finance module.' });
+      return;
+    }
+    const summary = getGstBasSummary(db, req.auth!.company.id);
+    res.json(summary);
+  });
+
+  // --- Australian Accounting Bridge (Xero CSV / MYOB JSON Export) ---
+  app.get('/api/finance/accounting/export', requireAuth, (req, res) => {
+    if (!req.auth!.user.allowedModules.includes('finance')) {
+      res.status(403).json({ error: 'Access denied for finance module.' });
+      return;
+    }
+    const format = req.query.format === 'myob' ? 'myob' : 'xero';
+    const exported = generateAccountingExport(db, req.auth!.company.id, format);
+
+    recordAuditLog(db, {
+      companyId: req.auth!.company.id,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'export_accounting_ledger',
+      moduleKey: 'finance',
+      entityKey: 'invoices',
+      summary: `Exported ${format.toUpperCase()} accounting ledger format`,
+      ipAddress: getClientIp(req),
+    });
+
+    res.setHeader('Content-Type', exported.contentType);
+    res.setHeader('Content-Disposition', `attachment; filename="${exported.filename}"`);
+    res.send(exported.content);
+  });
+
+  // --- Magic-Link Client Portal Token Generation (Requires Auth) ---
+  app.post('/api/portal/generate-token', requireAuth, (req, res) => {
+    const { resourceType, resourceId, clientEmail, expiresInHours = 72 } = (req.body ?? {}) as {
+      resourceType?: string;
+      resourceId?: string;
+      clientEmail?: string;
+      expiresInHours?: number;
+    };
+    if (!resourceType || !resourceId || !clientEmail) {
+      res.status(400).json({ error: 'resourceType, resourceId, and clientEmail are required.' });
+      return;
+    }
+
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+    const id = createId('tok');
+    const expiresAt = new Date(Date.now() + Number(expiresInHours) * 3600_000).toISOString();
+
+    db.prepare(`
+      INSERT INTO client_portal_tokens (id, company_id, token_hash, resource_type, resource_id, client_email, expires_at, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(id, req.auth!.company.id, tokenHash, resourceType, String(resourceId), String(clientEmail), expiresAt, new Date().toISOString());
+
+    res.status(201).json({
+      portalUrl: `/portal/${rawToken}`,
+      token: rawToken,
+      expiresAt,
+    });
+  });
+
+  // --- Public Magic-Link Client Portal Access (No Seat Required) ---
+  app.get('/api/portal/view/:token', (req, res) => {
+    const rawToken = String(req.params.token);
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+    const nowIso = new Date().toISOString();
+    const tokenRecord = db
+      .prepare('SELECT * FROM client_portal_tokens WHERE token_hash = ? AND expires_at > ?')
+      .get(tokenHash, nowIso) as { company_id: string; resource_type: string; resource_id: string; client_email: string } | undefined;
+
+    if (!tokenRecord) {
+      res.status(404).json({ error: 'Invalid or expired client portal link.' });
+      return;
+    }
+
+    const company = db
+      .prepare('SELECT id, name, slug FROM companies WHERE id = ?')
+      .get(tokenRecord.company_id) as { id: string; name: string; slug: string };
+
+    let resourceData: unknown = null;
+    if (tokenRecord.resource_type === 'invoice') {
+      resourceData = db
+        .prepare('SELECT id, invoice_number, client_name, net_amount, tax_amount, total_amount, due_date, status FROM fin_invoices WHERE id = ? AND company_id = ?')
+        .get(tokenRecord.resource_id, tokenRecord.company_id);
+    } else if (tokenRecord.resource_type === 'project') {
+      resourceData = db
+        .prepare('SELECT id, code, name, lead_name, due_date, status FROM proj_projects WHERE id = ? AND company_id = ?')
+        .get(tokenRecord.resource_id, tokenRecord.company_id);
+    } else if (tokenRecord.resource_type === 'ticket') {
+      resourceData = db
+        .prepare('SELECT id, ticket_code, subject, customer_name, priority, status FROM sup_tickets WHERE id = ? AND company_id = ?')
+        .get(tokenRecord.resource_id, tokenRecord.company_id);
+    }
+
+    if (!resourceData) {
+      res.status(404).json({ error: 'Linked resource not found or access revoked.' });
+      return;
+    }
+
+    res.json({
+      company: { name: company.name },
+      resourceType: tokenRecord.resource_type,
+      resource: resourceData,
+      clientEmail: tokenRecord.client_email,
+    });
+  });
 
   // Shared by every /api/modules route: the user must have the module, and the entity must exist.
   // Replies 403/404 itself and returns null when the request cannot go on.

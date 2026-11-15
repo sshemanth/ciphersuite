@@ -425,3 +425,64 @@ test('contact form submissions and Hyperswitch payment intents process safely', 
     server.close();
   }
 });
+
+test('Australian accounting bridge and client portal magic links work correctly', async () => {
+  const { server, baseUrl } = await startTestServer();
+
+  try {
+    // 1. Authenticate as admin
+    const cookie = await loginAs(baseUrl, 'demo@example.com', 'demo-pass-2468');
+
+    // 2. Australian Accounting Bridge: GST / BAS Summary
+    const gstRes = await fetch(`${baseUrl}/api/finance/accounting/gst-summary`, {
+      headers: { Cookie: cookie },
+    });
+    assert.equal(gstRes.status, 200);
+    const gstData = (await gstRes.json()) as { totalSales: number; gstCollected: number; netGstPayable: number };
+    assert.ok(gstData.totalSales > 0);
+    assert.ok(gstData.gstCollected > 0);
+
+    // 3. Accounting Export: Xero CSV
+    const xeroRes = await fetch(`${baseUrl}/api/finance/accounting/export?format=xero`, {
+      headers: { Cookie: cookie },
+    });
+    assert.equal(xeroRes.status, 200);
+    assert.ok(xeroRes.headers.get('content-type')?.includes('text/csv'));
+    const xeroText = await xeroRes.text();
+    assert.ok(xeroText.includes('*ContactName'));
+    assert.ok(xeroText.includes('*InvoiceNumber'));
+
+    // 4. Generate Magic-Link for Client Portal
+    const tokenRes = await fetch(`${baseUrl}/api/portal/generate-token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({
+        resourceType: 'invoice',
+        resourceId: 'inv-1',
+        clientEmail: 'billing@heliosclearing.com',
+      }),
+    });
+    assert.equal(tokenRes.status, 201);
+    const tokenData = (await tokenRes.json()) as { portalUrl: string; token: string };
+    assert.ok(tokenData.token);
+    assert.ok(tokenData.portalUrl);
+
+    // 5. Public access via token (unauthenticated client seat)
+    const portalViewRes = await fetch(`${baseUrl}/api/portal/view/${tokenData.token}`);
+    assert.equal(portalViewRes.status, 200);
+    const portalData = (await portalViewRes.json()) as {
+      resourceType: string;
+      company: { name: string };
+      resource: { invoice_number: string };
+    };
+    assert.equal(portalData.resourceType, 'invoice');
+    assert.equal(portalData.company.name, 'Meridian Dynamics Corp');
+    assert.equal(portalData.resource.invoice_number, 'INV-2026-104');
+
+    // 6. Invalid token fails closed
+    const badTokenRes = await fetch(`${baseUrl}/api/portal/view/invalid-nonexistent-token`);
+    assert.equal(badTokenRes.status, 404);
+  } finally {
+    server.close();
+  }
+});

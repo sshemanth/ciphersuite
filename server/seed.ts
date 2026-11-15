@@ -227,6 +227,71 @@ export function seedDemoData(db: DatabaseSync): void {
     'INSERT INTO notifications (id, company_id, user_id, title, message, module_key, is_read, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
   ).run('not-2', companyId, adminId, 'Overdue Invoice Flagged', 'INV-2026-101 ($226,800) for Nordics Freight AB is past due.', 'finance', 0, '2026-11-12 08:00 UTC');
 
+  // Internal SOP & Knowledge Wiki (Floor 10 ground truth)
+  db.prepare(
+    'INSERT INTO knowledge_docs (id, company_id, department, title, markdown_body, category, is_published, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run(
+    'kdoc-1',
+    companyId,
+    'Engineering',
+    'High-Availability & Incident Response Runbook',
+    '# High-Availability Runbook\n\n1. Target RTO is < 5 minutes.\n2. In case of node degradation, verify /healthz.\n3. Automatic backups run every 6 hours with verified off-site rotation.',
+    'Operations',
+    1,
+    'Elena Rostova',
+    '2026-11-14'
+  );
+
+  db.prepare(
+    'INSERT INTO knowledge_docs (id, company_id, department, title, markdown_body, category, is_published, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run(
+    'kdoc-2',
+    companyId,
+    'Customer Support',
+    'Enterprise SLA & Support Escalation Policy',
+    '# Support SLA Policy\n\n- Critical P1 tickets require initial acknowledgement within 15 minutes.\n- Standard resolution SLA for enterprise customers is 4 hours.\n- Post-mortem required for any Sev-1 downtime.',
+    'Support',
+    1,
+    'Marcus Vance',
+    '2026-11-13'
+  );
+
+  // Communications (Email Sync)
+  db.prepare(
+    'INSERT INTO communications (id, company_id, contact_id, deal_id, channel, direction, subject, body, sender, recipient, occurred_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run(
+    'comm-1',
+    companyId,
+    'cnt-1',
+    'deal-1',
+    'email',
+    'inbound',
+    'Nordics Fleet Telemetry - Milestone 2 Scope Alignment',
+    'Hi Jordan,\n\nWe reviewed the contract terms and SLA warranties for the EMEA fleet telemetry deployment. Looks solid, proceeding with executive signoff.',
+    'elena.lindqvist@nordicsfreight.example',
+    'jordan.reed@meridian.example',
+    '2026-11-14T14:30:00Z',
+    now
+  );
+
+  // Time Entries (Timesheets)
+  db.prepare(
+    'INSERT INTO time_entries (id, company_id, task_id, project_id, user_id, user_name, hours, hourly_rate, is_billable, description, entry_date, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run(
+    'time-1',
+    companyId,
+    'tsk-1',
+    'prj-1',
+    adminId,
+    'Elena Rostova',
+    6.5,
+    185,
+    1,
+    'Architectural review and zero-trust perimeter configuration for telemetry edge nodes',
+    '2026-11-14',
+    now
+  );
+
   // Secondary Tenant Company (ensures strict isolation testing & verification)
   const secondCompanyId = 'comp-nordic';
   db.prepare(
