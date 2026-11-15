@@ -5,7 +5,7 @@ import { builtinModules } from 'node:module';
 import { build } from 'esbuild';
 const output=path.resolve('build/runtime');
 fs.mkdirSync(output,{recursive:true});
-const meta=await build({entryPoints:{server:'server/production.ts',app:'server/productionApp.ts'},outdir:output,outExtension:{'.js':'.cjs'},bundle:true,platform:'node',format:'cjs',target:'node22.13',metafile:true,legalComments:'linked',logLevel:'warning'});
+const meta=await build({entryPoints:{server:'server/production.ts',app:'server/productionApp.ts'},outdir:output,outExtension:{'.js':'.cjs'},bundle:true,platform:'node',format:'cjs',target:'node22.13',metafile:true,legalComments:'linked',logLevel:'warning',preserveSymlinks:true});
 const builtins=new Set(builtinModules.flatMap(name=>[name,`node:${name}`]));
 for(const item of Object.values(meta.metafile.outputs))for(const imported of item.imports||[]) {
   if(imported.external&&!builtins.has(imported.path))throw new Error(`Unexpected external runtime module: ${imported.path}`);
@@ -13,11 +13,14 @@ for(const item of Object.values(meta.metafile.outputs))for(const imported of ite
 const lock=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
 const packages={};const components=[];const licenses=[];
 for(const input of Object.keys(meta.metafile.inputs)) {
-  if(!input.startsWith('node_modules/'))continue;
-  let directory=path.dirname(input);
+  const normalized = input.replace(/\\/g, '/');
+  const nmIdx = normalized.indexOf('node_modules/');
+  if (nmIdx === -1) continue;
+  let directory = normalized.slice(nmIdx);
+  directory = path.dirname(directory);
   while(directory.startsWith('node_modules')) {
-    const file=path.join(directory,'package.json');
-    if(fs.existsSync(file)&&lock.packages[directory]) {
+    const file = path.resolve(directory, 'package.json');
+    if(fs.existsSync(file) && lock.packages && lock.packages[directory]) {
       if(!packages[directory]) {
         const pkg=JSON.parse(fs.readFileSync(file,'utf8'));
         packages[directory]={...lock.packages[directory],dev:false};
