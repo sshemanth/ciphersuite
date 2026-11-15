@@ -4,6 +4,7 @@
 export const ENTITY_TABLE_MAP: Record<string, string> = {
   'crm/deals': 'crm_deals',
   'crm/contacts': 'crm_contacts',
+  'crm/communications': 'communications',
   'finance/invoices': 'fin_invoices',
   'finance/expenses': 'fin_expenses',
   'hr/employees': 'hr_employees',
@@ -15,9 +16,12 @@ export const ENTITY_TABLE_MAP: Record<string, string> = {
   'inventory/orders': 'inv_purchase_orders',
   'projects/projects': 'proj_projects',
   'projects/tasks': 'proj_tasks',
+  'projects/timesheets': 'time_entries',
   'support/tickets': 'sup_tickets',
   'recruitment/candidates': 'rec_candidates',
   'recruitment/openings': 'rec_openings',
+  'assistant/knowledge': 'knowledge_docs',
+  'assistant/playbooks': 'ai_playbooks',
 };
 
 export function getEntityTableName(moduleKey: string, entityKey: string): string | undefined {

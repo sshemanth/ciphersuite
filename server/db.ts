@@ -318,6 +318,97 @@ export function initializeSchema(db: DatabaseSync): void {
       created_at TEXT NOT NULL
     );
 
+    -- Phase 1 & 2 Blueprint Extensions: Knowledge Base, Comms, Timesheets, Client Portal, AI Core
+    CREATE TABLE IF NOT EXISTS knowledge_docs (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      department TEXT NOT NULL,
+      title TEXT NOT NULL,
+      markdown_body TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT 'general',
+      is_published INTEGER NOT NULL DEFAULT 1,
+      updated_by TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS communications (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      contact_id TEXT REFERENCES crm_contacts(id) ON DELETE SET NULL,
+      deal_id TEXT REFERENCES crm_deals(id) ON DELETE SET NULL,
+      channel TEXT NOT NULL CHECK (channel IN ('email', 'sms', 'call', 'meeting')),
+      direction TEXT NOT NULL CHECK (direction IN ('inbound', 'outbound')),
+      subject TEXT NOT NULL,
+      body TEXT NOT NULL,
+      sender TEXT NOT NULL,
+      recipient TEXT NOT NULL,
+      provider_message_id TEXT,
+      occurred_at TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS time_entries (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      task_id TEXT REFERENCES proj_tasks(id) ON DELETE CASCADE,
+      project_id TEXT REFERENCES proj_projects(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      user_name TEXT NOT NULL,
+      hours REAL NOT NULL CHECK (hours > 0),
+      hourly_rate REAL NOT NULL DEFAULT 0,
+      is_billable INTEGER NOT NULL DEFAULT 1,
+      description TEXT NOT NULL,
+      entry_date TEXT NOT NULL,
+      invoice_id TEXT REFERENCES fin_invoices(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS client_portal_tokens (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      token_hash TEXT NOT NULL UNIQUE,
+      resource_type TEXT NOT NULL CHECK (resource_type IN ('invoice', 'project', 'ticket', 'quote')),
+      resource_id TEXT NOT NULL,
+      client_email TEXT NOT NULL,
+      permission TEXT NOT NULL DEFAULT 'read_approve',
+      expires_at TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS ai_embeddings (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      module_name TEXT NOT NULL,
+      record_id TEXT NOT NULL,
+      chunk_text TEXT NOT NULL,
+      embedding_json TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS ai_playbooks (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      module_name TEXT NOT NULL,
+      rule_text TEXT NOT NULL,
+      confidence_score REAL NOT NULL DEFAULT 1.0,
+      approved_by_user_id TEXT,
+      status TEXT NOT NULL DEFAULT 'pending',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS ai_audit_citations (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      prompt TEXT NOT NULL,
+      response_json TEXT NOT NULL,
+      cited_record_ids TEXT NOT NULL,
+      model_used TEXT NOT NULL,
+      verification_passed INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_users_company ON users(company_id);
     CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_audit_company ON audit_logs(company_id, created_at);
@@ -329,5 +420,12 @@ export function initializeSchema(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(company_id, user_id);
     CREATE INDEX IF NOT EXISTS idx_contact_inquiries_email ON contact_inquiries(email);
     CREATE INDEX IF NOT EXISTS idx_payments_inquiry ON payment_transactions(inquiry_id);
+    CREATE INDEX IF NOT EXISTS idx_kdocs_company_dept ON knowledge_docs(company_id, department);
+    CREATE INDEX IF NOT EXISTS idx_comms_contact ON communications(company_id, contact_id);
+    CREATE INDEX IF NOT EXISTS idx_time_entries_task ON time_entries(company_id, task_id);
+    CREATE INDEX IF NOT EXISTS idx_client_tokens_hash ON client_portal_tokens(token_hash);
+    CREATE INDEX IF NOT EXISTS idx_ai_embeddings_company ON ai_embeddings(company_id, module_name);
+    CREATE INDEX IF NOT EXISTS idx_ai_playbooks_company ON ai_playbooks(company_id, status);
+    CREATE INDEX IF NOT EXISTS idx_ai_citations_audit ON ai_audit_citations(company_id, user_id);
   `);
 }

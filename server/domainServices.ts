@@ -486,3 +486,132 @@ export function searchCompanyRecords(
   void like;
   return results;
 }
+
+export interface GstBasSummary {
+  totalSales: number;
+  gstCollected: number;
+  totalPurchases: number;
+  gstPaid: number;
+  netGstPayable: number;
+  calculationPeriod: string;
+}
+
+export function getGstBasSummary(db: DatabaseSync, companyId: string): GstBasSummary {
+  const invoiceRow = db
+    .prepare(`
+      SELECT 
+        COALESCE(SUM(total_amount), 0) as total_sales,
+        COALESCE(SUM(tax_amount), 0) as gst_collected
+      FROM fin_invoices 
+      WHERE company_id = ?
+    `)
+    .get(companyId) as { total_sales: number; gst_collected: number };
+
+  const expenseRow = db
+    .prepare(`
+      SELECT 
+        COALESCE(SUM(amount), 0) as total_purchases
+      FROM fin_expenses 
+      WHERE company_id = ?
+    `)
+    .get(companyId) as { total_purchases: number };
+
+  const totalSales = Number(invoiceRow.total_sales || 0);
+  const gstCollected = Number(invoiceRow.gst_collected || (totalSales * 0.1));
+  const totalPurchases = Number(expenseRow.total_purchases || 0);
+  const gstPaid = Math.round((totalPurchases / 11) * 100) / 100;
+  const netGstPayable = Math.round((gstCollected - gstPaid) * 100) / 100;
+
+  return {
+    totalSales,
+    gstCollected,
+    totalPurchases,
+    gstPaid,
+    netGstPayable,
+    calculationPeriod: 'Current Financial Year (Rolling)',
+  };
+}
+
+export function generateAccountingExport(
+  db: DatabaseSync,
+  companyId: string,
+  format: 'xero' | 'myob'
+): { filename: string; content: string; contentType: string } {
+  const invoices = db
+    .prepare('SELECT * FROM fin_invoices WHERE company_id = ?')
+    .all(companyId) as Array<Record<string, unknown>>;
+
+  if (format === 'xero') {
+    const headers = [
+      '*ContactName',
+      '*InvoiceNumber',
+      '*InvoiceDate',
+      '*DueDate',
+      'Total',
+      'TaxAmount',
+      'Status',
+      '*Description',
+      '*Quantity',
+      '*UnitAmount',
+      '*AccountCode',
+      '*TaxType',
+    ];
+
+    const rows = invoices.map((inv) => [
+      String(inv.client_name ?? 'Client'),
+      String(inv.invoice_number ?? 'INV-000'),
+      String(inv.due_date ?? new Date().toISOString().slice(0, 10)),
+      String(inv.due_date ?? new Date().toISOString().slice(0, 10)),
+      String(inv.total_amount ?? 0),
+      String(inv.tax_amount ?? 0),
+      String(inv.status ?? 'AUTHORISED').toUpperCase(),
+      `Invoice ${inv.invoice_number} for professional services`,
+      '1',
+      String(inv.net_amount ?? 0),
+      '200',
+      'OUTPUT',
+    ]);
+
+    const csv = [
+      headers.join(','),
+      ...rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')),
+    ].join('\r\n');
+
+    return {
+      filename: `xero-sales-${companyId}-${new Date().toISOString().slice(0, 10)}.csv`,
+      content: csv,
+      contentType: 'text/csv; charset=utf-8',
+    };
+  }
+
+  const exportPayload = {
+    software: 'CipherSuite Australian Accounting Bridge',
+    exportFormat: 'MYOB-AccountRight-API-Ready',
+    companyId,
+    exportedAt: new Date().toISOString(),
+    invoices: invoices.map((inv) => ({
+      InvoiceNumber: inv.invoice_number,
+      Customer: { Name: inv.client_name },
+      Date: inv.due_date,
+      DueDate: inv.due_date,
+      Subtotal: inv.net_amount,
+      TotalTax: inv.tax_amount,
+      TotalAmount: inv.total_amount,
+      Status: inv.status,
+      Lines: [
+        {
+          Description: `Services rendered - ${inv.invoice_number}`,
+          Account: { Code: '4-1000', Name: 'Sales' },
+          TaxCode: { Code: 'GST', Rate: 10 },
+          Total: inv.net_amount,
+        },
+      ],
+    })),
+  };
+
+  return {
+    filename: `myob-ledger-${companyId}-${new Date().toISOString().slice(0, 10)}.json`,
+    content: JSON.stringify(exportPayload, null, 2),
+    contentType: 'application/json; charset=utf-8',
+  };
+}
