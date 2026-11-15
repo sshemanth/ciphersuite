@@ -1,0 +1,12 @@
+# Copy to an environment overlay; no secrets belong in this ConfigMap.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ciphersuite-runtime
+  namespace: ciphersuite
+data:
+  PUBLIC_ORIGIN: https://ciphersuite.software
+  PUBLIC_HOST: ciphersuite.software
+  OIDC_ISSUER: https://identity.ciphersuite.software/realms/ciphersuite
+  OIDC_REDIRECT_URL: https://ciphersuite.software/oauth2/callback
+  PLATFORM_SALES_USER_ID: ''

@@ -1,0 +1,27 @@
+# Requires the Kyverno controller/CRDs. Apply before creating the production app.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: verify-ciphersuite-release
+spec:
+  validationFailureAction: Enforce
+  background: false
+  rules:
+    - name: require-trusted-main-workflow
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+              namespaces: [ciphersuite]
+      verifyImages:
+        - imageReferences: ['ghcr.io/sshemanth/ciphersuite*']
+          required: true
+          verifyDigest: true
+          mutateDigest: false
+          attestors:
+            - entries:
+                - keyless:
+                    issuer: https://token.actions.githubusercontent.com
+                    subject: https://github.com/sshemanth/CipherSuite/.github/workflows/security.yml@refs/heads/main
+                    rekor:
+                      url: https://rekor.sigstore.dev

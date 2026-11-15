@@ -1,0 +1,20 @@
+rules:
+  - id: no-eval
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Do not execute dynamically supplied JavaScript.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+  - id: no-unsafe-react-html
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Raw React HTML requires a dedicated sanitization review.
+    pattern: <$EL dangerouslySetInnerHTML={...} ... />
+  - id: no-shell-exec
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Avoid shell command execution in request-serving code.
+    pattern-either:
+      - pattern: child_process.exec(...)
+      - pattern: execSync(...)

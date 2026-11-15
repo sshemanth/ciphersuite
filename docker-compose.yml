@@ -14,10 +14,21 @@ services:
       - PORT=3000
       - HOST=0.0.0.0
       - TRUST_PROXY=1
+      - PUBLIC_ORIGIN=https://${DOMAIN:-ciphersuite.software}
+      - PLATFORM_SALES_USER_ID=${PLATFORM_SALES_USER_ID:-}
+      - HYPERSWITCH_API_KEY=${HYPERSWITCH_API_KEY:-}
+      - HYPERSWITCH_PUBLISHABLE_KEY=${HYPERSWITCH_PUBLISHABLE_KEY:-}
+      - HYPERSWITCH_ENV=${HYPERSWITCH_ENV:-sandbox}
       - DATABASE_PATH=/app/data/bizsuite.db
       - HYPERSWITCH_API_URL=http://hyperswitch-router:8080
     volumes:
       - ./data:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
     healthcheck:
       test: ["CMD-SHELL", "node -e 'fetch(\"http://127.0.0.1:3000/healthz\").then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))'"]
       interval: 10s
@@ -58,25 +69,25 @@ services:
     restart: unless-stopped
     profiles: ["payments", "all"]
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     environment:
       - ROUTER__SERVER__HOST=0.0.0.0
       - ROUTER__SERVER__PORT=8080
       - ROUTER__MASTER_DATABASE__HOST=hyperswitch-pg
       - ROUTER__MASTER_DATABASE__PORT=5432
       - ROUTER__MASTER_DATABASE__USERNAME=hyperswitch_user
-      - ROUTER__MASTER_DATABASE__PASSWORD=SuperSecureHyperswitchPass2026!
+      - ROUTER__MASTER_DATABASE__PASSWORD=${HYPERSWITCH_DB_PASSWORD:-}
       - ROUTER__MASTER_DATABASE__DBNAME=hyperswitch_db
       - ROUTER__REPLICA_DATABASE__HOST=hyperswitch-pg
       - ROUTER__REPLICA_DATABASE__PORT=5432
       - ROUTER__REPLICA_DATABASE__USERNAME=hyperswitch_user
-      - ROUTER__REPLICA_DATABASE__PASSWORD=SuperSecureHyperswitchPass2026!
+      - ROUTER__REPLICA_DATABASE__PASSWORD=${HYPERSWITCH_DB_PASSWORD:-}
       - ROUTER__REPLICA_DATABASE__DBNAME=hyperswitch_db
       - ROUTER__REDIS__HOST=hyperswitch-redis
       - ROUTER__REDIS__PORT=6379
-      - ROUTER__SECRETS__MASTER_ENC_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
-      - ROUTER__SECRETS__ADMIN_API_KEY=hs_admin_secret_key_prod_2026
-      - ROUTER__SECRETS__JWT_SECRET=0123456789abcdef0123456789abcdef0123456789abcdef
+      - ROUTER__SECRETS__MASTER_ENC_KEY=${HYPERSWITCH_MASTER_ENC_KEY:-}
+      - ROUTER__SECRETS__ADMIN_API_KEY=${HYPERSWITCH_ADMIN_API_KEY:-}
+      - ROUTER__SECRETS__JWT_SECRET=${HYPERSWITCH_JWT_SECRET:-}
     depends_on:
       hyperswitch-pg:
         condition: service_healthy
@@ -94,7 +105,7 @@ services:
     restart: unless-stopped
     profiles: ["payments", "all"]
     ports:
-      - "9000:9000"
+      - "127.0.0.1:9000:9000"
     networks:
       - ciphersuite-network
 
@@ -108,7 +119,7 @@ services:
     profiles: ["payments", "all"]
     environment:
       POSTGRES_USER: hyperswitch_user
-      POSTGRES_PASSWORD: SuperSecureHyperswitchPass2026!
+      POSTGRES_PASSWORD: ${HYPERSWITCH_DB_PASSWORD:-}
       POSTGRES_DB: hyperswitch_db
     volumes:
       - hyperswitch_pg_data:/var/lib/postgresql/data

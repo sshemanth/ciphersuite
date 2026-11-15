@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {openDatabase} from '../../../server/db.ts';
+import {seedDemoData} from '../../../server/seed.ts';
+import {executeStockMovement} from '../../../server/domainServices.ts';
+const db=openDatabase(':memory:');seedDemoData(db);
+db.prepare('UPDATE users SET allowed_modules=? WHERE id=?').run('["projects"]','usr-demo-ops');
+const p=db.prepare('SELECT * FROM inv_products WHERE company_id=? LIMIT 1').get('comp-meridian') as any;
+executeStockMovement(db,'comp-meridian',{product_id:p.id,delta_qty:p.reorder_level-p.stock_qty-1,reason:'security proof'});
+const rows=db.prepare("SELECT u.allowed_modules,n.title,n.message,n.module_key FROM notifications n JOIN users u ON u.id=n.user_id WHERE n.user_id=? AND n.message LIKE '%dropped to%'").all('usr-demo-ops');
+assert.ok(rows.length);console.log(JSON.stringify(rows,null,2)); db.close();

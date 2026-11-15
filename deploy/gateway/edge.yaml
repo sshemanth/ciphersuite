@@ -1,0 +1,75 @@
+# Requires Envoy Gateway and Gateway API CRDs. Certificates must exist before routing.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ingress-system
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: portable-envoy
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: edge
+  namespace: ingress-system
+spec:
+  gatewayClassName: portable-envoy
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - {kind: Secret, name: edge-tls}
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels: {ciphersuite-edge-access: 'true'}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: ciphersuite
+  namespace: ciphersuite
+spec:
+  parentRefs:
+    - {name: edge, namespace: ingress-system}
+  hostnames: [ciphersuite.software]
+  rules:
+    - backendRefs:
+        - {name: ciphersuite, port: 8080}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: keycloak-public
+  namespace: identity
+spec:
+  parentRefs:
+    - {name: edge, namespace: ingress-system}
+  hostnames: [identity.ciphersuite.software]
+  rules:
+    - matches:
+        - path: {type: PathPrefix, value: /realms/ciphersuite}
+        - path: {type: PathPrefix, value: /resources}
+      backendRefs:
+        - {name: keycloak, port: 8443}
+# Deliberately no public route for /admin or the master realm.
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata:
+  name: verify-keycloak
+  namespace: identity
+spec:
+  targetRefs:
+    - {group: '', kind: Service, name: keycloak, sectionName: https}
+  validation:
+    hostname: identity.ciphersuite.software
+    wellKnownCACertificates: System

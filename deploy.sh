@@ -72,7 +72,9 @@ echo -e "${BLUE}ℹ  Server Public IP: ${BOLD}${PUBLIC_IP}${NC}"
 
 # 5. Ensure Data Directory Exists
 mkdir -p ./data
-chmod 755 ./data
+# Node runs as UID/GID 1000 in the container.
+$SUDO chown 1000:1000 ./data
+chmod 700 ./data
 
 # 6. Ensure .env exists
 if [ ! -f .env ]; then
@@ -90,6 +92,16 @@ DOMAIN=ciphersuite.software
 HYPERSWITCH_API_URL=http://hyperswitch-router:8080
 EOF
   fi
+fi
+
+# Optional payment services must never start with empty/shared secrets.
+if [ "$WITH_PAYMENTS" = true ]; then
+  for secret_name in HYPERSWITCH_DB_PASSWORD HYPERSWITCH_MASTER_ENC_KEY HYPERSWITCH_ADMIN_API_KEY HYPERSWITCH_JWT_SECRET; do
+    if ! $SUDO docker compose --profile payments config --environment | grep -Eq "^${secret_name}=.{32,}$"; then
+      echo "Set a unique ${secret_name} (at least 32 characters) in .env before enabling payments." >&2
+      exit 1
+    fi
+  done
 fi
 
 # 7. Build and Launch the Stack
@@ -128,8 +140,8 @@ echo -e "${GREEN}${BOLD}                  DEPLOYMENT SUCCESSFUL!                
 echo -e "${GREEN}${BOLD}================================================================${NC}"
 echo -e "• Web URL:             ${BOLD}https://ciphersuite.software${NC} (or http://${PUBLIC_IP})"
 if [ "$WITH_PAYMENTS" = true ]; then
-  echo -e "• Payment Router API:  ${BOLD}http://${PUBLIC_IP}:8080${NC} (or https://payments.ciphersuite.software)"
-  echo -e "• Control Center UI:   ${BOLD}http://${PUBLIC_IP}:9000${NC} (or https://dashboard.ciphersuite.software)"
+  echo -e "• Payment Router API:  ${BOLD}private localhost:8080${NC} (WireGuard/SSH tunnel only)"
+  echo -e "• Control Center UI:   ${BOLD}private localhost:9000${NC} (WireGuard/SSH tunnel only)"
 fi
 echo -e "• Container Status:    run '${BOLD}docker compose ps${NC}'"
 echo -e "• View Live Logs:      run '${BOLD}docker compose logs -f${NC}'"

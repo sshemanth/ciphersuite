@@ -63,6 +63,13 @@ export class SlidingWindowRateLimiter {
     now = Date.now()
   ): { allowed: boolean; remaining: number; retryAfterSec: number } {
     const cutoff = now - windowMs;
+    // Fail closed under unique-key floods rather than growing without a bound.
+    if (!this.buckets.has(key) && this.buckets.size >= 10000) {
+      for (const [k, bucket] of this.buckets) {
+        if (bucket.timestamps.every((ts) => ts <= cutoff)) this.buckets.delete(k);
+      }
+      if (this.buckets.size >= 10000) return { allowed: false, remaining: 0, retryAfterSec: Math.ceil(windowMs / 1000) };
+    }
     const bucket = this.buckets.get(key) ?? { timestamps: [] };
     bucket.timestamps = bucket.timestamps.filter((ts) => ts > cutoff);
 

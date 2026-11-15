@@ -1,0 +1,168 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ciphersuite
+  namespace: ciphersuite
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ciphersuite-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ciphersuite
+spec:
+  # SQLite: a single writer, no surge during upgrades.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: ciphersuite
+  template:
+    metadata:
+      labels:
+        app: ciphersuite
+    spec:
+      serviceAccountName: ciphersuite
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: ciphersuite:release-required
+          command: [node, --import, tsx, server.ts, --production]
+          envFrom:
+            - configMapRef:
+                name: ciphersuite-runtime
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: HOST
+              value: 127.0.0.1
+            - name: DATABASE_PATH
+              value: /app/data/bizsuite.db
+            - name: TRUST_PROXY
+              value: '1'
+            - name: DISABLE_PASSWORD_LOGIN
+              value: '1'
+            - name: SSO_GATEWAY_SECRET_FILE
+              value: /run/secrets/sso-gateway
+          ports:
+            - containerPort: 3000
+          securityContext: &restricted
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: '1', memory: 1Gi}
+          # HOST binds loopback: use exec probes rather than pod-IP HTTP probes.
+          readinessProbe:
+            exec:
+              command: [node, -e, "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: [node, -e, "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          volumeMounts:
+            - {name: data, mountPath: /app/data}
+            - {name: tmp, mountPath: /tmp}
+            - {name: secrets, mountPath: /run/secrets, readOnly: true}
+        - name: gateway
+          image: nginxinc/nginx-unprivileged:1.28-alpine
+          command: [/bin/sh, -ec]
+          args:
+            - 'envsubst ''${SSO_GATEWAY_SECRET} ${PUBLIC_HOST}'' < /templates/default.conf.template > /etc/nginx/conf.d/default.conf; exec nginx -g "daemon off;"'
+          envFrom:
+            - configMapRef:
+                name: ciphersuite-runtime
+          env:
+            - name: SSO_GATEWAY_SECRET
+              valueFrom:
+                secretKeyRef: {name: ciphersuite-secrets, key: sso-gateway}
+          ports:
+            - {name: http, containerPort: 8080}
+          securityContext: *restricted
+          resources:
+            requests: {cpu: 25m, memory: 32Mi}
+            limits: {cpu: 200m, memory: 128Mi}
+          readinessProbe:
+            tcpSocket: {port: http}
+          livenessProbe:
+            tcpSocket: {port: http}
+          volumeMounts:
+            - {name: gateway-config, mountPath: /templates, readOnly: true}
+            - {name: nginx-config, mountPath: /etc/nginx/conf.d}
+            - {name: nginx-tmp, mountPath: /tmp}
+        - name: oauth2-proxy
+          image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
+          args:
+            - --provider=oidc
+            - --http-address=127.0.0.1:4180
+            - --upstream=static://202
+            - --set-xauthrequest=true
+            - --code-challenge-method=S256
+            - --insecure-oidc-skip-nonce=false
+            - --cookie-secure=true
+            - --cookie-httponly=true
+            - --cookie-samesite=lax
+            - --cookie-expire=1h
+            - --reverse-proxy=true
+            - --email-domain=*
+            - --skip-provider-button=true
+          env:
+            - name: OAUTH2_PROXY_OIDC_ISSUER_URL
+              valueFrom:
+                configMapKeyRef: {name: ciphersuite-runtime, key: OIDC_ISSUER}
+            - name: OAUTH2_PROXY_REDIRECT_URL
+              valueFrom:
+                configMapKeyRef: {name: ciphersuite-runtime, key: OIDC_REDIRECT_URL}
+            - {name: OAUTH2_PROXY_CLIENT_ID, value: ciphersuite}
+            - name: OAUTH2_PROXY_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef: {name: ciphersuite-secrets, key: oidc-client-secret}
+            - name: OAUTH2_PROXY_COOKIE_SECRET
+              valueFrom:
+                secretKeyRef: {name: ciphersuite-secrets, key: oauth-cookie-secret}
+          securityContext: *restricted
+          resources:
+            requests: {cpu: 25m, memory: 64Mi}
+            limits: {cpu: 300m, memory: 256Mi}
+      volumes:
+        - {name: data, persistentVolumeClaim: {claimName: ciphersuite-data}}
+        - {name: tmp, emptyDir: {sizeLimit: 64Mi}}
+        - {name: nginx-config, emptyDir: {sizeLimit: 4Mi}}
+        - {name: nginx-tmp, emptyDir: {sizeLimit: 32Mi}}
+        - {name: gateway-config, configMap: {name: gateway-config}}
+        - name: secrets
+          secret:
+            secretName: ciphersuite-secrets
+            defaultMode: 0440
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ciphersuite
+spec:
+  selector: {app: ciphersuite}
+  ports:
+    - {name: http, port: 8080, targetPort: http}

@@ -4,4 +4,7 @@ data
 .git
 .DS_Store
 *.log
-.env
+.env*
+backups
+*.age
+*.tfstate*
