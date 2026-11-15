@@ -99,3 +99,22 @@ In your domain registrar (Namecheap, GoDaddy, Cloudflare), update the **`A` reco
 * **No Host Dependencies:** Everything runs inside containerized environments (Node 22 Bookworm + Alpine Caddy). You will never suffer from missing host libraries, outdated Node versions, or broken apt packages.
 * **Single-File Database (`data/bizsuite.db`):** Uses SQLite in WAL (Write-Ahead Logging) mode. It requires zero external database servers to manage, consumes less than 50 MB of RAM, and can be backed up or migrated simply by copying the file.
 * **Zero-Touch HTTPS:** Caddy handles all ACME TLS handshakes automatically without needing Certbot cron jobs or manual renewals.
+
+---
+
+## 5. Future Hyperswitch Payments Activation
+
+When you are ready to enable Hyperswitch payments router and control center dashboard in the future:
+
+1. **Deploy with payments profile:**
+   ```bash
+   ./deploy.sh --with-payments
+   ```
+2. **Services enabled:**
+   - CipherSuite App (`http://localhost:3000`)
+   - Hyperswitch Router API (`http://localhost:8080`)
+   - Hyperswitch Control Center Dashboard (`http://localhost:9000`)
+   - Hyperswitch PostgreSQL (`5432`) & Redis (`6379`)
+3. `./backup.sh` automatically detects running Hyperswitch PostgreSQL containers and includes full database dumps in the migration archive.
+4. `./restore.sh` automatically detects the Hyperswitch dump and restores both CipherSuite and Hyperswitch databases seamlessly on the target server.
+
