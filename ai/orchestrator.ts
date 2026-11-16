@@ -632,9 +632,10 @@ async function callLocalMlxServer(
   cleanHistory: ChatMessage[],
   latestPrompt: string
 ): Promise<MlxChatResponse | null> {
-  const apiKey = (process.env.AI_API_KEY || process.env.OPENAI_API_KEY || '').trim();
-  const rawBase = (process.env.AI_BASE_URL || process.env.OPENAI_BASE_URL || process.env.MLX_SERVER_URL || '').trim().replace(/\/+$/, '');
-  const model = (process.env.AI_MODEL || process.env.OPENAI_MODEL || (rawBase && !rawBase.includes('openai.com') ? 'default' : 'gpt-4o-mini')).trim();
+  const deepseekKey = (process.env.DEEPSEEK_API_KEY || '').trim();
+  const apiKey = (process.env.AI_API_KEY || process.env.OPENAI_API_KEY || deepseekKey || '').trim();
+  const rawBase = (process.env.AI_BASE_URL || process.env.OPENAI_BASE_URL || process.env.DEEPSEEK_BASE_URL || (deepseekKey ? 'https://api.deepseek.com' : '') || process.env.MLX_SERVER_URL || '').trim().replace(/\/+$/, '');
+  const model = (process.env.AI_MODEL || process.env.OPENAI_MODEL || (deepseekKey ? 'deepseek-chat' : (rawBase && !rawBase.includes('openai.com') ? 'default' : 'gpt-4o-mini'))).trim();
 
   const endpoint = rawBase
     ? (rawBase.endsWith('/chat/completions')
@@ -643,7 +644,7 @@ async function callLocalMlxServer(
         ? `${rawBase}/chat/completions`
         : `${rawBase}/v1/chat/completions`)
     : apiKey
-      ? 'https://api.openai.com/v1/chat/completions'
+      ? (deepseekKey ? 'https://api.deepseek.com/v1/chat/completions' : 'https://api.openai.com/v1/chat/completions')
       : (process.env.MLX_SERVER_URL || 'http://localhost:8080/v1/chat/completions');
 
   const systemPrompt = `You are the CipherSuite Autonomous Business Copilot — an intelligent, polite, and highly skilled AI business assistant dedicated exclusively to operating this company's enterprise software.
