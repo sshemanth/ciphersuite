@@ -661,6 +661,66 @@ export function initializeSchema(db: DatabaseSync): void {
       updated_at TEXT NOT NULL
     );
 
+    -- Autonomous MinerU Ingestion & Agentes MCP Architecture
+    CREATE TABLE IF NOT EXISTS parsed_documents (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      uploaded_by_user_id TEXT NOT NULL,
+      uploaded_by_name TEXT NOT NULL,
+      doc_category TEXT NOT NULL CHECK (doc_category IN ('construction_boq', 'vendor_gst_invoice', 'real_estate_agreement')),
+      file_name TEXT NOT NULL,
+      mime_type TEXT NOT NULL DEFAULT 'application/pdf',
+      markdown_content TEXT NOT NULL,
+      extracted_tables_json TEXT NOT NULL DEFAULT '[]',
+      metadata_json TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS agentes_agents (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      agent_role TEXT NOT NULL,
+      owner_user_id TEXT NOT NULL,
+      owner_name TEXT NOT NULL,
+      monthly_budget_usd REAL NOT NULL DEFAULT 100,
+      spent_usd REAL NOT NULL DEFAULT 0,
+      allowed_mcp_tools TEXT NOT NULL DEFAULT '[]',
+      require_hitl_approval INTEGER NOT NULL DEFAULT 1,
+      status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'paused')),
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS agentes_approvals (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      agent_id TEXT NOT NULL,
+      agent_name TEXT NOT NULL,
+      tool_name TEXT NOT NULL,
+      tool_arguments_json TEXT NOT NULL,
+      impact_summary TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'PENDING_APPROVAL' CHECK (status IN ('PENDING_APPROVAL', 'APPROVED', 'REJECTED')),
+      requested_by_user_id TEXT NOT NULL,
+      reviewed_by_user_id TEXT NOT NULL DEFAULT '',
+      reviewed_by_name TEXT NOT NULL DEFAULT '',
+      execution_result_json TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL,
+      reviewed_at TEXT NOT NULL DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS agentes_messages (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      channel_scope TEXT NOT NULL DEFAULT 'general',
+      sender_type TEXT NOT NULL CHECK (sender_type IN ('human', 'agent')),
+      sender_id TEXT NOT NULL,
+      sender_name TEXT NOT NULL,
+      content TEXT NOT NULL,
+      mcp_tool_called TEXT NOT NULL DEFAULT '',
+      approval_id TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_users_company ON users(company_id);
     CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_audit_company ON audit_logs(company_id, created_at);
@@ -692,5 +752,9 @@ export function initializeSchema(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_const_ra_bills_company ON const_ra_bills(company_id, vendor_user_id);
     CREATE INDEX IF NOT EXISTS idx_const_rfis_company ON const_rfis(company_id, project_name);
     CREATE INDEX IF NOT EXISTS idx_doc_templates_company ON doc_templates(company_id, template_type);
+    CREATE INDEX IF NOT EXISTS idx_parsed_documents_company ON parsed_documents(company_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_agentes_agents_company ON agentes_agents(company_id, status);
+    CREATE INDEX IF NOT EXISTS idx_agentes_approvals_company ON agentes_approvals(company_id, status);
+    CREATE INDEX IF NOT EXISTS idx_agentes_messages_company ON agentes_messages(company_id, created_at);
   `);
 }

@@ -1,5 +1,6 @@
 import {
   AlertCircle,
+  Bot,
   Building2,
   Calendar,
   Check,
@@ -7,6 +8,7 @@ import {
   ChevronRight,
   Clock,
   Compass,
+  Cpu,
   Download,
   Eye,
   FileCheck2,
@@ -38,6 +40,8 @@ import React, { FormEvent, useCallback, useEffect, useMemo, useRef, useState } f
 import { Company, CustomFieldDef, IndustryVertical, UserProfile, UserRole } from '../types/bizsuite';
 import { apiRequest } from '../utils/apiClient';
 import { isExternalRole } from './BizSidebar';
+import { MineruDocumentAiView } from './MineruDocumentAiView';
+import { AgentesMcpHubView } from './AgentesMcpHubView';
 
 // =========================================================================
 // Types & Contracts
@@ -222,12 +226,17 @@ const isInternal = (role: UserRole) => ['admin', 'manager', 'staff'].includes(ro
 export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVerticalsViewProps) {
   // Navigation / Tab state
   const isUserInternal = isInternal(user.role);
-  const defaultTab = company.industryVertical === 'construction' || ['site_engineer', 'vendor_subcontractor', 'architect_consultant'].includes(user.role)
-    ? 'construction'
-    : 'real_estate';
+  const isTechnicalConstruction = ['site_engineer', 'vendor_subcontractor', 'architect_consultant'].includes(user.role);
+  const isMineruAllowed = isUserInternal || isTechnicalConstruction;
+  const isAgentesAllowed = isUserInternal;
 
-  const [activeSuiteTab, setActiveSuiteTab] = useState<'real_estate' | 'construction' | 'customizer'>(
-    isUserInternal ? defaultTab : (['site_engineer', 'vendor_subcontractor', 'architect_consultant'].includes(user.role) ? 'construction' : 'real_estate')
+  const defaultTab: 'real_estate' | 'construction' | 'customizer' | 'mineru' | 'agentes' =
+    company.industryVertical === 'construction' || isTechnicalConstruction
+      ? 'construction'
+      : 'real_estate';
+
+  const [activeSuiteTab, setActiveSuiteTab] = useState<'real_estate' | 'construction' | 'customizer' | 'mineru' | 'agentes'>(
+    isUserInternal ? defaultTab : (isTechnicalConstruction ? 'construction' : 'real_estate')
   );
 
   const [reSubTab, setReSubTab] = useState<'units' | 'leads' | 'schedules' | 'snags'>('units');
@@ -556,21 +565,23 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
           </div>
         )}
 
-        {/* Internal Role Suite Tabs */}
-        {isUserInternal && (
-          <div className="flex items-center gap-1 pt-2 border-t border-slate-200">
-            <button
-              type="button"
-              onClick={() => setActiveSuiteTab('real_estate')}
-              className={`px-4 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center gap-2 ${
-                activeSuiteTab === 'real_estate'
-                  ? 'bg-emerald-50 text-emerald-900 border border-emerald-300 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium'
-              }`}
-            >
-              <Building2 className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Real Estate Suite</span>
-            </button>
+        {/* Suite Tabs (Internal & Technical Construction Stakeholders) */}
+        {(isUserInternal || isTechnicalConstruction) && (
+          <div className="flex flex-wrap items-center gap-1 pt-2 border-t border-slate-200">
+            {isUserInternal && (
+              <button
+                type="button"
+                onClick={() => setActiveSuiteTab('real_estate')}
+                className={`px-4 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center gap-2 ${
+                  activeSuiteTab === 'real_estate'
+                    ? 'bg-emerald-50 text-emerald-900 border border-emerald-300 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium'
+                }`}
+              >
+                <Building2 className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Real Estate Suite</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setActiveSuiteTab('construction')}
@@ -583,6 +594,34 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
               <HardHat className="w-3.5 h-3.5 text-amber-600" />
               <span>Construction Suite</span>
             </button>
+            {isMineruAllowed && (
+              <button
+                type="button"
+                onClick={() => setActiveSuiteTab('mineru')}
+                className={`px-4 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center gap-2 ${
+                  activeSuiteTab === 'mineru'
+                    ? 'bg-sky-50 text-sky-900 border border-sky-300 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium'
+                }`}
+              >
+                <Cpu className="w-3.5 h-3.5 text-sky-600" />
+                <span>MinerU Document AI</span>
+              </button>
+            )}
+            {isAgentesAllowed && (
+              <button
+                type="button"
+                onClick={() => setActiveSuiteTab('agentes')}
+                className={`px-4 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center gap-2 ${
+                  activeSuiteTab === 'agentes'
+                    ? 'bg-indigo-50 text-indigo-900 border border-indigo-300 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium'
+                }`}
+              >
+                <Bot className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Agentes-Chat &amp; MCP Hub</span>
+              </button>
+            )}
             {user.role === 'admin' && (
               <button
                 type="button"
@@ -983,7 +1022,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
       {/* ========================================================================= */}
       {/* 2. CONSTRUCTION SUITE (Internal + Site Engineer + Vendor + Architect)     */}
       {/* ========================================================================= */}
-      {(isUserInternal ? activeSuiteTab === 'construction' : ['site_engineer', 'vendor_subcontractor', 'architect_consultant'].includes(user.role)) && (
+      {(isUserInternal || isTechnicalConstruction ? activeSuiteTab === 'construction' : false) && (
         <div className="space-y-6">
           {/* Sub Navigation for Internal Roles */}
           {isUserInternal && (
@@ -1248,6 +1287,30 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
             />
           )}
         </section>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 4. MINERU DOCUMENT AI (Internal Staff + Technical Construction Stakeholders)*/}
+      {/* ========================================================================= */}
+      {isMineruAllowed && activeSuiteTab === 'mineru' && (
+        <MineruDocumentAiView
+          user={user}
+          company={company}
+          onNotice={setNotice}
+          onError={setError}
+        />
+      )}
+
+      {/* ========================================================================= */}
+      {/* 5. AGENTES-CHAT & MCP HUB (Internal Staff)                                 */}
+      {/* ========================================================================= */}
+      {isAgentesAllowed && activeSuiteTab === 'agentes' && (
+        <AgentesMcpHubView
+          user={user}
+          company={company}
+          onNotice={setNotice}
+          onError={setError}
+        />
       )}
 
       {/* ========================================================================= */}
