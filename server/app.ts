@@ -1288,7 +1288,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         ipAddress: ip,
       });
 
-      if (req.method === 'GET' && req.headers.accept?.includes('text/html')) {
+      if (req.method === 'GET') {
         res.redirect('/');
         return;
       }
@@ -1304,6 +1304,11 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         unreadNotifications: result.unreadNotifications,
       });
     } catch (err) {
+      if (req.method === 'GET') {
+        const msg = (err as Error).message || 'OAuth authentication failed.';
+        res.redirect(`/?view=login&error=${encodeURIComponent(msg)}`);
+        return;
+      }
       const status = err instanceof HttpError ? err.statusCode : 400;
       res.status(status).json({ error: (err as Error).message });
     }

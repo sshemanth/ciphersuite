@@ -328,7 +328,7 @@ export function AuthScreen({
         }),
       });
 
-      if (flow.isConfigured && !flow.sandboxAvailable) {
+      if (flow.isConfigured) {
         window.location.assign(flow.authorizationUrl);
         return;
       }
