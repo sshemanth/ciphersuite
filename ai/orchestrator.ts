@@ -64,6 +64,11 @@ export interface OrchestratorResponse {
 }
 
 const ROLE_RANKS: Record<UserRole, number> = {
+  broker: 0,
+  buyer: 0,
+  vendor_subcontractor: 0,
+  site_engineer: 1,
+  architect_consultant: 1,
   staff: 1,
   manager: 2,
   admin: 3,

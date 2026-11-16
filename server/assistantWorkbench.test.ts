@@ -61,7 +61,7 @@ test('onboarding rolls back earlier business writes if a later step fails',async
 test('knowledge retrieval quotes relevant published sources and respects department and company access',async()=>{
   const f=fixture();try {
     const add=(id:string,company:string,dept:string,published:number,body:string)=>f.db.prepare('INSERT INTO knowledge_docs VALUES(?,?,?,?,?,?,?,?,?)').run(id,company,dept,'Renewal Policy',body,'SOP',published,'Admin','2026-11-16');
-    f.db.prepare("INSERT INTO companies VALUES('knowledge-foreign','Foreign','knowledge-foreign','General',?)").run(new Date().toISOString());
+    f.db.prepare("INSERT INTO companies (id, name, slug, industry, created_at) VALUES('knowledge-foreign','Foreign','knowledge-foreign','General',?)").run(new Date().toISOString());
     add('kb-sales','comp-meridian','Sales',1,'Renewals require a review 30 days before expiry.');
     add('kb-hr','comp-meridian','HR',1,'Secret HR renewal procedures.');
     add('kb-draft','comp-meridian','Sales',0,'Draft renewal procedures.');

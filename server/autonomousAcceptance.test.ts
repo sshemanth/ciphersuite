@@ -14,7 +14,7 @@ function fixture() {
   ensureDialogueSchema(db);
   db.prepare('INSERT INTO ai_business_settings VALUES (?,?,?,?)').run('comp-meridian','saas','USD',JSON.stringify(['crm','inventory']));
   db.prepare('INSERT INTO ai_catalogs VALUES (?,?,?)').run('cat-saas','comp-meridian','SaaS Tier');
-  db.prepare('INSERT INTO companies VALUES (?,?,?,?,?)').run('comp-retail','Retail Store','retail-store','Retail',new Date().toISOString());
+  db.prepare('INSERT INTO companies (id, name, slug, industry, created_at) VALUES (?,?,?,?,?)').run('comp-retail','Retail Store','retail-store','Retail',new Date().toISOString());
   db.prepare(`INSERT INTO users (id,company_id,email,password_hash,full_name,role,allowed_modules,created_at)
     SELECT 'retail-manager','comp-retail','retail@example.com',password_hash,'Retail Manager','manager',? ,created_at FROM users WHERE id = 'usr-demo-admin'`)
     .run(JSON.stringify(['inventory','assistant']));

@@ -275,9 +275,20 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
                   onChange={(e) => setRole(e.target.value as UserRole)}
                   className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
                 >
-                  <option value="staff">Staff</option>
-                  <option value="manager">Manager</option>
-                  <option value="admin">Admin</option>
+                  <optgroup label="Internal Staff Roles">
+                    <option value="staff">Staff (Internal)</option>
+                    <option value="manager">Manager (Internal)</option>
+                    <option value="admin">Administrator (Internal)</option>
+                  </optgroup>
+                  <optgroup label="Real Estate Stakeholder Roles">
+                    <option value="broker">Real Estate Channel Partner / Broker (External Portal)</option>
+                    <option value="buyer">Real Estate Allottee / Buyer (External Portal)</option>
+                  </optgroup>
+                  <optgroup label="Construction Stakeholder Roles">
+                    <option value="site_engineer">Construction Site Engineer (Mobile DPR Portal)</option>
+                    <option value="vendor_subcontractor">Construction Vendor / Subcontractor (External Portal)</option>
+                    <option value="architect_consultant">Construction Architect / Consultant (RFI Portal)</option>
+                  </optgroup>
                 </select>
               </div>
             </div>
@@ -355,9 +366,20 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
                           }
                           className="h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-900 shadow-2xs"
                         >
-                          <option value="admin">Admin</option>
-                          <option value="manager">Manager</option>
-                          <option value="staff">Staff</option>
+                          <optgroup label="Internal Staff">
+                            <option value="admin">Admin (Internal)</option>
+                            <option value="manager">Manager (Internal)</option>
+                            <option value="staff">Staff (Internal)</option>
+                          </optgroup>
+                          <optgroup label="Real Estate Portals">
+                            <option value="broker">Broker / Channel Partner</option>
+                            <option value="buyer">Buyer / Allottee</option>
+                          </optgroup>
+                          <optgroup label="Construction Portals">
+                            <option value="site_engineer">Site Engineer</option>
+                            <option value="vendor_subcontractor">Vendor / Subcontractor</option>
+                            <option value="architect_consultant">Architect / Consultant</option>
+                          </optgroup>
                         </select>
                         {member.id !== currentUserId && (
                           <button

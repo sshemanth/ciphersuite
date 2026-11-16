@@ -33,6 +33,8 @@ export function BizTopBar({
   const viewTitle =
     activeView === 'team'
       ? 'Team & Access'
+      : activeView === 'verticals'
+      ? 'Industry Verticals & Portals'
       : getModuleDefinition(activeView as ModuleKey)?.label ?? 'Workspace';
 
   // Global keyboard shortcut for search (⌘K / Ctrl+K) and Escape
