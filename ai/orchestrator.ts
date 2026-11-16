@@ -705,7 +705,12 @@ async function callLocalMlxServer(
 
 5. AUTONOMOUS TOOL EXECUTION:
    - When the user asks to see records or perform a permitted business action, call the corresponding tool schema provided.
-   - Permitted Tools: ${permittedTools.map((t) => t.function.name).join(', ')}`;
+   - Permitted Tools: ${permittedTools.map((t) => t.function.name).join(', ')}
+
+6. CREATION DIRECTIVES REQUIRE PARAMETERS:
+   - When the user asks to add or create a record (e.g. "Add an expense", "Add a product", "Create an invoice", "New deal") but did NOT provide details like amount, vendor, price, or name:
+     DO NOT call a list tool (e.g. NEVER call finance_list_expenses, inventory_list_products, or crm_list_deals).
+     Instead, reply conversationally asking for the missing information.`;
 
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (apiKey) {
@@ -874,15 +879,94 @@ function formatToolResultSummary(
           .join('\n');
         const overflow = rows.length > 8 ? `\n*...and ${rows.length - 8} more ticket(s)*` : '';
         sections.push(`### Support Tickets (${rows.length} tickets)\n${list}${overflow}`);
+      } else if (call.name === 'finance_list_expenses') {
+        const rows = data as Array<{
+          id: string;
+          description: string;
+          category: string;
+          amount: number;
+          expense_date: string;
+          status: string;
+        }>;
+        const totalExp = rows.reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
+        const list = rows
+          .slice(0, 8)
+          .map(
+            (r) =>
+              `• **${r.description}** (${r.category}) — $${Number(r.amount).toLocaleString()} · *${r.status}* · \`${r.expense_date}\``
+          )
+          .join('\n');
+        const overflow = rows.length > 8 ? `\n*...and ${rows.length - 8} more expense(s)*` : '';
+        sections.push(
+          `### Finance Expenses (${rows.length} total · $${totalExp.toLocaleString()})\n${list}${overflow}`
+        );
+      } else if (call.name === 'projects_list_tasks') {
+        const rows = data as Array<{
+          id: string;
+          project_name: string;
+          title: string;
+          priority: string;
+          status: string;
+          due_date: string;
+        }>;
+        const list = rows
+          .slice(0, 8)
+          .map((r) => `• **${r.title}** (${r.project_name}) [${r.priority}] — *${r.status}* · due ${r.due_date}`)
+          .join('\n');
+        const overflow = rows.length > 8 ? `\n*...and ${rows.length - 8} more task(s)*` : '';
+        sections.push(`### Project Tasks (${rows.length} tasks)\n${list}${overflow}`);
+      } else if (call.name === 'recruitment_list_candidates') {
+        const rows = data as Array<{
+          id: string;
+          full_name: string;
+          role_applied: string;
+          stage: string;
+          rating: number;
+        }>;
+        const list = rows
+          .slice(0, 8)
+          .map((r) => `• **${r.full_name}** (${r.role_applied}) — *${r.stage}* · Rating: ${r.rating}/5`)
+          .join('\n');
+        const overflow = rows.length > 8 ? `\n*...and ${rows.length - 8} more candidate(s)*` : '';
+        sections.push(`### Candidates (${rows.length} candidates)\n${list}${overflow}`);
       }
     }
     if (sections.length === sectionCount) {
-      const tool = loadToolRegistry().find((item) => item.function.name === call.name);
-      const action = tool?.metadata.action;
-      if (action === 'list' || action === 'get' || action === 'get_gst_summary') {
-        sections.push(`Retrieved ${Array.isArray(data) ? data.length : data == null ? 0 : 1} record(s) using ${call.name}.`);
+      if (call.name === 'finance_create_expense') {
+        const d = (data || {}) as Record<string, unknown>;
+        sections.push(
+          `✅ **Expense Recorded Successfully!**\n` +
+          `• **Description / Vendor:** ${d.description || 'General'}\n` +
+          `• **Category:** ${d.category || 'General'}\n` +
+          `• **Amount:** $${Number(d.amount || 0).toLocaleString()}\n` +
+          `• **Record ID:** \`${d.id || 'new'}\``
+        );
+      } else if (call.name === 'inventory_create_product') {
+        const d = (data || {}) as Record<string, unknown>;
+        sections.push(
+          `✅ **Product Added Successfully!**\n` +
+          `• **Product:** ${d.name || 'Product'}\n` +
+          `• **SKU:** \`${d.sku || 'SKU'}\` · Category: ${d.category || 'General'}\n` +
+          `• **Stock:** ${d.stock_qty ?? 0} units · **Price:** $${Number(d.unit_price || 0).toLocaleString()}\n` +
+          `• **Record ID:** \`${d.id || 'new'}\``
+        );
+      } else if (call.name === 'crm_create_deal') {
+        const d = (data || {}) as Record<string, unknown>;
+        sections.push(
+          `✅ **Deal Created Successfully!**\n` +
+          `• **Opportunity:** ${d.title || 'Deal'}\n` +
+          `• **Account:** ${d.account_name || 'Account'}\n` +
+          `• **Value:** $${Number(d.value || 0).toLocaleString()}\n` +
+          `• **Stage:** ${d.stage || 'Lead'}`
+        );
       } else {
-        sections.push(`Completed ${call.name} successfully.`);
+        const tool = loadToolRegistry().find((item) => item.function.name === call.name);
+        const action = tool?.metadata.action;
+        if (action === 'list' || action === 'get' || action === 'get_gst_summary') {
+          sections.push(`Retrieved ${Array.isArray(data) ? data.length : data == null ? 0 : 1} record(s) using ${call.name}.`);
+        } else {
+          sections.push(`Completed ${call.name} successfully.`);
+        }
       }
     }
   }
@@ -1029,6 +1113,92 @@ export async function processStatelessChat(
     }
   }
 
+  // Guided Parameter Prompts for Incomplete Record Creation
+  if (/^\s*(?:add|create|new|record|log)\s+(?:an?\s+)?expense\s*$/i.test(promptLower)) {
+    if (!user.allowedModules.includes('finance')) {
+      return {
+        answer: `Access denied: Your account role (${user.role}) does not have permission for the Finance department. You currently do not have access to record expenses. Please request permission from an administrator or higher authority in your company.`,
+        tool_calls_executed: [],
+        available_tools_count: permittedTools.length,
+        ephemeral_context_enforced: true,
+      };
+    }
+    return {
+      answer: `I can help you add an expense! Please specify the details:\n\n• **Description / Vendor** (e.g. *AWS Hosting*)\n• **Category** (e.g. *Cloud & Infrastructure, Travel, Security, Office*)\n• **Amount** (e.g. *$250*)\n• **Date** (optional, defaults to today)\n\n*For example, instruct me:*\n` + '`Add an expense for AWS Hosting, category Software, amount 250`',
+      tool_calls_executed: [],
+      available_tools_count: permittedTools.length,
+      ephemeral_context_enforced: true,
+    };
+  }
+
+  if (/^\s*(?:add|create|new)\s+(?:a\s+)?product\s*$/i.test(promptLower)) {
+    if (!user.allowedModules.includes('inventory')) {
+      return {
+        answer: `Access denied: Your account role (${user.role}) does not have permission for the Inventory department. You currently do not have access to add products. Please request permission from an administrator or higher authority in your company.`,
+        tool_calls_executed: [],
+        available_tools_count: permittedTools.length,
+        ephemeral_context_enforced: true,
+      };
+    }
+    return {
+      answer: `I can add a new product to your inventory! Please specify the details:\n\n• **Product Name** (e.g. *Quantum Sensor Hub*)\n• **SKU** (e.g. *QSH-100*)\n• **Category** (e.g. *Hardware, Networking, Electronics*)\n• **Stock quantity** (e.g. *50*)\n• **Unit price** (e.g. *$1200*)\n\n*For example, instruct me:*\n` + '`Add a product named Quantum Sensor Hub with SKU QSH-100, category Hardware, stock 50, price 1200`',
+      tool_calls_executed: [],
+      available_tools_count: permittedTools.length,
+      ephemeral_context_enforced: true,
+    };
+  }
+
+  if (/^\s*(?:create|add|new)\s+(?:an?\s+)?invoice\s*$/i.test(promptLower)) {
+    if (!user.allowedModules.includes('finance')) {
+      return {
+        answer: `Access denied: Your account role (${user.role}) does not have permission for the Finance department. You currently do not have access to create invoices. Please request permission from an administrator or higher authority in your company.`,
+        tool_calls_executed: [],
+        available_tools_count: permittedTools.length,
+        ephemeral_context_enforced: true,
+      };
+    }
+    return {
+      answer: `I can create an invoice for you! Please specify:\n\n• **Client Name** (e.g. *Global Freight Alliance*)\n• **Net Amount** (e.g. *$5000*)\n• **Tax Rate** (e.g. *10%*)\n• **Due Date** (e.g. *2026-12-15*)\n\n*For example, instruct me:*\n` + '`Create invoice for Global Freight Alliance for $5000 with 10% tax due 2026-12-15`',
+      tool_calls_executed: [],
+      available_tools_count: permittedTools.length,
+      ephemeral_context_enforced: true,
+    };
+  }
+
+  if (/^\s*(?:add|create|new)\s+(?:a\s+)?deal\s*$/i.test(promptLower)) {
+    if (!user.allowedModules.includes('crm')) {
+      return {
+        answer: `Access denied: Your account role (${user.role}) does not have permission for the CRM department. You currently do not have access to create deals. Please request permission from an administrator or higher authority in your company.`,
+        tool_calls_executed: [],
+        available_tools_count: permittedTools.length,
+        ephemeral_context_enforced: true,
+      };
+    }
+    return {
+      answer: `I can add a new sales deal to your pipeline! Please specify:\n\n• **Opportunity Title** (e.g. *Enterprise License Core*)\n• **Account Name** (e.g. *Nordics Freight AB*)\n• **Value** (e.g. *$250000*)\n• **Stage** (e.g. *Lead, Qualified, Proposal, Negotiation*)\n• **Close Date** (e.g. *2026-12-31*)\n\n*For example, instruct me:*\n` + '`Add deal Enterprise License Core for Nordics Freight AB value 250000 stage Negotiation`',
+      tool_calls_executed: [],
+      available_tools_count: permittedTools.length,
+      ephemeral_context_enforced: true,
+    };
+  }
+
+  if (/^\s*(?:create|open|new|add)\s+(?:a\s+)?ticket\s*$/i.test(promptLower)) {
+    if (!user.allowedModules.includes('support')) {
+      return {
+        answer: `Access denied: Your account role (${user.role}) does not have permission for the Customer Support department. You currently do not have access to create support tickets. Please request permission from an administrator or higher authority in your company.`,
+        tool_calls_executed: [],
+        available_tools_count: permittedTools.length,
+        ephemeral_context_enforced: true,
+      };
+    }
+    return {
+      answer: `I can open a support ticket for you! Please specify:\n\n• **Customer Name** (e.g. *Pacific Telemetry Ltd*)\n• **Subject** (e.g. *API gateway latency spike under load test*)\n• **Priority** (e.g. *low, medium, high, critical*)\n\n*For example, instruct me:*\n` + '`Create support ticket for Pacific Telemetry Ltd: API latency spike, priority high`',
+      tool_calls_executed: [],
+      available_tools_count: permittedTools.length,
+      ephemeral_context_enforced: true,
+    };
+  }
+
   let matchedToolName: string | null = null;
   let toolArgs: Record<string, unknown> = {};
 
@@ -1042,6 +1212,32 @@ export async function processStatelessChat(
     matchedToolName = 'crm_list_contacts';
   } else if (promptLower.includes('list invoices') || promptLower.includes('show invoices') || promptLower.includes('view invoices')) {
     matchedToolName = 'finance_list_invoices';
+  } else if (promptLower.includes('list expenses') || promptLower.includes('show expenses') || promptLower.includes('view expenses')) {
+    matchedToolName = 'finance_list_expenses';
+  } else if (/\b(?:add|create|log|record)\s+(?:an?\s+)?expense\b/i.test(promptLower)) {
+    matchedToolName = 'finance_create_expense';
+    const amountMatch = /(?:\$|amount\s+|for\s+\$?)(\d+(?:\.\d{1,2})?)/i.exec(latestPrompt);
+    const catMatch = /category\s+([A-Za-z0-9_\-\s&]+?)(?:,|$|\s+amount|\s+for)/i.exec(latestPrompt);
+    const descMatch = /(?:for|named|description)\s+([^,]+?)(?:,|$|\s+category|\s+amount)/i.exec(latestPrompt);
+    toolArgs = {
+      description: descMatch ? descMatch[1].trim() : 'Operational Expense',
+      amount: amountMatch ? parseFloat(amountMatch[1]) : 100,
+      category: catMatch ? catMatch[1].trim() : 'General',
+    };
+  } else if (/\b(?:add|create)\s+(?:a\s+)?product\b/i.test(promptLower) && /(?:sku|category|stock|price)/i.test(promptLower)) {
+    matchedToolName = 'inventory_create_product';
+    const nameMatch = /(?:named|name)\s+([^,]+?)(?:,|$|\s+with|\s+sku|\s+category)/i.exec(latestPrompt);
+    const skuMatch = /sku\s+([A-Za-z0-9_\-]+)/i.exec(latestPrompt);
+    const catMatch = /category\s+([A-Za-z0-9_\-]+)/i.exec(latestPrompt);
+    const stockMatch = /stock\s+(\d+)/i.exec(latestPrompt);
+    const priceMatch = /price\s+(\d+(?:\.\d{1,2})?)/i.exec(latestPrompt);
+    toolArgs = {
+      name: nameMatch ? nameMatch[1].trim().replace(/^["']|["']$/g, '') : 'New Product',
+      sku: skuMatch ? skuMatch[1] : 'SKU-' + Date.now().toString().slice(-4),
+      category: catMatch ? catMatch[1] : 'General',
+      stock_qty: stockMatch ? parseInt(stockMatch[1], 10) : 10,
+      unit_price: priceMatch ? parseFloat(priceMatch[1]) : 100,
+    };
   } else if (promptLower.includes('delete invoice')) {
     matchedToolName = 'finance_delete_invoice';
     const idMatch = /invoice\s+([A-Za-z0-9_\-]+)/i.exec(latestPrompt);
