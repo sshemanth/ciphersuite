@@ -494,6 +494,20 @@ services:
     networks:
       - autonomous-backplane
 
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: ciphersuite-n8n
+    restart: unless-stopped
+    profiles: ["autonomous"]
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - autonomous-backplane
+
 volumes:
   caddy_data:
   caddy_config:
