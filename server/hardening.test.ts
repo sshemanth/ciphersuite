@@ -4,6 +4,7 @@ import { createApp } from './app';
 import { openDatabase } from './db';
 import { seedDemoData } from './seed';
 import { executeStockMovement } from './domainServices';
+import { buildContentSecurityPolicy } from './security';
 import { registerTestApp, testFetch as fetch } from './testSupport';
 
 function fixture(options = {}) {
@@ -14,6 +15,12 @@ function fixture(options = {}) {
     fetch(`${baseUrl}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
   return { db, baseUrl, post, close() { unregister(); db.close(); } };
 }
+
+test('production CSP allows locally generated QR images without remote image sources', () => {
+  const policy = buildContentSecurityPolicy(true);
+  assert.ok(policy.includes("img-src 'self' data:"));
+  assert.ok(!policy.includes('https:'));
+});
 
 test('malformed public input and assistant input are rejected without terminating the process', async () => {
   const f = fixture();

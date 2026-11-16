@@ -233,6 +233,19 @@ export function initializeSchema(db: DatabaseSync): void {
       status TEXT NOT NULL DEFAULT 'sent'
     );
 
+    CREATE TABLE IF NOT EXISTS fin_gst_profiles (
+      company_id TEXT PRIMARY KEY REFERENCES companies(id) ON DELETE CASCADE,
+      profile_json TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS fin_gst_invoice_details (
+      invoice_id TEXT PRIMARY KEY REFERENCES fin_invoices(id) ON DELETE CASCADE,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      details_json TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS fin_expenses (
       id TEXT PRIMARY KEY,
       company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,

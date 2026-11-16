@@ -330,6 +330,169 @@ test('company signup provisions isolated company workspace, CSV export, and assi
     assert.equal(communicationCsv.status, 200);
     assert.ok((await communicationCsv.text()).split('\r\n', 1)[0].includes('body'));
 
+    const invalidGstProfile = await fetch(`${baseUrl}/api/finance/gst-profile`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({
+        profile: {
+          legalName: 'Helvetia Rail Ops',
+          gstin: 'invalid',
+          address: 'Mumbai',
+          city: 'Mumbai',
+          pinCode: '400001',
+          stateCode: '27',
+          logoDataUrl: '',
+          bankName: '',
+          accountNumber: '',
+          ifsc: '',
+          branch: '',
+          terms: '',
+          signatoryNote: '',
+        },
+      }),
+    });
+    assert.equal(invalidGstProfile.status, 400);
+
+    const profile = {
+      legalName: 'Helvetia Rail Ops Private Limited',
+      gstin: '27ABCDE1234F1Z5',
+      address: '1 Rail Way',
+      city: 'Mumbai',
+      pinCode: '400001',
+      stateCode: '27',
+      logoDataUrl: '',
+      bankName: 'Example Bank',
+      accountNumber: '1234567890',
+      ifsc: 'HDFC0001234',
+      branch: 'Mumbai',
+      terms: 'Payment due within 30 days.',
+      signatoryNote: '',
+    };
+    const saveProfile = await fetch(`${baseUrl}/api/finance/gst-profile`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({ profile }),
+    });
+    assert.equal(saveProfile.status, 200);
+
+    const invoiceCreate = await fetch(`${baseUrl}/api/modules/finance/invoices`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({
+        invoice_number: 'GST20261117',
+        client_name: 'Buyer Private Limited',
+        net_amount: 200000,
+        tax_rate_pct: 18,
+        due_date: '2026-12-17',
+        status: 'sent',
+      }),
+    });
+    assert.equal(invoiceCreate.status, 201);
+    const createdInvoice = (await invoiceCreate.json()) as { row: { id: string } };
+    const gstDetails = {
+      documentType: 'INV',
+      invoiceDate: '2026-11-17',
+      placeOfSupplyCode: '27',
+      reverseCharge: false,
+      billTo: {
+        legalName: 'Buyer Private Limited',
+        address: '2 Buyer Road',
+        city: 'Mumbai',
+        pinCode: '400002',
+        stateCode: '27',
+        gstin: '',
+      },
+      shipTo: { legalName: '', address: '', city: '', pinCode: '', stateCode: '', gstin: '' },
+      items: [{
+        description: 'Consulting services',
+        hsnSac: '998314',
+        quantity: 1,
+        uom: 'NOS',
+        unitRate: 200000,
+        discount: 0,
+        gstRate: 18,
+        isService: true,
+      }],
+      irp: { irn: '', ackNo: '', ackDt: '', signedQRCode: '' },
+    };
+    const invalidGstInvoice = await fetch(
+      `${baseUrl}/api/finance/invoices/${createdInvoice.row.id}/gst-details`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Cookie: cookie },
+        body: JSON.stringify({
+          invoiceNumber: 'GST20261117',
+          details: { ...gstDetails, items: [{ ...gstDetails.items[0], hsnSac: '123' }] },
+        }),
+      },
+    );
+    assert.equal(invalidGstInvoice.status, 400);
+
+    const saveGstInvoice = await fetch(
+      `${baseUrl}/api/finance/invoices/${createdInvoice.row.id}/gst-details`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Cookie: cookie },
+        body: JSON.stringify({ invoiceNumber: 'GST20261117', details: gstDetails }),
+      },
+    );
+    assert.equal(saveGstInvoice.status, 200);
+    const savedInvoice = (await saveGstInvoice.json()) as {
+      totals: { cgst: number; sgst: number; igst: number; grandTotal: number };
+    };
+    assert.equal(savedInvoice.totals.cgst, 18000);
+    assert.equal(savedInvoice.totals.sgst, 18000);
+    assert.equal(savedInvoice.totals.igst, 0);
+    assert.equal(savedInvoice.totals.grandTotal, 236000);
+
+    const reloadedGstInvoice = await fetch(
+      `${baseUrl}/api/finance/invoices/${createdInvoice.row.id}/gst-details`,
+      { headers: { Cookie: cookie } },
+    );
+    assert.equal(reloadedGstInvoice.status, 200);
+    const genericUpdate = await fetch(
+      `${baseUrl}/api/modules/finance/invoices/${createdInvoice.row.id}`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Cookie: cookie },
+        body: JSON.stringify({
+          invoice_number: 'GST20261117',
+          client_name: 'Buyer Private Limited',
+          net_amount: 1,
+          tax_rate_pct: 8,
+          due_date: '2026-12-17',
+          status: 'sent',
+        }),
+      },
+    );
+    assert.equal(genericUpdate.status, 409);
+
+    const secondSignup = await fetch(`${baseUrl}/api/auth/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        companyName: 'Other Rail Ops',
+        industry: 'Transportation',
+        fullName: 'Mina Weber',
+        email: 'mina@otherrail.example',
+        password: 'secure-password-123',
+      }),
+    });
+    assert.equal(secondSignup.status, 201);
+    const secondCookieHeader = secondSignup.headers.get('set-cookie') ?? '';
+    const secondMatch = secondCookieHeader.match(/bizsuite_sid=([^;]+)/);
+    assert.ok(secondMatch);
+    const secondCookie = `bizsuite_sid=${decodeURIComponent(secondMatch[1])}`;
+    const otherProfile = await fetch(`${baseUrl}/api/finance/gst-profile`, {
+      headers: { Cookie: secondCookie },
+    });
+    assert.equal((await otherProfile.json()).profile, null);
+    const crossTenantInvoice = await fetch(
+      `${baseUrl}/api/finance/invoices/${createdInvoice.row.id}/gst-details`,
+      { headers: { Cookie: secondCookie } },
+    );
+    assert.equal(crossTenantInvoice.status, 404);
+
     const aiRes = await fetch(`${baseUrl}/api/assistant/ask`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: cookie },
