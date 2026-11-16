@@ -1,10 +1,12 @@
-import { Download, MessageSquare, Pencil, Plus, Search, Trash2, UserPlus, X } from 'lucide-react';
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { Download, MessageSquare, Pencil, Plus, Search, Trash2, Upload, UserPlus, X } from 'lucide-react';
+import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { DEPARTMENT_VISUALS } from '../config/departmentVisuals';
 import { getModuleDefinition } from '../config/moduleRegistry';
 import { ColumnDefinition, EntityDefinition, ModuleKey, UserRole } from '../types/bizsuite';
 import { apiRequest } from '../utils/apiClient';
+import { parseCsvDocument } from '../utils/csv';
 import { formatCurrency } from '../utils/format';
+import { downloadTablePdf } from '../utils/pdfExport';
 import { BizRecordModal } from './BizRecordModal';
 import { BizStatusBadge } from './BizStatusBadge';
 import { IsometricImage } from './IsometricImage';
@@ -72,6 +74,9 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntit
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<Record<string, unknown> | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const importInputRef = useRef<HTMLInputElement>(null);
 
   // Support ticket replies drawer state
   const [replyTicket, setReplyTicket] = useState<Record<string, unknown> | null>(null);
@@ -207,6 +212,167 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntit
     }
   };
 
+  const handleImportCsv = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || !activeEntity) return;
+
+    setError(null);
+    setNotice(null);
+    setImporting(true);
+    try {
+      const csvRows = parseCsvDocument(await file.text());
+      if (csvRows.length < 2) throw new Error('The CSV file has no records to import.');
+
+      const [headers, ...dataRows] = csvRows;
+      const fieldKeys = new Set(activeEntity.fields.map((field) => field.key));
+      const headerToField = new Map<string, string | null>();
+      const registerHeader = (header: string, fieldKey: string) => {
+        const normalized = header.trim().toLowerCase();
+        if (!normalized || !fieldKeys.has(fieldKey)) return;
+        const existing = headerToField.get(normalized);
+        if (existing === undefined) headerToField.set(normalized, fieldKey);
+        else if (existing !== fieldKey) headerToField.set(normalized, null);
+      };
+
+      activeEntity.fields.forEach((field) => {
+        registerHeader(field.key, field.key);
+        registerHeader(field.label, field.key);
+      });
+      activeEntity.columns.forEach((column) => registerHeader(column.label, column.key));
+
+      const isAppExport =
+        headers[0]?.trim().toLowerCase() === 'id' &&
+        activeEntity.columns.every(
+          (column, index) =>
+            headers[index + 1]?.trim().toLowerCase() === column.label.trim().toLowerCase(),
+        );
+      const headerMap = isAppExport
+        ? headers.map((header, index) => {
+            if (index === 0) return null;
+            if (index <= activeEntity.columns.length) {
+              const fieldKey = activeEntity.columns[index - 1].key;
+              return fieldKeys.has(fieldKey) ? fieldKey : null;
+            }
+            const normalized = header.trim().toLowerCase();
+            if (headerToField.get(normalized) === null) {
+              throw new Error(`The CSV header "${header}" matches more than one field.`);
+            }
+            return headerToField.get(normalized) ?? null;
+          })
+        : headers.map((header) => {
+            const normalized = header.trim().toLowerCase();
+            if (normalized === 'id') return null;
+            if (headerToField.get(normalized) === null) {
+              throw new Error(`The CSV header "${header}" matches more than one field.`);
+            }
+            return headerToField.get(normalized) ?? null;
+          });
+      if (!headerMap.some(Boolean)) {
+        throw new Error('No CSV headers match the fields for this record type.');
+      }
+      const mappedFields = headerMap.filter((fieldKey): fieldKey is string => Boolean(fieldKey));
+      if (new Set(mappedFields).size !== mappedFields.length) {
+        throw new Error('The CSV contains more than one column for the same field.');
+      }
+
+      const records = dataRows.map((cells, rowIndex) => {
+        const values: Record<string, string> = {};
+        headerMap.forEach((fieldKey, columnIndex) => {
+          if (fieldKey) values[fieldKey] = cells[columnIndex] ?? '';
+        });
+        const payload: Record<string, unknown> = {};
+        const issues: string[] = [];
+
+        for (const field of activeEntity.fields) {
+          const value = values[field.key];
+          if (value !== undefined) payload[field.key] = value;
+          else if (field.defaultValue !== undefined) payload[field.key] = field.defaultValue;
+
+          const effectiveValue = payload[field.key];
+          if (field.required && String(effectiveValue ?? '').trim() === '') {
+            issues.push(`${field.label} is required`);
+          } else if (
+            field.type === 'number' &&
+            effectiveValue !== undefined &&
+            String(effectiveValue).trim() !== '' &&
+            !Number.isFinite(Number(effectiveValue))
+          ) {
+            issues.push(`${field.label} must be a valid number`);
+          }
+        }
+
+        return { rowNumber: rowIndex + 2, payload, issues };
+      });
+
+      const invalid = records.filter((record) => record.issues.length > 0);
+      if (invalid.length) {
+        const details = invalid
+          .slice(0, 5)
+          .map((record) => `Row ${record.rowNumber}: ${record.issues.join(', ')}`)
+          .join('; ');
+        throw new Error(
+          `${invalid.length} CSV row(s) need correction before import. ${details}${
+            invalid.length > 5 ? '; …' : ''
+          }`,
+        );
+      }
+
+      if (
+        !window.confirm(
+          `Import ${records.length} ${activeEntity.singularLabel.toLowerCase()} record(s) from "${file.name}"? New records will be added; CSV IDs are ignored.`,
+        )
+      ) {
+        return;
+      }
+
+      const failures: string[] = [];
+      let imported = 0;
+      for (const record of records) {
+        try {
+          await apiRequest(`/api/modules/${moduleKey}/${activeEntity.key}`, {
+            method: 'POST',
+            body: JSON.stringify(record.payload),
+          });
+          imported += 1;
+        } catch (err) {
+          failures.push(`Row ${record.rowNumber}: ${(err as Error).message}`);
+        }
+      }
+
+      if (imported > 0) {
+        await fetchRows();
+        onDataMutated();
+      }
+      setNotice(`Imported ${imported} of ${records.length} record(s).`);
+      if (failures.length) setError(failures.slice(0, 5).join('; '));
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const handleDownloadPdf = async () => {
+    if (!activeEntity) return;
+    setError(null);
+    setDownloadingPdf(true);
+    try {
+      const date = new Date().toISOString().slice(0, 10);
+      await downloadTablePdf(
+        activeEntity.label,
+        activeEntity.columns,
+        rows,
+        `${moduleKey}-${activeEntity.key}-${date}.pdf`,
+      );
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
   if (!mod || !activeEntity) return null;
 
   return (
@@ -246,6 +412,14 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntit
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+          <input
+            ref={importInputRef}
+            type="file"
+            accept=".csv,text/csv"
+            onChange={(event) => void handleImportCsv(event)}
+            className="hidden"
+            aria-label={`Import ${activeEntity.label} from CSV`}
+          />
           {moduleKey === 'finance' && (
             <>
               <a
@@ -273,6 +447,26 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntit
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Export CSV</span>
           </a>
+          <button
+            type="button"
+            onClick={() => importInputRef.current?.click()}
+            disabled={importing}
+            title="Import an app-exported CSV as new records"
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-800 text-xs font-semibold transition-colors whitespace-nowrap shadow-2xs"
+          >
+            <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{importing ? 'Importing…' : 'Import CSV'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleDownloadPdf()}
+            disabled={downloadingPdf || loading}
+            title="Download the displayed records as a PDF"
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-800 text-xs font-semibold transition-colors whitespace-nowrap shadow-2xs"
+          >
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{downloadingPdf ? 'Preparing PDF…' : 'Download PDF'}</span>
+          </button>
           <button
             type="button"
             onClick={() => {

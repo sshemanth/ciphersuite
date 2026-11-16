@@ -3865,10 +3865,14 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       .prepare(`SELECT * FROM ${tableName} WHERE company_id = ?`)
       .all(req.auth!.company.id) as Array<Record<string, unknown>>;
 
-    const headers = ['ID', ...entityDef.columns.map((c) => c.label)];
+    const extraFields = entityDef.fields.filter(
+      (field) => !entityDef.columns.some((column) => column.key === field.key)
+    );
+    const headers = ['ID', ...entityDef.columns.map((c) => c.label), ...extraFields.map((field) => field.key)];
     const matrix = rows.map((row) => [
       row.id,
       ...entityDef.columns.map((c) => row[c.key]),
+      ...extraFields.map((field) => row[field.key]),
     ]);
     const csv = buildCsvDocument(headers, matrix);
 
