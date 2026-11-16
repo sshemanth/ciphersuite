@@ -2,6 +2,7 @@
 // Kept strictly on the backend to prevent database schema exposure in client JavaScript bundles.
 
 export const ENTITY_TABLE_MAP: Record<string, string> = {
+  'crm/subscription_plans': 'crm_subscription_plans',
   'crm/deals': 'crm_deals',
   'crm/contacts': 'crm_contacts',
   'crm/communications': 'communications',

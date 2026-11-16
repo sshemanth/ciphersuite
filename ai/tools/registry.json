@@ -1,0 +1,938 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "crm_list_deals",
+      "description": "List CRM deal pipeline opportunities matching an optional search query.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "description": "Search query for title, account name, owner name, or stage"
+          }
+        }
+      }
+    },
+    "metadata": {
+      "moduleKey": "crm",
+      "entityKey": "deals",
+      "action": "list",
+      "minRole": "staff",
+      "isDestructive": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "crm_get_deal",
+      "description": "Retrieve detailed information for a specific deal by its ID.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The unique ID of the deal record"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "metadata": {
+      "moduleKey": "crm",
+      "entityKey": "deals",
+      "action": "get",
+      "minRole": "staff",
+      "isDestructive": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "crm_create_deal",
+      "description": "Create a new CRM revenue deal opportunity.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Deal opportunity title"
+          },
+          "account_name": {
+            "type": "string",
+            "description": "Target company or client account name"
+          },
+          "value": {
+            "type": "number",
+            "description": "Contract value in USD"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "Lead",
+              "Qualified",
+              "Proposal",
+              "Negotiation",
+              "Won",
+              "Lost"
+            ],
+            "description": "Pipeline stage"
+          },
+          "owner_name": {
+            "type": "string",
+            "description": "Account executive or deal owner"
+          },
+          "close_date": {
+            "type": "string",
+            "description": "Target close date in YYYY-MM-DD format"
+          }
+        },
+        "required": [
+          "title",
+          "account_name",
+          "value"
+        ]
+      }
+    },
+    "metadata": {
+      "moduleKey": "crm",
+      "entityKey": "deals",
+      "action": "create",
+      "minRole": "staff",
+      "isDestructive": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "crm_update_deal",
+      "description": "Update an existing deal opportunity's attributes or progression stage.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Deal ID to update"
+          },
+          "title": {
+            "type": "string",
+            "description": "Updated deal title"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "Lead",
+              "Qualified",
+              "Proposal",
+              "Negotiation",
+              "Won",
+              "Lost"
+            ],
+            "description": "Updated stage"
+          },
+          "value": {
+            "type": "number",
+            "description": "Updated contract value"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "metadata": {
+      "moduleKey": "crm",
+      "entityKey": "deals",
+      "action": "update",
+      "minRole": "staff",
+      "isDestructive": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "crm_delete_deal",
+      "description": "Permanently delete an existing deal opportunity. Requires Manager or Administrator privileges and explicit confirmation.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The unique ID of the deal to delete"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "Must be true to authorize deletion"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "metadata": {
+      "moduleKey": "crm",
+      "entityKey": "deals",
+      "action": "delete",
+      "minRole": "manager",
+      "isDestructive": true
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "crm_list_contacts",
+      "description": "Search and list customer contacts.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "description": "Search query for full name, account, or email"
+          }
+        }
+      }
+    },
+    "metadata": {
+      "moduleKey": "crm",
+      "entityKey": "contacts",
+      "action": "list",
+      "minRole": "staff",
+      "isDestructive": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "crm_create_contact",
+      "description": "Create a new customer contact profile.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "description": "Full legal or contact name"
+          },
+          "account_name": {
+            "type": "string",
+            "description": "Company or account name"
+          },
+          "email": {
+            "type": "string",
+            "description": "Contact email address"
+          },
+          "phone": {
+            "type": "string",
+            "description": "Phone number"
+          }
+        },
+        "required": [
+          "full_name",
+          "account_name",
+          "email"
+        ]
+      }
+    },
+    "metadata": {
+      "moduleKey": "crm",
+      "entityKey": "contacts",
+      "action": "create",
+      "minRole": "staff",
+      "isDestructive": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "crm_delete_contact",
+      "description": "Delete a customer contact. Requires Manager role and confirmation.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Contact ID"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "Must be true to authorize deletion"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "metadata": {
+      "moduleKey": "crm",
+      "entityKey": "contacts",
+      "action": "delete",
+      "minRole": "manager",
+      "isDestructive": true
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "finance_list_invoices",
+      "description": "List client invoices, balances, and due dates.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "description": "Search query for invoice number, client name, or status"
+          }
+        }
+      }
+    },
+    "metadata": {
+      "moduleKey": "finance",
+      "entityKey": "invoices",
+      "action": "list",
+      "minRole": "staff",
+      "isDestructive": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "finance_create_invoice",
+      "description": "Issue a new billing invoice with calculated tax and total.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "invoice_number": {
+            "type": "string",
+            "description": "Unique invoice reference code (e.g. INV-1001)"
+          },
+          "client_name": {
+            "type": "string",
+            "description": "Client company name"
+          },
+          "net_amount": {
+            "type": "number",
+            "description": "Pre-tax amount in USD"
+          },
+          "tax_rate_pct": {
+            "type": "number",
+            "description": "Tax percentage (e.g. 10)"
+          },
+          "due_date": {
+            "type": "string",
+            "description": "Payment due date YYYY-MM-DD"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "sent",
+              "paid",
+              "overdue"
+            ],
+            "description": "Invoice status"
+          }
+        },
+        "required": [
+          "invoice_number",
+          "client_name",
+          "net_amount",
+          "due_date"
+        ]
+      }
+    },
+    "metadata": {
+      "moduleKey": "finance",
+      "entityKey": "invoices",
+      "action": "create",
+      "minRole": "staff",
+      "isDestructive": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "finance_delete_invoice",
+      "description": "Delete a billing invoice record. Requires Manager or Administrator role and confirmation.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Invoice ID"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "Must be true to authorize deletion"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "metadata": {
+      "moduleKey": "finance",
+      "entityKey": "invoices",
+      "action": "delete",
+      "minRole": "manager",
+      "isDestructive": true
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "finance_get_gst_summary",
+      "description": "Calculate and return Australian GST / BAS tax summary report.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    "metadata": {
+      "moduleKey": "finance",
+      "entityKey": "accounting",
+      "action": "get_gst_summary",
+      "minRole": "staff",
+      "isDestructive": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "inventory_list_products",
+      "description": "List inventory stock SKUs, quantities, and reorder levels.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "description": "Search query for SKU, product name, or category"
+          }
+        }
+      }
+    },
+    "metadata": {
+      "moduleKey": "inventory",
+      "entityKey": "products",
+      "action": "list",
+      "minRole": "staff",
+      "isDestructive": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "inventory_create_product",
+      "description": "Register a new product SKU in inventory.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string",
+            "description": "Unique SKU code (e.g. SKU-HW-101)"
+          },
+          "name": {
+            "type": "string",
+            "description": "Product display name"
+          },
+          "category": {
+            "type": "string",
+            "description": "Product category"
+          },
+          "stock_qty": {
+            "type": "number",
+            "description": "Initial stock count"
+          },
+          "reorder_level": {
+            "type": "number",
+            "description": "Low-stock reorder threshold"
+          },
+          "unit_price": {
+            "type": "number",
+            "description": "Unit price in USD"
+          }
+        },
+        "required": [
+          "sku",
+          "name",
+          "unit_price"
+        ]
+      }
+    },
+    "metadata": {
+      "moduleKey": "inventory",
+      "entityKey": "products",
+      "action": "create",
+      "minRole": "staff",
+      "isDestructive": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "inventory_create_stock_movement",
+      "description": "Execute a stock movement (receive inventory or deduct stock). Validates non-negative stock and fires alerts.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "description": "ID of the product SKU"
+          },
+          "delta_qty": {
+            "type": "number",
+            "description": "Quantity change (+positive for restock, -negative for deduction)"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the movement (e.g. Sales Order fulfillment, Receiving)"
+          }
+        },
+        "required": [
+          "product_id",
+          "delta_qty",
+          "reason"
+        ]
+      }
+    },
+    "metadata": {
+      "moduleKey": "inventory",
+      "entityKey": "movements",
+      "action": "movement",
+      "minRole": "staff",
+      "isDestructive": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "hr_list_employees",
+      "description": "List company employees, roles, departments, and statuses.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "description": "Search query for employee name, email, or department"
+          }
+        }
+      }
+    },
+    "metadata": {
+      "moduleKey": "hr",
+      "entityKey": "employees",
+      "action": "list",
+      "minRole": "staff",
+      "isDestructive": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "hr_create_employee",
+      "description": "Add a new employee to the human resources directory.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "description": "Employee full name"
+          },
+          "email": {
+            "type": "string",
+            "description": "Corporate email"
+          },
+          "role_title": {
+            "type": "string",
+            "description": "Job title"
+          },
+          "department_name": {
+            "type": "string",
+            "description": "Department name"
+          },
+          "salary": {
+            "type": "number",
+            "description": "Annual salary in USD"
+          }
+        },
+        "required": [
+          "full_name",
+          "email",
+          "role_title",
+          "department_name"
+        ]
+      }
+    },
+    "metadata": {
+      "moduleKey": "hr",
+      "entityKey": "employees",
+      "action": "create",
+      "minRole": "manager",
+      "isDestructive": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "hr_delete_employee",
+      "description": "Permanently remove an employee record. High sensitivity, requires Manager role and confirmation.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Employee ID"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "Must be true to authorize deletion"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "metadata": {
+      "moduleKey": "hr",
+      "entityKey": "employees",
+      "action": "delete",
+      "minRole": "manager",
+      "isDestructive": true
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "recruitment_list_candidates",
+      "description": "List job candidates in recruitment pipeline.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "description": "Search query for candidate name, opening, or stage"
+          }
+        }
+      }
+    },
+    "metadata": {
+      "moduleKey": "recruitment",
+      "entityKey": "candidates",
+      "action": "list",
+      "minRole": "staff",
+      "isDestructive": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "recruitment_hire_candidate",
+      "description": "Transition candidate to Hired stage and automatically provision an HR employee record.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "candidate_id": {
+            "type": "string",
+            "description": "Candidate ID"
+          },
+          "salary": {
+            "type": "number",
+            "description": "Starting salary in USD"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "Must be true to authorize hiring"
+          }
+        },
+        "required": [
+          "candidate_id"
+        ]
+      }
+    },
+    "metadata": {
+      "moduleKey": "recruitment",
+      "entityKey": "candidates",
+      "action": "hire",
+      "minRole": "manager",
+      "isDestructive": true
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "support_list_tickets",
+      "description": "List customer support escalations, priorities, and statuses.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "description": "Search query for subject, customer, or ticket code"
+          }
+        }
+      }
+    },
+    "metadata": {
+      "moduleKey": "support",
+      "entityKey": "tickets",
+      "action": "list",
+      "minRole": "staff",
+      "isDestructive": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "support_create_ticket",
+      "description": "Open a new customer support ticket.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string",
+            "description": "Issue summary"
+          },
+          "customer_name": {
+            "type": "string",
+            "description": "Customer account name"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "description": "Severity level"
+          },
+          "assignee_name": {
+            "type": "string",
+            "description": "Assigned support agent"
+          }
+        },
+        "required": [
+          "subject",
+          "customer_name"
+        ]
+      }
+    },
+    "metadata": {
+      "moduleKey": "support",
+      "entityKey": "tickets",
+      "action": "create",
+      "minRole": "staff",
+      "isDestructive": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "projects_list_tasks",
+      "description": "List project tasks, assignees, and deadlines.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "description": "Search query for title, project name, or assignee"
+          }
+        }
+      }
+    },
+    "metadata": {
+      "moduleKey": "projects",
+      "entityKey": "tasks",
+      "action": "list",
+      "minRole": "staff",
+      "isDestructive": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "projects_create_task",
+      "description": "Create a new project milestone task.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Task title"
+          },
+          "project_name": {
+            "type": "string",
+            "description": "Project name"
+          },
+          "assignee_name": {
+            "type": "string",
+            "description": "Assigned team member"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "standard",
+              "high",
+              "critical"
+            ],
+            "description": "Priority"
+          },
+          "due_date": {
+            "type": "string",
+            "description": "Due date in YYYY-MM-DD"
+          }
+        },
+        "required": [
+          "title",
+          "project_name"
+        ]
+      }
+    },
+    "metadata": {
+      "moduleKey": "projects",
+      "entityKey": "tasks",
+      "action": "create",
+      "minRole": "staff",
+      "isDestructive": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "team_list_members",
+      "description": "List corporate workspace users, roles, and allowed modules. Restricted strictly to Administrators.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    "metadata": {
+      "moduleKey": "team",
+      "entityKey": "users",
+      "action": "list",
+      "minRole": "admin",
+      "isDestructive": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "team_update_member",
+      "description": "Modify a user's role or assigned module permissions. Restricted strictly to Administrators.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "ID of user to modify"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "manager",
+              "staff"
+            ],
+            "description": "Updated role"
+          },
+          "allowed_modules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Updated module keys whitelist"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "Must be true to authorize privilege update"
+          }
+        },
+        "required": [
+          "user_id"
+        ]
+      }
+    },
+    "metadata": {
+      "moduleKey": "team",
+      "entityKey": "users",
+      "action": "update",
+      "minRole": "admin",
+      "isDestructive": true
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "audit_list_logs",
+      "description": "Audit corporate security and mutation logs. Restricted strictly to Administrators.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number",
+            "description": "Maximum entries to return (default 50)"
+          }
+        }
+      }
+    },
+    "metadata": {
+      "moduleKey": "team",
+      "entityKey": "audit_logs",
+      "action": "list",
+      "minRole": "admin",
+      "isDestructive": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "analytics_get_metrics",
+      "description": "Retrieve aggregated executive KPIs across permitted departments.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    "metadata": {
+      "moduleKey": "analytics",
+      "entityKey": "summary",
+      "action": "list",
+      "minRole": "staff",
+      "isDestructive": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "business_get_brief",
+      "description": "Read a live business attention briefing: overdue invoices, low stock, urgent tickets, overdue tasks, and delayed deals in permitted departments. No records are changed.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "focus": {
+            "type": "string",
+            "enum": [
+              "crm",
+              "finance",
+              "inventory",
+              "support",
+              "projects"
+            ]
+          }
+        }
+      }
+    },
+    "metadata": {
+      "moduleKey": "assistant",
+      "entityKey": "briefing",
+      "action": "get",
+      "minRole": "staff",
+      "isDestructive": false
+    }
+  }
+]

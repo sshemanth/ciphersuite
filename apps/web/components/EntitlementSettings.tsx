@@ -1,0 +1,13 @@
+'use client';
+import { useEffect, useState, type FormEvent } from 'react';
+import { DEPARTMENTS, DEPARTMENT_LABELS, type Department } from '../../../packages/contracts/src/index';
+export function EntitlementSettings() {
+  const [departments,setDepartments]=useState<Department[]>([]);const [tax,setTax]=useState('');const [busy,setBusy]=useState(true);const [message,setMessage]=useState('');const [failed,setFailed]=useState(false);
+  useEffect(()=>{let live=true;void(async()=>{try{const response=await fetch('/api/config',{cache:'no-store'});const body=await response.json();if(!response.ok)throw new Error(body.error??'Could not read company settings.');if(live){setDepartments(body.departments);setTax(body.taxRatePct===null?'':String(body.taxRatePct));}}catch(error){if(live){setMessage(error instanceof Error?error.message:'Settings unavailable.');setFailed(true);}}finally{if(live)setBusy(false);}})();return()=>{live=false;};},[]);
+  const save=async(event:FormEvent)=>{
+    event.preventDefault();setBusy(true);setMessage('');setFailed(false);
+    try{const response=await fetch('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({departments,taxRatePct:tax.trim()===''?null:Number(tax)})});const body=await response.json();if(!response.ok)throw new Error(body.error??'Settings were not saved.');setMessage('Company settings saved. Reload the workspace to refresh navigation.');}
+    catch(error){setMessage(error instanceof Error?error.message:'Could not save settings.');setFailed(true);}finally{setBusy(false);}
+  };
+  return <section className="card" style={{marginTop:20}}><h2>Selected company departments</h2><p>Selections cap access for everyone. Individual role and module permissions still apply; selecting a department never grants a user a new role.</p><form onSubmit={save} className="stack"><fieldset disabled={busy}><legend>Enable departments</legend><div className="fields">{DEPARTMENTS.map(department=><label key={department} className="check"><input type="checkbox" checked={departments.includes(department)} onChange={event=>setDepartments(current=>event.target.checked?[...current,department]:current.filter(item=>item!==department))}/>{DEPARTMENT_LABELS[department]}</label>)}</div></fieldset><label>Configured invoice tax rate (%)<input type="number" min={0} max={100} step="any" value={tax} disabled={busy} onChange={event=>setTax(event.target.value)}/></label><p className="muted">A blank rate leaves billing unconfigured. Customer monetary amounts are resolved inside the backend from existing deal records.</p><button className="button" disabled={busy}>Save company settings</button></form>{message&&<p role="status" className={failed?'error':'success'}>{message}</p>}</section>;
+}

@@ -36,6 +36,26 @@ export function isSafeSameOrigin(
   }
 }
 
+export function isLoopbackOrigin(originHeader: string | undefined): boolean {
+  if (!originHeader) return false;
+  try {
+    const parsed = new URL(originHeader);
+    const hostname = parsed.hostname.toLowerCase();
+    return (
+      (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1' || hostname === '[::1]') &&
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:')
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function isLoopbackHost(hostHeader: string | undefined): boolean {
+  if (!hostHeader) return false;
+  const clean = hostHeader.split(':')[0].trim().toLowerCase();
+  return ['localhost', '127.0.0.1', '::1', '[::1]', 'ciphersuite', 'ciphersuite-app'].includes(clean);
+}
+
 export function validatePasswordStrength(password: string): string | null {
   if (!password || password.length < 8) {
     return 'Password must be at least 8 characters.';

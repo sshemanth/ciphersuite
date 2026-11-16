@@ -2,7 +2,7 @@
 FROM node:22-trixie-slim AS builder
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci || npm install
+RUN npm ci
 COPY . .
 RUN npm run build && npm run build:runtime && mkdir -p /app/runtime-data
 

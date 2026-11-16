@@ -1,25 +1,33 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: ui-sans-serif, system-ui, sans-serif;
-  --font-sans: ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, monospace;
+  --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
   --color-canvas: #F8FAFC;
   --color-surface: #FFFFFF;
   --color-surface-subtle: #F1F5F9;
   --color-surface-tint: #F0F3FF;
+  --color-surface-container: #E7EEFF;
+  --color-surface-container-low: #F0F3FF;
+  --color-surface-container-lowest: #FFFFFF;
   --color-navy-950: #00152F;
   --color-navy-900: #0F2A4A;
   --color-navy-800: #1B3E68;
   --color-cyan-700: #186777;
   --color-cyan-600: #1E6B7B;
+  --color-cyan-500: #0284C7;
+  --color-emerald-500: #10B981;
+  --color-emerald-600: #059669;
   --color-amber-600: #D97736;
-  --color-ink-900: #111C2C;
-  --color-ink-600: #43474E;
-  --color-ink-500: #5A6578;
-  --color-border-hairline: #E2E8F0;
-  --color-border-control: #CBD5E1;
+  --color-ink-900: #0F172A;
+  --color-ink-600: #1E293B;
+  --color-ink-500: #334155;
+  --color-border-hairline: #CBD5E1;
+  --color-border-control: #94A3B8;
+  --color-outline: #475569;
+  --color-outline-variant: #94A3B8;
 }
 
 @layer base {
@@ -98,8 +106,8 @@
   border: 1px solid rgba(226, 232, 240, 0.8);
 }
 
-.glass-panel-dark {
-  background: rgba(15, 42, 74, 0.85);
+.glass-panel-frosted {
+  background: rgba(241, 245, 249, 0.95);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -118,3 +126,6 @@
 .animate-loader-shimmer {
   animation: loader-shimmer 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
+
+/* The business workspace intentionally offers one high-contrast light theme. */
+:root { color-scheme: light; }

@@ -1,0 +1,17 @@
+{
+  "name": "@ciphersuite/sandbox",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22.13"},
+  "scripts": {
+    "build:plugin": "node plugins/build.mjs",
+    "build": "tsc -p tsconfig.json && npm run build:plugin",
+    "start": "node dist/services/sandbox/src/server.js",
+    "test": "node --import tsx --test test/*.test.ts",
+    "test:extism": "node --import tsx --test test/extism.integration.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {"@extism/extism": "2.0.0-rc13"},
+  "devDependencies": {"@types/node": "22.14.0", "typescript": "5.8.3", "tsx": "4.21.0"}
+}

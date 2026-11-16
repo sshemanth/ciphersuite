@@ -1,0 +1,10 @@
+# Use only with both --profile autonomous --profile debug.
+# Management interfaces are loopback-only; never promote this override to production.
+services:
+  neo4j:
+    ports:
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
+  temporal:
+    ports:
+      - "127.0.0.1:7233:7233"

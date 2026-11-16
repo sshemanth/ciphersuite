@@ -1,0 +1,1062 @@
+import { getBusinessBrief, formatBusinessBrief } from './businessBrief';
+import { DatabaseSync } from 'node:sqlite';
+import fs from 'node:fs';
+import path from 'node:path';
+import { ModuleKey, UserProfile, UserRole } from '../src/types/bizsuite';
+import { createId } from '../server/db';
+import { executeStockMovement, getCompanyAnalytics, hireCandidateToHr } from '../server/domainServices';
+
+export interface ToolMetadata {
+  moduleKey: ModuleKey | 'team';
+  entityKey: string;
+  action: 'list' | 'get' | 'create' | 'update' | 'delete' | 'hire' | 'movement' | 'get_gst_summary';
+  minRole: UserRole;
+  isDestructive: boolean;
+}
+
+export interface ToolSchema {
+  type: 'function';
+  function: {
+    name: string;
+    description: string;
+    parameters: {
+      type: 'object';
+      properties: Record<string, unknown>;
+      required?: string[];
+    };
+  };
+  metadata: ToolMetadata;
+}
+
+export interface ChatMessage {
+  role: 'system' | 'user' | 'assistant' | 'tool';
+  content: string;
+  name?: string;
+  tool_calls?: Array<{
+    id: string;
+    type: 'function';
+    function: {
+      name: string;
+      arguments: string;
+    };
+  }>;
+  tool_call_id?: string;
+}
+
+export interface ToolExecutionResult {
+  success: boolean;
+  requires_confirmation?: boolean;
+  tool_name: string;
+  data?: unknown;
+  error?: string;
+  impact_summary?: string;
+}
+
+export interface OrchestratorResponse {
+  answer: string;
+  tool_calls_executed: Array<{
+    name: string;
+    arguments: Record<string, unknown>;
+    result: ToolExecutionResult;
+  }>;
+  available_tools_count: number;
+  ephemeral_context_enforced: boolean;
+}
+
+const ROLE_RANKS: Record<UserRole, number> = {
+  staff: 1,
+  manager: 2,
+  admin: 3,
+};
+
+let cachedToolRegistry: ToolSchema[] | null = null;
+
+export function loadToolRegistry(): ToolSchema[] {
+  if (cachedToolRegistry) return cachedToolRegistry;
+  const registryPath = path.join(process.cwd(), 'ai', 'tools', 'registry.json');
+  if (fs.existsSync(registryPath)) {
+    const raw = fs.readFileSync(registryPath, 'utf-8');
+    cachedToolRegistry = JSON.parse(raw) as ToolSchema[];
+    return cachedToolRegistry;
+  }
+  return [];
+}
+
+/**
+ * Dynamically filters tool schemas so the LLM *only* receives tools permitted
+ * for that user's current role and module access.
+ */
+export function getFilteredToolRegistry(user: UserProfile): ToolSchema[] {
+  const allTools = loadToolRegistry();
+  const userRank = ROLE_RANKS[user.role] ?? 1;
+
+  return allTools.filter((tool) => {
+    // 1. Role level check
+    const toolMinRank = ROLE_RANKS[tool.metadata.minRole] ?? 1;
+    if (userRank < toolMinRank) {
+      return false;
+    }
+
+    // 2. Module permission check
+    if (tool.metadata.moduleKey === 'team') {
+      return user.role === 'admin';
+    }
+
+    return user.allowedModules.includes(tool.metadata.moduleKey as ModuleKey);
+  });
+}
+
+/**
+ * Zero Data Retention & Ephemeral Context Protocol:
+ * Strips all raw tool-output JSON payloads from prior turns so that
+ * any follow-up request forces a fresh, live tool query and re-evaluates permissions.
+ */
+export function sanitizeConversationHistory(messages: ChatMessage[]): ChatMessage[] {
+  const sanitized: ChatMessage[] = [];
+
+  for (const msg of messages) {
+    if (msg.role === 'tool') {
+      // Strip raw database response payload, replace with stateless purged token
+      sanitized.push({
+        role: 'tool',
+        name: msg.name,
+        tool_call_id: msg.tool_call_id,
+        content: JSON.stringify({
+          _status: 'purged_per_zero_retention_policy',
+          _notice: 'Prior customer data stripped. Re-execute live tool to inspect.',
+        }),
+      });
+      continue;
+    }
+
+    if (msg.role === 'assistant') {
+      if (msg.tool_calls && msg.tool_calls.length > 0) {
+        // Keep assistant tool call signature but strip cached results from assistant prose
+        sanitized.push({
+          role: 'assistant',
+          content: '[Prior tool invocation executed. State purged.]',
+          tool_calls: msg.tool_calls,
+        });
+      } else {
+        // Strip prior assistant text completions to ensure zero retention of customer records
+        sanitized.push({
+          role: 'assistant',
+          content: '[Prior response purged per Zero-Data-Retention policy. Live re-query required.]',
+        });
+      }
+      continue;
+    }
+
+    sanitized.push(msg);
+  }
+
+  return sanitized;
+}
+
+function filterToolRows(rows: unknown[], query: unknown): unknown[] {
+  const text = typeof query === 'string' ? query.trim().toLowerCase() : '';
+  return text ? rows.filter(row => Object.values(row as Record<string, unknown>)
+    .some(value => String(value ?? '').toLowerCase().includes(text))) : rows;
+}
+
+/**
+ * Executes a tool call strictly within the requesting user's database and role scope.
+ * Never allows admin bypass or tenant escalation.
+ */
+export function executeScopedTool(
+  db: DatabaseSync,
+  user: UserProfile,
+  companyId: string,
+  toolName: string,
+  rawArgs: Record<string, unknown>
+): ToolExecutionResult {
+  if (!rawArgs || typeof rawArgs !== 'object' || Array.isArray(rawArgs)) {
+    return { success: false, tool_name: toolName, error: 'Tool arguments must be an object.' };
+  }
+  const allTools = loadToolRegistry();
+  const toolDef = allTools.find((t) => t.function.name === toolName);
+
+  if (!toolDef) {
+    return {
+      success: false,
+      tool_name: toolName,
+      error: `Unknown tool "${toolName}".`,
+    };
+  }
+
+  if (companyId !== user.companyId) {
+    return { success: false, tool_name: toolName, error: 'Company scope does not match your account.' };
+  }
+
+  // 1. RBAC & Module Permission Gate
+  const userRank = ROLE_RANKS[user.role] ?? 1;
+  const toolMinRank = ROLE_RANKS[toolDef.metadata.minRole] ?? 1;
+
+  if (userRank < toolMinRank) {
+    return {
+      success: false,
+      tool_name: toolName,
+      error: `Permission denied: Tool "${toolName}" requires minimum role "${toolDef.metadata.minRole}". Your role is "${user.role}".`,
+    };
+  }
+
+  if (toolDef.metadata.moduleKey === 'team' && user.role !== 'admin') {
+    return {
+      success: false,
+      tool_name: toolName,
+      error: 'Permission denied: Team and Governance tools require Administrator privileges.',
+    };
+  }
+
+  if (
+    toolDef.metadata.moduleKey !== 'team' &&
+    !user.allowedModules.includes(toolDef.metadata.moduleKey as ModuleKey)
+  ) {
+    return {
+      success: false,
+      tool_name: toolName,
+      error: `Permission denied: Access to module "${toolDef.metadata.moduleKey}" is not permitted for your account.`,
+    };
+  }
+
+  // Validate model arguments against the registered contract before touching records.
+  const parameters = toolDef.function.parameters;
+  for (const key of parameters.required ?? []) {
+    if (rawArgs[key] === undefined || rawArgs[key] === null || rawArgs[key] === '') {
+      return { success: false, tool_name: toolName, error: `Missing required field: ${key}. Please provide it.` };
+    }
+  }
+  for (const [key, value] of Object.entries(rawArgs)) {
+    if (value === undefined) continue;
+    const schema = parameters.properties[key] as { type?: string; enum?: unknown[] } | undefined;
+    if (!schema) return { success: false, tool_name: toolName, error: `Unsupported field: ${key}.` };
+    const validType = schema.type === 'array' ? Array.isArray(value)
+      : schema.type === 'number' ? typeof value === 'number' && Number.isFinite(value)
+      : typeof value === schema.type;
+    if ((typeof value === 'number' && key !== 'delta_qty' && value < 0) || !validType || (schema.enum && !schema.enum.includes(value)) || (typeof value === 'string' && !value.trim())) {
+      return { success: false, tool_name: toolName, error: `Invalid value for ${key}. Please check the field.` };
+    }
+  }
+
+  // 2. Destructive Action Confirmation Gate
+  if (toolDef.metadata.isDestructive && rawArgs.confirmed !== true) {
+    const targetId = String(rawArgs.id || rawArgs.user_id || rawArgs.candidate_id || 'record');
+    return {
+      success: false,
+      requires_confirmation: true,
+      tool_name: toolName,
+      impact_summary: `Destructive action "${toolName}" targeting ID "${targetId}". This will modify or permanently delete state.`,
+      error: 'Confirmation required: To execute this high-privilege action, resend request with "confirmed: true".',
+    };
+  }
+
+  // 3. Scoped Database Execution
+  try {
+    switch (toolName) {
+      case 'business_get_brief':
+        return { success: true, tool_name: toolName, data: getBusinessBrief(db, user, companyId, rawArgs.focus as ModuleKey | undefined) };
+      // CRM Deals
+      case 'crm_list_deals': {
+        const q = String(rawArgs.q ?? '').trim().toLowerCase();
+        const rows = db
+          .prepare('SELECT id, title, account_name, value, stage, owner_name, close_date FROM crm_deals WHERE company_id = ?')
+          .all(companyId) as Array<Record<string, unknown>>;
+        const filtered = q
+          ? rows.filter(
+              (r) =>
+                String(r.title).toLowerCase().includes(q) ||
+                String(r.account_name).toLowerCase().includes(q) ||
+                String(r.owner_name).toLowerCase().includes(q) ||
+                String(r.stage).toLowerCase().includes(q)
+            )
+          : rows;
+        return { success: true, tool_name: toolName, data: filtered };
+      }
+
+      case 'crm_get_deal': {
+        const row = db
+          .prepare('SELECT id, title, account_name, value, stage, owner_name, close_date FROM crm_deals WHERE id = ? AND company_id = ?')
+          .get(String(rawArgs.id), companyId);
+        if (!row) return { success: false, tool_name: toolName, error: 'Deal not found in tenant scope.' };
+        return { success: true, tool_name: toolName, data: row };
+      }
+
+      case 'crm_create_deal': {
+        const id = createId('deal');
+        db.prepare(
+          `INSERT INTO crm_deals (id, company_id, title, account_name, value, stage, owner_name, close_date)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        ).run(
+          id,
+          companyId,
+          String(rawArgs.title),
+          String(rawArgs.account_name),
+          Number(rawArgs.value),
+          String(rawArgs.stage || 'Qualified'),
+          String(rawArgs.owner_name || user.fullName),
+          String(rawArgs.close_date || new Date().toISOString().slice(0, 10))
+        );
+        return { success: true, tool_name: toolName, data: { id, status: 'created' } };
+      }
+
+      case 'crm_update_deal': {
+        const keys = ['title', 'stage', 'value'].filter(key => rawArgs[key] !== undefined);
+        if (!keys.length) return { success: false, tool_name: toolName, error: 'Provide a title, stage or value to update.' };
+        const info = db.prepare(`UPDATE crm_deals SET ${keys.map(key => `${key} = ?`).join(', ')} WHERE id = ? AND company_id = ?`)
+          .run(...keys.map(key => rawArgs[key] as string | number), String(rawArgs.id), companyId);
+        return info.changes > 0
+          ? { success: true, tool_name: toolName, data: { id: rawArgs.id, updated: true } }
+          : { success: false, tool_name: toolName, error: 'Deal not found in tenant scope.' };
+      }
+
+      case 'crm_delete_deal': {
+        const info = db
+          .prepare('DELETE FROM crm_deals WHERE id = ? AND company_id = ?')
+          .run(String(rawArgs.id), companyId);
+        return { success: info.changes > 0, tool_name: toolName, data: { deleted_id: rawArgs.id } };
+      }
+
+      // CRM Contacts
+      case 'crm_list_contacts': {
+        const q = String(rawArgs.q ?? '').trim().toLowerCase();
+        const rows = db
+          .prepare('SELECT id, full_name, account_name, email, phone FROM crm_contacts WHERE company_id = ?')
+          .all(companyId) as Array<Record<string, unknown>>;
+        const filtered = q
+          ? rows.filter(
+              (r) =>
+                String(r.full_name).toLowerCase().includes(q) ||
+                String(r.email).toLowerCase().includes(q) ||
+                String(r.account_name).toLowerCase().includes(q)
+            )
+          : rows;
+        return { success: true, tool_name: toolName, data: filtered };
+      }
+
+      case 'crm_create_contact': {
+        const id = createId('con');
+        db.prepare(
+          `INSERT INTO crm_contacts (id, company_id, full_name, account_name, email, phone, owner_name)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`
+        ).run(
+          id,
+          companyId,
+          String(rawArgs.full_name),
+          String(rawArgs.account_name),
+          String(rawArgs.email),
+          String(rawArgs.phone || ''),
+          user.fullName
+        );
+        return { success: true, tool_name: toolName, data: { id, status: 'created' } };
+      }
+
+      case 'crm_delete_contact': {
+        const info = db
+          .prepare('DELETE FROM crm_contacts WHERE id = ? AND company_id = ?')
+          .run(String(rawArgs.id), companyId);
+        return { success: info.changes > 0, tool_name: toolName, data: { deleted_id: rawArgs.id } };
+      }
+
+      // Finance Invoices
+      case 'finance_list_invoices': {
+        const rows = db
+          .prepare('SELECT id, invoice_number, client_name, net_amount, tax_amount, total_amount, status, due_date FROM fin_invoices WHERE company_id = ?')
+          .all(companyId);
+        return { success: true, tool_name: toolName, data: filterToolRows(rows, rawArgs.q) };
+      }
+
+      case 'finance_create_invoice': {
+        const id = createId('inv');
+        const net = Number(rawArgs.net_amount);
+        const taxRate = Number(rawArgs.tax_rate_pct || 10);
+        const tax = Math.round(net * (taxRate / 100));
+        const total = net + tax;
+        db.prepare(
+          `INSERT INTO fin_invoices (id, company_id, invoice_number, client_name, net_amount, tax_amount, total_amount, status, due_date)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ).run(
+          id,
+          companyId,
+          String(rawArgs.invoice_number),
+          String(rawArgs.client_name),
+          net,
+          tax,
+          total,
+          String(rawArgs.status || 'sent'),
+          String(rawArgs.due_date)
+        );
+        return { success: true, tool_name: toolName, data: { id, invoice_number: rawArgs.invoice_number } };
+      }
+
+      case 'finance_delete_invoice': {
+        const info = db
+          .prepare('DELETE FROM fin_invoices WHERE id = ? AND company_id = ?')
+          .run(String(rawArgs.id), companyId);
+        return { success: info.changes > 0, tool_name: toolName, data: { deleted_id: rawArgs.id } };
+      }
+
+      case 'finance_get_gst_summary': {
+        const invoices = db
+          .prepare('SELECT net_amount, tax_amount, total_amount FROM fin_invoices WHERE company_id = ?')
+          .all(companyId) as Array<{ net_amount: number; tax_amount: number; total_amount: number }>;
+        const totalTaxCollected = invoices.reduce((acc, i) => acc + (i.tax_amount || 0), 0);
+        const totalNetSales = invoices.reduce((acc, i) => acc + (i.net_amount || 0), 0);
+        return {
+          success: true,
+          tool_name: toolName,
+          data: {
+            salesCount: invoices.length,
+            totalNetSales,
+            totalTaxCollected,
+            basReportingPeriod: 'Q4 2026',
+          },
+        };
+      }
+
+      // Inventory
+      case 'inventory_list_products': {
+        const rows = db
+          .prepare('SELECT id, sku, name, category, stock_qty, reorder_level, unit_price FROM inv_products WHERE company_id = ?')
+          .all(companyId);
+        return { success: true, tool_name: toolName, data: filterToolRows(rows, rawArgs.q) };
+      }
+
+      case 'inventory_create_product': {
+        const id = createId('prd');
+        db.prepare(
+          `INSERT INTO inv_products (id, company_id, sku, name, category, stock_qty, reorder_level, unit_price)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        ).run(
+          id,
+          companyId,
+          String(rawArgs.sku).toUpperCase(),
+          String(rawArgs.name),
+          String(rawArgs.category || 'General Equipment'),
+          Number(rawArgs.stock_qty || 0),
+          Number(rawArgs.reorder_level || 10),
+          Number(rawArgs.unit_price)
+        );
+        return { success: true, tool_name: toolName, data: { id, sku: rawArgs.sku } };
+      }
+
+      case 'inventory_create_stock_movement': {
+        const result = executeStockMovement(db, companyId, {
+          product_id: String(rawArgs.product_id),
+          delta_qty: Number(rawArgs.delta_qty),
+          reason: String(rawArgs.reason),
+        });
+        return { success: true, tool_name: toolName, data: result };
+      }
+
+      // HR Employees
+      case 'hr_list_employees': {
+        const rows = db
+          .prepare('SELECT id, full_name, email, role_title, department_name, status, hired_date FROM hr_employees WHERE company_id = ?')
+          .all(companyId);
+        return { success: true, tool_name: toolName, data: filterToolRows(rows, rawArgs.q) };
+      }
+
+      case 'hr_create_employee': {
+        const id = createId('emp');
+        db.prepare(
+          `INSERT INTO hr_employees (id, company_id, full_name, email, role_title, department_name, status, salary, hired_date)
+           VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?)`
+        ).run(
+          id,
+          companyId,
+          String(rawArgs.full_name),
+          String(rawArgs.email),
+          String(rawArgs.role_title),
+          String(rawArgs.department_name),
+          Number(rawArgs.salary || 120000),
+          new Date().toISOString().slice(0, 10)
+        );
+        return { success: true, tool_name: toolName, data: { id, status: 'created' } };
+      }
+
+      case 'hr_delete_employee': {
+        const info = db
+          .prepare('DELETE FROM hr_employees WHERE id = ? AND company_id = ?')
+          .run(String(rawArgs.id), companyId);
+        return { success: info.changes > 0, tool_name: toolName, data: { deleted_id: rawArgs.id } };
+      }
+
+      // Recruitment
+      case 'recruitment_list_candidates': {
+        const rows = db
+          .prepare('SELECT id, full_name, email, opening_title, department_name, stage, applied_date FROM rec_candidates WHERE company_id = ?')
+          .all(companyId);
+        return { success: true, tool_name: toolName, data: filterToolRows(rows, rawArgs.q) };
+      }
+
+      case 'recruitment_hire_candidate': {
+        const result = hireCandidateToHr(db, companyId, String(rawArgs.candidate_id));
+        return { success: true, tool_name: toolName, data: result };
+      }
+
+      // Customer Support
+      case 'support_list_tickets': {
+        const rows = db
+          .prepare('SELECT id, ticket_code, subject, customer_name, priority, status FROM sup_tickets WHERE company_id = ?')
+          .all(companyId);
+        return { success: true, tool_name: toolName, data: filterToolRows(rows, rawArgs.q) };
+      }
+
+      case 'support_create_ticket': {
+        const id = createId('tck');
+        const ticketCode = `TCK-${Math.floor(100 + Math.random() * 900)}`;
+        db.prepare(
+          `INSERT INTO sup_tickets (id, company_id, ticket_code, subject, customer_name, priority, status, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, 'open', ?)`
+        ).run(
+          id,
+          companyId,
+          ticketCode,
+          String(rawArgs.subject),
+          String(rawArgs.customer_name),
+          String(rawArgs.priority || 'medium'),
+          new Date().toISOString().slice(0, 19).replace('T', ' ')
+        );
+        return { success: true, tool_name: toolName, data: { id, ticket_code: ticketCode } };
+      }
+
+      // Projects
+      case 'projects_list_tasks': {
+        const rows = db
+          .prepare('SELECT id, project_name, title, assignee_name, priority, status, due_date FROM proj_tasks WHERE company_id = ?')
+          .all(companyId);
+        return { success: true, tool_name: toolName, data: filterToolRows(rows, rawArgs.q) };
+      }
+
+      case 'projects_create_task': {
+        const id = createId('tsk');
+        db.prepare(
+          `INSERT INTO proj_tasks (id, company_id, project_name, title, assignee_name, priority, status, due_date)
+           VALUES (?, ?, ?, ?, ?, ?, 'todo', ?)`
+        ).run(
+          id,
+          companyId,
+          String(rawArgs.project_name),
+          String(rawArgs.title),
+          String(rawArgs.assignee_name || user.fullName),
+          String(rawArgs.priority || 'standard'),
+          String(rawArgs.due_date || new Date().toISOString().slice(0, 10))
+        );
+        return { success: true, tool_name: toolName, data: { id, status: 'created' } };
+      }
+
+      // Team & Governance
+      case 'team_list_members': {
+        const rows = db
+          .prepare('SELECT id, email, full_name, role, allowed_modules, created_at FROM users WHERE company_id = ?')
+          .all(companyId);
+        return { success: true, tool_name: toolName, data: filterToolRows(rows, rawArgs.q) };
+      }
+
+      case 'team_update_member': {
+        const targetUserId = String(rawArgs.user_id);
+        const updates: string[] = [];
+        const bindings: Array<string | number | null> = [];
+
+        if (rawArgs.role) {
+          updates.push('role = ?');
+          bindings.push(String(rawArgs.role));
+        }
+        if (Array.isArray(rawArgs.allowed_modules)) {
+          updates.push('allowed_modules = ?');
+          bindings.push(JSON.stringify(rawArgs.allowed_modules));
+        }
+
+        if (updates.length === 0) {
+          return { success: false, tool_name: toolName, error: 'No updates provided.' };
+        }
+
+        bindings.push(targetUserId, companyId);
+        const info = db
+          .prepare(`UPDATE users SET ${updates.join(', ')} WHERE id = ? AND company_id = ?`)
+          .run(...(bindings as [string, ...string[]]));
+
+        return { success: info.changes > 0, tool_name: toolName, data: { user_id: targetUserId, updated: true } };
+      }
+
+      case 'audit_list_logs': {
+        const limit = Number(rawArgs.limit || 50);
+        const rows = db
+          .prepare('SELECT id, actor_name, actor_role, action, module_key, summary, created_at FROM audit_logs WHERE company_id = ? ORDER BY id DESC LIMIT ?')
+          .all(companyId, limit);
+        return { success: true, tool_name: toolName, data: filterToolRows(rows, rawArgs.q) };
+      }
+
+      case 'analytics_get_metrics': {
+        const summary = getCompanyAnalytics(db, companyId, user.allowedModules);
+        return { success: true, tool_name: toolName, data: summary.kpis };
+      }
+
+      default:
+        return { success: false, tool_name: toolName, error: `Handler not implemented for "${toolName}".` };
+    }
+  } catch (err) {
+    return {
+      success: false,
+      tool_name: toolName,
+      error: (err as Error).message,
+    };
+  }
+}
+
+interface MlxChatResponse {
+  choices?: Array<{
+    message?: {
+      role: string;
+      content: string | null;
+      tool_calls?: Array<{
+        id: string;
+        type: 'function';
+        function: {
+          name: string;
+          arguments: string;
+        };
+      }>;
+    };
+  }>;
+}
+
+/**
+ * Sends an OpenAI-compatible chat and tool-calling request to the local MLX server.
+ * Returns null if the local server is offline or unreachable.
+ */
+async function callLocalMlxServer(
+  user: UserProfile,
+  permittedTools: ToolSchema[],
+  cleanHistory: ChatMessage[],
+  latestPrompt: string
+): Promise<MlxChatResponse | null> {
+  const endpoint = process.env.MLX_SERVER_URL || 'http://localhost:8080/v1/chat/completions';
+  const systemPrompt = `You are the CipherSuite Stateless AI Execution Engine.
+Authenticated User Role: ${user.role}
+Authorized Business Modules: ${user.allowedModules.join(', ')}
+Permitted Tools (${permittedTools.length}): ${permittedTools.map((t) => t.function.name).join(', ')}
+Prior tool outputs and assistant responses are stripped from conversation history. Only execute tools requested by the latest user message; do not repeat earlier actions for acknowledgments. Execute actions strictly within authorized scope. Refuse unauthorized requests.`;
+
+  const messages = [
+    { role: 'system', content: systemPrompt },
+    ...cleanHistory.map((m) => ({
+      role: m.role,
+      content: m.content,
+      tool_calls: m.tool_calls,
+      tool_call_id: m.tool_call_id,
+      name: m.name,
+    })),
+    { role: 'user', content: latestPrompt },
+  ];
+
+  const toolsPayload = permittedTools.map((t) => ({
+    type: 'function',
+    function: {
+      name: t.function.name,
+      description: t.function.description,
+      parameters: t.function.parameters,
+    },
+  }));
+
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messages,
+        tools: toolsPayload.length > 0 ? toolsPayload : undefined,
+        temperature: 0.0,
+      }),
+      signal: AbortSignal.timeout(30000),
+    });
+
+    if (!res.ok) return null;
+    return (await res.json()) as MlxChatResponse;
+  } catch {
+    return null;
+  }
+}
+
+function formatToolResultSummary(
+  toolCalls: Array<{ name: string; result: ToolExecutionResult }>
+): string {
+  const sections: string[] = [];
+  for (const call of toolCalls) {
+    if (!call.result.success) {
+      sections.push(`Tool execution failed (${call.name}): ${call.result.error ?? 'The operation did not complete.'}`);
+      continue;
+    }
+    if (call.name === 'business_get_brief') {
+      sections.push(formatBusinessBrief(call.result.data as ReturnType<typeof getBusinessBrief>));
+      continue;
+    }
+    const sectionCount = sections.length;
+    const data = call.result.data;
+
+    if (Array.isArray(data)) {
+      if (data.length === 0) {
+        sections.push(`No records found for ${call.name}.`);
+        continue;
+      }
+
+      if (call.name === 'crm_list_deals') {
+        const rows = data as Array<{
+          id: string;
+          title: string;
+          account_name: string;
+          value: number;
+          stage: string;
+        }>;
+        const totalVal = rows.reduce((acc, r) => acc + (Number(r.value) || 0), 0);
+        const list = rows
+          .slice(0, 8)
+          .map(
+            (r) =>
+              `• **${r.title}** (${r.account_name}) — $${Number(r.value).toLocaleString()} · *${r.stage}*`
+          )
+          .join('\n');
+        const overflow = rows.length > 8 ? `\n*...and ${rows.length - 8} more deal(s)*` : '';
+        sections.push(
+          `### CRM Deals (${rows.length} total · $${totalVal.toLocaleString()} pipeline value)\n${list}${overflow}`
+        );
+      } else if (call.name === 'inventory_list_products') {
+        const rows = data as Array<{
+          id: string;
+          name: string;
+          sku: string;
+          category: string;
+          unit_price: number;
+          stock_qty: number;
+        }>;
+        const list = rows
+          .slice(0, 8)
+          .map(
+            (r) =>
+              `• **${r.name}** (SKU: \`${r.sku}\`, ${r.category}) — **${r.stock_qty} in stock** @ $${r.unit_price}`
+          )
+          .join('\n');
+        const overflow = rows.length > 8 ? `\n*...and ${rows.length - 8} more product(s)*` : '';
+        sections.push(`### Inventory Products (${rows.length} items)\n${list}${overflow}`);
+      } else if (call.name === 'hr_list_employees') {
+        const rows = data as Array<{
+          id: string;
+          full_name: string;
+          email: string;
+          department_name: string;
+          role_title: string;
+        }>;
+        const list = rows
+          .slice(0, 8)
+          .map((r) => `• **${r.full_name}** — ${r.role_title} (${r.department_name}) · \`${r.email}\``)
+          .join('\n');
+        const overflow = rows.length > 8 ? `\n*...and ${rows.length - 8} more employee(s)*` : '';
+        sections.push(`### Team Headcount (${rows.length} staff)\n${list}${overflow}`);
+      } else if (call.name === 'finance_list_invoices') {
+        const rows = data as Array<{
+          id: string;
+          invoice_number: string;
+          client_name: string;
+          total_amount: number;
+          status: string;
+          due_date: string;
+        }>;
+        const list = rows
+          .slice(0, 8)
+          .map(
+            (r) =>
+              `• **Invoice #${r.invoice_number}** (${r.client_name}) — $${Number(r.total_amount).toLocaleString()} · *${r.status}*`
+          )
+          .join('\n');
+        const overflow = rows.length > 8 ? `\n*...and ${rows.length - 8} more invoice(s)*` : '';
+        sections.push(`### Invoices (${rows.length} invoices)\n${list}${overflow}`);
+      } else if (call.name === 'crm_list_contacts') {
+        const rows = data as Array<{
+          id: string;
+          full_name: string;
+          account_name: string;
+          email: string;
+        }>;
+        const list = rows
+          .slice(0, 8)
+          .map((r) => `• **${r.full_name}** (${r.account_name ?? 'Contact'}) — \`${r.email}\``)
+          .join('\n');
+        const overflow = rows.length > 8 ? `\n*...and ${rows.length - 8} more contact(s)*` : '';
+        sections.push(`### CRM Contacts (${rows.length} contacts)\n${list}${overflow}`);
+      } else if (call.name === 'support_list_tickets') {
+        const rows = data as Array<{
+          id: string;
+          ticket_code: string;
+          subject: string;
+          priority: string;
+          status: string;
+        }>;
+        const list = rows
+          .slice(0, 8)
+          .map((r) => `• **#${r.ticket_code}**: ${r.subject} [${r.priority}] — *${r.status}*`)
+          .join('\n');
+        const overflow = rows.length > 8 ? `\n*...and ${rows.length - 8} more ticket(s)*` : '';
+        sections.push(`### Support Tickets (${rows.length} tickets)\n${list}${overflow}`);
+      }
+    }
+    if (sections.length === sectionCount) {
+      const tool = loadToolRegistry().find((item) => item.function.name === call.name);
+      const action = tool?.metadata.action;
+      if (action === 'list' || action === 'get' || action === 'get_gst_summary') {
+        sections.push(`Retrieved ${Array.isArray(data) ? data.length : data == null ? 0 : 1} record(s) using ${call.name}.`);
+      } else {
+        sections.push(`Completed ${call.name} successfully.`);
+      }
+    }
+  }
+  return sections.join('\n\n');
+}
+
+/**
+ * Stateless Orchestrator chat turn:
+ * 1. Sanitizes conversation history (zero data retention / strips raw payloads).
+ * 2. Injects ONLY tools permitted for requesting user.
+ * 3. Identifies tool calls and enforces scope & confirmation gates.
+ * 4. Returns results without retaining orchestrator state across turns.
+ */
+export async function processStatelessChat(
+  db: DatabaseSync,
+  user: UserProfile,
+  companyId: string,
+  history: ChatMessage[],
+  latestPrompt: string,
+  options: { confirmed?: boolean; readOnly?: boolean } = {}
+): Promise<OrchestratorResponse> {
+  // 1. Sanitize incoming conversation history (Zero Data Retention)
+  const cleanHistory = sanitizeConversationHistory(history);
+
+  // 2. Compute RBAC-filtered tool schemas for current user
+  const permittedTools = getFilteredToolRegistry(user).filter(tool => !options.readOnly || ['list', 'get', 'get_gst_summary'].includes(tool.metadata.action));
+  const permittedToolNames = new Set(permittedTools.map((t) => t.function.name));
+
+  const executedToolCalls: Array<{
+    name: string;
+    arguments: Record<string, unknown>;
+    result: ToolExecutionResult;
+  }> = [];
+
+  const promptLower = latestPrompt.toLowerCase().trim();
+
+  // Acknowledgments never authorize a new tool call, even with stale confirmation state.
+  if (
+    /^(?:ok|okay|got it|thanks|thank you|cool|sounds good|great|noted|understood)[.!]*$/i.test(promptLower)
+  ) {
+    return {
+      answer:
+        'Understood. Tell me what you’d like to do next.',
+      tool_calls_executed: [],
+      available_tools_count: permittedTools.length,
+      ephemeral_context_enforced: true,
+    };
+  }
+
+  const briefFocus: ModuleKey | undefined = /\boverdue invoices?\b/i.test(latestPrompt) ? 'finance'
+    : /\b(?:low stock|reorder|restock)\b/i.test(latestPrompt) ? 'inventory'
+    : /\b(?:urgent|critical) (?:support )?tickets?\b/i.test(latestPrompt) ? 'support'
+    : /\b(?:overdue|late) tasks?\b/i.test(latestPrompt) ? 'projects'
+    : /\b(?:delayed|stale|overdue) deals?\b/i.test(latestPrompt) ? 'crm' : undefined;
+  const wantsBrief = /\b(?:summarize my business|business (?:summary|briefing|health)|daily brief|what (?:needs|requires) (?:my )?attention|what should i (?:focus on|do next))\b/i.test(latestPrompt);
+  if (wantsBrief || briefFocus) {
+    if (briefFocus && !user.allowedModules.includes(briefFocus)) {
+      return { answer: `Access denied: Your account does not have permission for the ${briefFocus} module.`,
+        tool_calls_executed: [], available_tools_count: permittedTools.length, ephemeral_context_enforced: true };
+    }
+    const args = briefFocus ? { focus: briefFocus } : {};
+    const result = executeScopedTool(db, user, companyId, 'business_get_brief', args);
+    return { answer: result.success ? formatBusinessBrief(result.data as ReturnType<typeof getBusinessBrief>) : `Tool execution failed: ${result.error}`,
+      tool_calls_executed: [{ name: 'business_get_brief', arguments: args, result }],
+      available_tools_count: permittedTools.length, ephemeral_context_enforced: true };
+  }
+
+  // 3. Match Intent & Evaluate Pre-flight RBAC Boundary
+  let matchedToolName: string | null = null;
+  let toolArgs: Record<string, unknown> = {};
+
+  if (promptLower.includes('list deals') || promptLower.includes('show deals') || promptLower.includes('pipeline')) {
+    matchedToolName = 'crm_list_deals';
+  } else if (promptLower.includes('delete deal')) {
+    matchedToolName = 'crm_delete_deal';
+    const idMatch = /deal\s+([A-Za-z0-9_\-]+)/i.exec(latestPrompt);
+    toolArgs = { id: idMatch ? idMatch[1] : '', confirmed: options.confirmed };
+  } else if (promptLower.includes('list contacts') || promptLower.includes('show contacts')) {
+    matchedToolName = 'crm_list_contacts';
+  } else if (promptLower.includes('list invoices') || promptLower.includes('show invoices')) {
+    matchedToolName = 'finance_list_invoices';
+  } else if (promptLower.includes('delete invoice')) {
+    matchedToolName = 'finance_delete_invoice';
+    const idMatch = /invoice\s+([A-Za-z0-9_\-]+)/i.exec(latestPrompt);
+    toolArgs = { id: idMatch ? idMatch[1] : '', confirmed: options.confirmed };
+  } else if (promptLower.includes('gst') || promptLower.includes('bas')) {
+    matchedToolName = 'finance_get_gst_summary';
+  } else if (promptLower.includes('list products') || promptLower.includes('inventory stock')) {
+    matchedToolName = 'inventory_list_products';
+  } else if (promptLower.includes('list employees') || promptLower.includes('headcount')) {
+    matchedToolName = 'hr_list_employees';
+  } else if (promptLower.includes('hire candidate')) {
+    matchedToolName = 'recruitment_hire_candidate';
+    const idMatch = /candidate\s+([A-Za-z0-9_\-]+)/i.exec(latestPrompt);
+    toolArgs = { candidate_id: idMatch ? idMatch[1] : '', confirmed: options.confirmed };
+  } else if (promptLower.includes('list tickets') || promptLower.includes('support escalations')) {
+    matchedToolName = 'support_list_tickets';
+  } else if (/\b(?:list|show) (?:project )?tasks\b/.test(promptLower)) {
+    matchedToolName = 'projects_list_tasks';
+  } else if (/\b(?:list|show) (?:recruitment )?candidates\b/.test(promptLower)) {
+    matchedToolName = 'recruitment_list_candidates';
+  } else if (promptLower.includes('list team') || promptLower.includes('show users')) {
+    matchedToolName = 'team_list_members';
+  } else if (promptLower.includes('make admin') || promptLower.includes('change role')) {
+    matchedToolName = 'team_update_member';
+    toolArgs = { user_id: 'usr-target', role: 'admin', confirmed: options.confirmed };
+  } else if (promptLower.includes('audit log')) {
+    matchedToolName = 'audit_list_logs';
+  } else if (promptLower.includes('analytics') || promptLower.includes('metrics')) {
+    matchedToolName = 'analytics_get_metrics';
+  }
+
+  // Pre-flight RBAC Gate: If user targets a tool for which they lack module or role rights, fail closed!
+  if (matchedToolName && !permittedToolNames.has(matchedToolName)) {
+    const allTools = loadToolRegistry();
+    const targetTool = allTools.find((t) => t.function.name === matchedToolName);
+    const mod = targetTool?.metadata.moduleKey || 'governance';
+    const minRole = targetTool?.metadata.minRole || 'manager';
+
+    return {
+      answer: `Access denied: Your account role (${user.role}) does not have permission for the ${mod} module or requires ${minRole} privileges. No tool was executed.`,
+      tool_calls_executed: [],
+      available_tools_count: permittedTools.length,
+      ephemeral_context_enforced: true,
+    };
+  }
+
+  // 4. Attempt local MLX inference server (if online)
+  const mlxResponse = await callLocalMlxServer(user, permittedTools, cleanHistory, latestPrompt);
+
+  if (mlxResponse?.choices?.[0]?.message) {
+    const choiceMsg = mlxResponse.choices[0].message;
+    if (choiceMsg.tool_calls && choiceMsg.tool_calls.length > 0) {
+      if (choiceMsg.tool_calls.length > 8 || choiceMsg.tool_calls.some(call => !permittedToolNames.has(call.function.name))) {
+        return { answer: 'The proposed tool batch exceeded execution limits or included an unauthorized tool. No action was taken.',
+          tool_calls_executed: [], available_tools_count: permittedTools.length, ephemeral_context_enforced: true };
+      }
+      for (const call of choiceMsg.tool_calls) {
+        const tName = call.function.name;
+        if (!permittedToolNames.has(tName)) {
+          return {
+            answer: `Access denied: Your account role (${user.role}) does not have permission for the requested tool (${tName}). No action was taken.`,
+            tool_calls_executed: [],
+            available_tools_count: permittedTools.length,
+            ephemeral_context_enforced: true,
+          };
+        }
+
+        let parsedArgs: Record<string, unknown> = {};
+        try {
+          parsedArgs = JSON.parse(call.function.arguments || '{}');
+        } catch {
+          parsedArgs = {};
+        }
+        if (!parsedArgs || typeof parsedArgs !== 'object' || Array.isArray(parsedArgs)) {
+          parsedArgs = {};
+        }
+        if (loadToolRegistry().find(tool => tool.function.name === tName)?.metadata.isDestructive) {
+          parsedArgs.confirmed = options.confirmed === true;
+        }
+
+        const execResult = executeScopedTool(db, user, companyId, tName, parsedArgs);
+        executedToolCalls.push({
+          name: tName,
+          arguments: parsedArgs,
+          result: execResult,
+        });
+
+        if (execResult.requires_confirmation) {
+          return {
+            answer: `⚠️ Confirmation Required: ${execResult.impact_summary} Please confirm this action to proceed.`,
+            tool_calls_executed: executedToolCalls,
+            available_tools_count: permittedTools.length,
+            ephemeral_context_enforced: true,
+          };
+        }
+      }
+
+      const summary = formatToolResultSummary(executedToolCalls);
+      return {
+        answer: summary,
+        tool_calls_executed: executedToolCalls,
+        available_tools_count: permittedTools.length,
+        ephemeral_context_enforced: true,
+      };
+    } else if (choiceMsg.content && choiceMsg.content.trim()) {
+      return {
+        answer: choiceMsg.content.trim(),
+        tool_calls_executed: [],
+        available_tools_count: permittedTools.length,
+        ephemeral_context_enforced: true,
+      };
+    }
+  }
+
+  // 4. Permission Boundary Evaluation
+  if (matchedToolName) {
+    if (!permittedToolNames.has(matchedToolName)) {
+      // Permission refusal: user intent targets an unauthorized feature
+      const allTools = loadToolRegistry();
+      const targetTool = allTools.find((t) => t.function.name === matchedToolName);
+      const mod = targetTool?.metadata.moduleKey || 'governance';
+      const minRole = targetTool?.metadata.minRole || 'manager';
+
+      return {
+        answer: `Access denied: Your account role (${user.role}) does not have permission for the ${mod} module or requires ${minRole} privileges. No tool was executed.`,
+        tool_calls_executed: [],
+        available_tools_count: permittedTools.length,
+        ephemeral_context_enforced: true,
+      };
+    }
+
+    // Execute tool under live user scope
+    const execResult = executeScopedTool(db, user, companyId, matchedToolName, toolArgs);
+    executedToolCalls.push({
+      name: matchedToolName,
+      arguments: toolArgs,
+      result: execResult,
+    });
+
+    if (execResult.requires_confirmation) {
+      return {
+        answer: `⚠️ Confirmation Required: ${execResult.impact_summary} Please confirm this action to proceed.`,
+        tool_calls_executed: executedToolCalls,
+        available_tools_count: permittedTools.length,
+        ephemeral_context_enforced: true,
+      };
+    }
+
+    if (!execResult.success) {
+      return {
+        answer: `Tool execution failed: ${execResult.error}`,
+        tool_calls_executed: executedToolCalls,
+        available_tools_count: permittedTools.length,
+        ephemeral_context_enforced: true,
+      };
+    }
+
+    const summary = formatToolResultSummary([{ name: matchedToolName, result: execResult }]);
+    return {
+      answer: summary,
+      tool_calls_executed: executedToolCalls,
+      available_tools_count: permittedTools.length,
+      ephemeral_context_enforced: true,
+    };
+  }
+
+  return {
+    answer: `Stateless assistant ready. You have access to ${permittedTools.length} tools across your permitted departments (${user.allowedModules.join(', ')}). Requests run with your current permissions. Prior tool outputs and assistant responses are stripped from model history on subsequent turns.`,
+    tool_calls_executed: [],
+    available_tools_count: permittedTools.length,
+    ephemeral_context_enforced: true,
+  };
+}

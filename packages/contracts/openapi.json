@@ -1,0 +1,1625 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CipherSuite Seven Department Protocol",
+    "version": "1.0.0",
+    "description": "Contracts use opaque references and client redaction tokens. REST and RPC implementations must derive tenant and actor from a verified session."
+  },
+  "security": [
+    {
+      "BearerSession": []
+    }
+  ],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "health",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Service health."
+          }
+        }
+      }
+    },
+    "/intents": {
+      "post": {
+        "operationId": "submitSanitizedIntent",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SanitizedIntent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authorized record query or graph traversal result."
+          },
+          "202": {
+            "description": "A durable close-deal workflow was started or idempotently reused."
+          },
+          "422": {
+            "description": "Transform intent requires explicit sandbox plugin invocation."
+          },
+          "400": {
+            "description": "Invalid request contract."
+          },
+          "401": {
+            "description": "Authentication is missing, invalid or expired."
+          },
+          "403": {
+            "description": "Department entitlement or role denied."
+          }
+        }
+      }
+    },
+    "/workflows/{id}": {
+      "get": {
+        "operationId": "getWorkflow",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/OpaqueId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Workflow status for the authenticated actor and tenant."
+          },
+          "404": {
+            "description": "Workflow unavailable to this account."
+          },
+          "400": {
+            "description": "Invalid request contract."
+          },
+          "401": {
+            "description": "Authentication is missing, invalid or expired."
+          },
+          "403": {
+            "description": "Department entitlement or role denied."
+          }
+        }
+      }
+    },
+    "/rpc": {
+      "post": {
+        "operationId": "graphJsonRpc",
+        "description": "Graph service implements graph.upsertNode, graph.linkNodes, graph.findInfluencedAccountsSharingSupplier, graph.closeDeal and graph.restoreDeal. Other JSON-RPC interfaces are declared but not exposed by this service.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "./json-rpc.schema.json#/$defs/GraphRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Graph tool result."
+          },
+          "409": {
+            "description": "A graph mutation conflict requires review."
+          },
+          "400": {
+            "description": "Invalid request contract."
+          },
+          "401": {
+            "description": "Authentication is missing, invalid or expired."
+          },
+          "403": {
+            "description": "Department entitlement or role denied."
+          }
+        }
+      }
+    },
+    "/api/platform/records": {
+      "get": {
+        "operationId": "getPlatformRecords",
+        "security": [
+          {
+            "WorkspaceSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "department",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Department"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pseudonymous records from the existing ERP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformRecordList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request contract."
+          },
+          "401": {
+            "description": "Authentication is missing, invalid or expired."
+          },
+          "403": {
+            "description": "Department entitlement or role denied."
+          }
+        }
+      }
+    },
+    "/api/platform/config": {
+      "get": {
+        "operationId": "getPlatformConfiguration",
+        "security": [
+          {
+            "WorkspaceSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Company selection narrowed by user access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformConfiguration"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request contract."
+          },
+          "401": {
+            "description": "Authentication is missing, invalid or expired."
+          },
+          "403": {
+            "description": "Department entitlement or role denied."
+          }
+        }
+      },
+      "put": {
+        "operationId": "setPlatformConfiguration",
+        "security": [
+          {
+            "WorkspaceSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformConfigurationUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Company configuration updated by an administrator."
+          },
+          "400": {
+            "description": "Invalid request contract."
+          },
+          "401": {
+            "description": "Authentication is missing, invalid or expired."
+          },
+          "403": {
+            "description": "Department entitlement or role denied."
+          }
+        }
+      }
+    },
+    "/api/platform/service-records": {
+      "get": {
+        "operationId": "getServiceRecords",
+        "parameters": [
+          {
+            "name": "department",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Department"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Service-authenticated pseudonymous ERP records.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformRecordList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request contract."
+          },
+          "401": {
+            "description": "Authentication is missing, invalid or expired."
+          },
+          "403": {
+            "description": "Department entitlement or role denied."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerSession": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      },
+      "WorkspaceSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "bizsuite_sid"
+      }
+    },
+    "schemas": {
+      "Department": {
+        "type": "string",
+        "enum": [
+          "sales",
+          "support",
+          "inventory",
+          "billing",
+          "hr",
+          "analytics",
+          "security"
+        ]
+      },
+      "OpaqueId": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+        "maxLength": 128
+      },
+      "Principal": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tenantId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "manager",
+              "staff"
+            ]
+          },
+          "entitlements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Department"
+            },
+            "uniqueItems": true,
+            "maxItems": 7
+          },
+          "expiresAt": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "tenantId",
+          "subject",
+          "role",
+          "entitlements",
+          "expiresAt"
+        ]
+      },
+      "DepartmentListInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "department": {
+            "$ref": "#/components/schemas/Department"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 25
+          },
+          "cursor": {
+            "$ref": "#/components/schemas/OpaqueId"
+          }
+        },
+        "required": [
+          "department"
+        ]
+      },
+      "DepartmentRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "department": {
+            "$ref": "#/components/schemas/Department"
+          },
+          "entity": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "id": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "maxProperties": 64
+          }
+        },
+        "required": [
+          "department",
+          "entity",
+          "id",
+          "fields"
+        ]
+      },
+      "DealCloseInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tenantId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "actorId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "dealId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "productId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          }
+        },
+        "required": [
+          "tenantId",
+          "actorId",
+          "requestId",
+          "dealId",
+          "productId",
+          "quantity"
+        ]
+      },
+      "GraphReference": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "Account",
+              "Contact",
+              "Supplier",
+              "Invoice",
+              "Ticket",
+              "Employee",
+              "Product",
+              "Deal"
+            ]
+          },
+          "id": {
+            "$ref": "#/components/schemas/OpaqueId"
+          }
+        },
+        "required": [
+          "type",
+          "id"
+        ]
+      },
+      "GraphNode": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tenantId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "id": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Account",
+              "Contact",
+              "Supplier",
+              "Invoice",
+              "Ticket",
+              "Employee",
+              "Product",
+              "Deal"
+            ]
+          },
+          "properties": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "maxProperties": 32
+          }
+        },
+        "required": [
+          "tenantId",
+          "id",
+          "type",
+          "properties"
+        ]
+      },
+      "GraphEdge": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tenantId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "id": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "INFLUENCES",
+              "BUYS_FROM",
+              "SUPPLIES",
+              "HAS_DEAL",
+              "BILLED",
+              "OPENED",
+              "ASSIGNED_TO",
+              "EMPLOYS",
+              "RESERVED_FOR"
+            ]
+          },
+          "from": {
+            "$ref": "#/components/schemas/GraphReference"
+          },
+          "to": {
+            "$ref": "#/components/schemas/GraphReference"
+          }
+        },
+        "required": [
+          "tenantId",
+          "id",
+          "type",
+          "from",
+          "to"
+        ]
+      },
+      "GraphTraversalInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contactId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "maxHops": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4,
+            "default": 4
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 25
+          }
+        },
+        "required": [
+          "contactId"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error",
+          "code"
+        ]
+      },
+      "SanitizedIntent": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "integer",
+            "const": 1
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "department": {
+            "$ref": "#/components/schemas/Department"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "query",
+              "close_deal",
+              "transform"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "enum": [
+              "query records",
+              "list records",
+              "show records",
+              "department summary",
+              "find related accounts",
+              "close deal",
+              "transform data"
+            ]
+          },
+          "slots": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "dealId": {
+                "$ref": "#/components/schemas/OpaqueId"
+              },
+              "productId": {
+                "$ref": "#/components/schemas/OpaqueId"
+              },
+              "contactId": {
+                "$ref": "#/components/schemas/OpaqueId"
+              },
+              "accountId": {
+                "$ref": "#/components/schemas/OpaqueId"
+              },
+              "supplierId": {
+                "$ref": "#/components/schemas/OpaqueId"
+              },
+              "invoiceId": {
+                "$ref": "#/components/schemas/OpaqueId"
+              },
+              "ticketId": {
+                "$ref": "#/components/schemas/OpaqueId"
+              },
+              "employeeId": {
+                "$ref": "#/components/schemas/OpaqueId"
+              },
+              "pluginId": {
+                "$ref": "#/components/schemas/OpaqueId"
+              },
+              "recordId": {
+                "$ref": "#/components/schemas/OpaqueId"
+              },
+              "quantity": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              },
+              "maxHops": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "name": {
+                "type": "string",
+                "pattern": "^\\[PII_(?:NAME|EMAIL|MONEY|PHONE)_\\d{1,4}\\]$"
+              },
+              "email": {
+                "type": "string",
+                "pattern": "^\\[PII_(?:NAME|EMAIL|MONEY|PHONE)_\\d{1,4}\\]$"
+              },
+              "money": {
+                "type": "string",
+                "pattern": "^\\[PII_(?:NAME|EMAIL|MONEY|PHONE)_\\d{1,4}\\]$"
+              },
+              "phone": {
+                "type": "string",
+                "pattern": "^\\[PII_(?:NAME|EMAIL|MONEY|PHONE)_\\d{1,4}\\]$"
+              },
+              "customerName": {
+                "type": "string",
+                "pattern": "^\\[PII_(?:NAME|EMAIL|MONEY|PHONE)_\\d{1,4}\\]$"
+              },
+              "contactName": {
+                "type": "string",
+                "pattern": "^\\[PII_(?:NAME|EMAIL|MONEY|PHONE)_\\d{1,4}\\]$"
+              },
+              "amount": {
+                "type": "string",
+                "pattern": "^\\[PII_(?:NAME|EMAIL|MONEY|PHONE)_\\d{1,4}\\]$"
+              },
+              "salary": {
+                "type": "string",
+                "pattern": "^\\[PII_(?:NAME|EMAIL|MONEY|PHONE)_\\d{1,4}\\]$"
+              },
+              "price": {
+                "type": "string",
+                "pattern": "^\\[PII_(?:NAME|EMAIL|MONEY|PHONE)_\\d{1,4}\\]$"
+              },
+              "value": {
+                "type": "string",
+                "pattern": "^\\[PII_(?:NAME|EMAIL|MONEY|PHONE)_\\d{1,4}\\]$"
+              },
+              "total": {
+                "type": "string",
+                "pattern": "^\\[PII_(?:NAME|EMAIL|MONEY|PHONE)_\\d{1,4}\\]$"
+              },
+              "balance": {
+                "type": "string",
+                "pattern": "^\\[PII_(?:NAME|EMAIL|MONEY|PHONE)_\\d{1,4}\\]$"
+              }
+            },
+            "required": [],
+            "patternProperties": {
+              "^(?:(?:pii_)?(?:name|email|money|phone)_\\d{1,4})$": {
+                "type": "string",
+                "pattern": "^\\[PII_(?:NAME|EMAIL|MONEY|PHONE)_\\d{1,4}\\]$"
+              }
+            },
+            "maxProperties": 32
+          }
+        },
+        "required": [
+          "version",
+          "requestId",
+          "department",
+          "action",
+          "text",
+          "slots"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "close_deal"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "text": {
+                  "const": "close deal"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "transform"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "text": {
+                  "const": "transform data"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "query"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "text": {
+                  "not": {
+                    "enum": [
+                      "close deal",
+                      "transform data"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "SalesRecord": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DepartmentRecord"
+          },
+          {
+            "properties": {
+              "department": {
+                "const": "sales"
+              }
+            }
+          }
+        ]
+      },
+      "SupportRecord": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DepartmentRecord"
+          },
+          {
+            "properties": {
+              "department": {
+                "const": "support"
+              }
+            }
+          }
+        ]
+      },
+      "InventoryRecord": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DepartmentRecord"
+          },
+          {
+            "properties": {
+              "department": {
+                "const": "inventory"
+              }
+            }
+          }
+        ]
+      },
+      "BillingRecord": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DepartmentRecord"
+          },
+          {
+            "properties": {
+              "department": {
+                "const": "billing"
+              }
+            }
+          }
+        ]
+      },
+      "HrRecord": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DepartmentRecord"
+          },
+          {
+            "properties": {
+              "department": {
+                "const": "hr"
+              }
+            }
+          }
+        ]
+      },
+      "AnalyticsRecord": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DepartmentRecord"
+          },
+          {
+            "properties": {
+              "department": {
+                "const": "analytics"
+              }
+            }
+          }
+        ]
+      },
+      "SecurityRecord": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DepartmentRecord"
+          },
+          {
+            "properties": {
+              "department": {
+                "const": "security"
+              }
+            }
+          }
+        ]
+      },
+      "GraphUpsertParams": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "Account",
+              "Contact",
+              "Supplier",
+              "Invoice",
+              "Ticket",
+              "Employee",
+              "Product",
+              "Deal"
+            ]
+          },
+          "id": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Lead",
+              "Open",
+              "Qualified",
+              "Proposal",
+              "Negotiation",
+              "Won",
+              "Lost",
+              "active",
+              "inactive",
+              "open",
+              "closed",
+              "pending",
+              "paid",
+              "void"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "id"
+        ]
+      },
+      "GraphLinkParams": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "const": "INFLUENCES"
+              },
+              "from": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "Contact"
+                  },
+                  "id": {
+                    "$ref": "#/components/schemas/OpaqueId"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ]
+              },
+              "to": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "Account"
+                  },
+                  "id": {
+                    "$ref": "#/components/schemas/OpaqueId"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "from",
+              "to"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "const": "BUYS_FROM"
+              },
+              "from": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "Account"
+                  },
+                  "id": {
+                    "$ref": "#/components/schemas/OpaqueId"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ]
+              },
+              "to": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "Supplier"
+                  },
+                  "id": {
+                    "$ref": "#/components/schemas/OpaqueId"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "from",
+              "to"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "const": "SUPPLIES"
+              },
+              "from": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "Supplier"
+                  },
+                  "id": {
+                    "$ref": "#/components/schemas/OpaqueId"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ]
+              },
+              "to": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "Product"
+                  },
+                  "id": {
+                    "$ref": "#/components/schemas/OpaqueId"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "from",
+              "to"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "const": "HAS_DEAL"
+              },
+              "from": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "Account"
+                  },
+                  "id": {
+                    "$ref": "#/components/schemas/OpaqueId"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ]
+              },
+              "to": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "Deal"
+                  },
+                  "id": {
+                    "$ref": "#/components/schemas/OpaqueId"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "from",
+              "to"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "const": "BILLED"
+              },
+              "from": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "Account"
+                  },
+                  "id": {
+                    "$ref": "#/components/schemas/OpaqueId"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ]
+              },
+              "to": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "Invoice"
+                  },
+                  "id": {
+                    "$ref": "#/components/schemas/OpaqueId"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "from",
+              "to"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "const": "OPENED"
+              },
+              "from": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "Account"
+                  },
+                  "id": {
+                    "$ref": "#/components/schemas/OpaqueId"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ]
+              },
+              "to": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "Ticket"
+                  },
+                  "id": {
+                    "$ref": "#/components/schemas/OpaqueId"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "from",
+              "to"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "const": "ASSIGNED_TO"
+              },
+              "from": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "Ticket"
+                  },
+                  "id": {
+                    "$ref": "#/components/schemas/OpaqueId"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ]
+              },
+              "to": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "Employee"
+                  },
+                  "id": {
+                    "$ref": "#/components/schemas/OpaqueId"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "from",
+              "to"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "const": "EMPLOYS"
+              },
+              "from": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "Account"
+                  },
+                  "id": {
+                    "$ref": "#/components/schemas/OpaqueId"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ]
+              },
+              "to": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "Employee"
+                  },
+                  "id": {
+                    "$ref": "#/components/schemas/OpaqueId"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "from",
+              "to"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "const": "RESERVED_FOR"
+              },
+              "from": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "Product"
+                  },
+                  "id": {
+                    "$ref": "#/components/schemas/OpaqueId"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ]
+              },
+              "to": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "Deal"
+                  },
+                  "id": {
+                    "$ref": "#/components/schemas/OpaqueId"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "from",
+              "to"
+            ]
+          }
+        ]
+      },
+      "GraphTraversalParams": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contactId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 25
+          }
+        },
+        "required": [
+          "contactId"
+        ]
+      },
+      "GraphMutationParams": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "dealId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          }
+        },
+        "required": [
+          "dealId",
+          "requestId"
+        ]
+      },
+      "GraphDealCloseResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "dealId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "originalStage": {
+            "type": "string",
+            "enum": [
+              "Lead",
+              "Open",
+              "Qualified",
+              "Proposal",
+              "Negotiation",
+              "Won",
+              "Lost",
+              "active",
+              "inactive",
+              "open",
+              "closed",
+              "pending",
+              "paid",
+              "void"
+            ]
+          },
+          "status": {
+            "const": "Won"
+          }
+        },
+        "required": [
+          "dealId",
+          "requestId",
+          "originalStage",
+          "status"
+        ]
+      },
+      "GraphDealRestoreResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "dealId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "compensated": {
+            "const": true
+          }
+        },
+        "required": [
+          "dealId",
+          "requestId",
+          "compensated"
+        ]
+      },
+      "GraphTraversalRow": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "accountId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "supplierId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "influencedAccountId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          }
+        },
+        "required": [
+          "accountId",
+          "supplierId",
+          "influencedAccountId"
+        ]
+      },
+      "CloseDealParams": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "requestId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "dealId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "productId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          }
+        },
+        "required": [
+          "requestId",
+          "dealId",
+          "productId",
+          "quantity"
+        ]
+      },
+      "PlatformRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "deal",
+              "ticket",
+              "product",
+              "invoice",
+              "employee",
+              "activity_count",
+              "audit_event"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status"
+        ]
+      },
+      "PlatformRecordList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "department": {
+            "$ref": "#/components/schemas/Department"
+          },
+          "records": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/PlatformRecord"
+            }
+          }
+        },
+        "required": [
+          "department",
+          "records"
+        ]
+      },
+      "PlatformConfiguration": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "departments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Department"
+            },
+            "uniqueItems": true,
+            "maxItems": 7
+          },
+          "effectiveDepartments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Department"
+            },
+            "uniqueItems": true,
+            "maxItems": 7
+          },
+          "taxRatePct": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "departments",
+          "effectiveDepartments",
+          "taxRatePct"
+        ]
+      },
+      "PlatformConfigurationUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "departments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Department"
+            },
+            "uniqueItems": true,
+            "maxItems": 7
+          },
+          "taxRatePct": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "departments"
+        ]
+      },
+      "SandboxTransformParams": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "requestId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "pluginId": {
+            "$ref": "#/components/schemas/OpaqueId"
+          },
+          "input": {
+            "type": "string",
+            "maxLength": 16384
+          }
+        },
+        "required": [
+          "requestId",
+          "pluginId",
+          "input"
+        ]
+      }
+    }
+  }
+}

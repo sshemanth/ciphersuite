@@ -1,3 +1,6 @@
+import { livePlatformUser, verifyPlatformGateway, ensurePlatformSchema, gateLegacyModules, platformSession, platformConfiguration, configurePlatform, platformRecords, verifyPlatformBearer, runPlatformActivity } from './platform/bridge';
+import { ContractError, parseDepartment } from '../packages/contracts/src/index.js';
+import { ensureWorkbenchSchema, runWorkbenchTurn } from './execution/assistantWorkbench';
 import crypto from 'node:crypto';
 import { trustedSsoSubject } from './sso';
 import { DatabaseSync } from 'node:sqlite';
@@ -26,10 +29,27 @@ import {
   buildCsvDocument,
   buildContentSecurityPolicy,
   hashSessionToken,
+  isLoopbackHost,
+  isLoopbackOrigin,
   isSafeSameOrigin,
   SlidingWindowRateLimiter,
   validatePasswordStrength,
 } from './security';
+import { ProofReceipt, ExecutionPlan } from '../src/types/execution';
+import { calculatePlanHash } from './execution/canonical';
+import { PolicyGateError } from './execution/policyGate';
+import { verifyProofReceipt } from './execution/proofGenerator';
+import { IdempotencyError } from './execution/engine';
+import { processDialogue } from './execution/dialogueManager';
+import { ensureDialogueSchema } from './execution/dialogueSchema';
+import { executeReadyDialogue } from './execution/rufloExecutor';
+import { processStatelessChat, getFilteredToolRegistry, ChatMessage } from '../ai/orchestrator';
+import { ensureTrajectorySchema, rankRememberedHints } from './execution/trajectoryMemory';
+import { integrationStatus, scanWithSkillSpector } from './execution/runtimeIntegrations';
+import type { DialogueRequest } from '../src/types/dialogue';
+import { readBusinessConfiguration, writeBusinessConfiguration } from './execution/businessConfiguration';
+import { extractGroundedSlots } from './execution/modelRouter';
+import { routeConversation } from './execution/conversationRouter';
 
 interface AuthenticatedContext {
   user: UserProfile;
@@ -107,6 +127,10 @@ function slugifyCompany(name: string): string {
 }
 
 export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): express.Express {
+  ensureDialogueSchema(db);
+  ensureWorkbenchSchema(db);
+  ensurePlatformSchema(db);
+  ensureTrajectorySchema(db);
   const app = express();
   const rateLimiter = new SlidingWindowRateLimiter();
   const authRateLimit = options.authRateLimit ?? 30;
@@ -146,15 +170,16 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   app.use('/api', (req, res, next) => {
     if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
       const origin = req.headers.origin;
+      const isLoopback = origin ? isLoopbackOrigin(origin) && isLoopbackHost(req.headers.host) : false;
       // Never derive the expected origin from a caller-controlled forwarded host.
-      const host = process.env.PUBLIC_ORIGIN
+      const host = process.env.PUBLIC_ORIGIN && !isLoopback
         ? new URL(process.env.PUBLIC_ORIGIN).host
         : req.headers.host;
-      if (process.env.PUBLIC_ORIGIN && origin && origin !== process.env.PUBLIC_ORIGIN) {
+      if (process.env.PUBLIC_ORIGIN && origin && origin !== process.env.PUBLIC_ORIGIN && !isLoopback) {
         res.status(403).json({ error: 'Cross-origin mutation rejected.' });
         return;
       }
-      if (!isSafeSameOrigin(origin, host)) {
+      if (!isLoopback && !isSafeSameOrigin(origin, host)) {
         res.status(403).json({ error: 'Cross-origin mutation rejected by CSRF policy.' });
         return;
       }
@@ -528,7 +553,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         email: row.email,
         fullName: row.full_name,
         role: row.role as UserRole,
-        allowedModules,
+        allowedModules: gateLegacyModules(db,row.u_company_id,allowedModules),
         createdAt: row.u_created_at,
       },
       company: {
@@ -632,6 +657,37 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     }
     issueSession(req, res, user.id, user.company_id);
     res.redirect('/?view=login');
+  });
+
+  const requirePlatformSecurity: RequestHandler = (req,res,next) => {
+    if(!platformConfiguration(db,req.auth!.user).effectiveDepartments.includes('security')) {res.status(403).json({error:'Security department is disabled.'});return;}
+    next();
+  };
+  const platformError = (res: Response,error: unknown) => {
+    if(error instanceof PolicyGateError) {res.status(error.statusCode).json({error:error.message});return;}
+    if(error instanceof ContractError) {res.status(400).json({error:'Invalid platform request.'});return;}
+    res.status(503).json({error:'The autonomous platform is not available.'});
+  };
+  app.get('/api/platform/session', requireAuth, (req,res) => {
+    try {verifyPlatformGateway(req.headers.cookie,req.headers['x-platform-gateway-time'],req.headers['x-platform-gateway-proof']);res.json(platformSession(db,req.auth!.user));} catch(error) {platformError(res,error);}
+  });
+  app.get('/api/platform/config', requireAuth, (req,res) => {
+    try {res.json(platformConfiguration(db,req.auth!.user));} catch(error) {platformError(res,error);}
+  });
+  app.put('/api/platform/config', requireAuth, requireAdmin, (req,res) => {
+    try {res.json(configurePlatform(db,req.auth!.user,req.body));} catch(error) {platformError(res,error);}
+  });
+  app.get('/api/platform/records', requireAuth, (req,res) => {
+    try {res.json(platformRecords(db,req.auth!.user,parseDepartment(req.query.department)));} catch(error) {platformError(res,error);}
+  });
+  app.get('/api/platform/service-records', (req,res) => {
+    try {const principal=verifyPlatformBearer(req.headers.authorization);res.json(platformRecords(db,livePlatformUser(db,principal),parseDepartment(req.query.department)));}
+    catch(error) {platformError(res,error);}
+  });
+  app.post('/api/platform/activity', (req,res) => {
+    const quota=rateLimiter.consume(`platform:activity:${getClientIp(req)}`,300,60_000);
+    if(!quota.allowed) {res.status(429).json({error:'Activity quota exceeded.'});return;}
+    try {res.json(runPlatformActivity(db,verifyPlatformBearer(req.headers.authorization),req.body));} catch(error) {platformError(res,error);}
   });
 
   app.get('/api/auth/me', (req, res) => {
@@ -879,7 +935,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         email: row.email,
         fullName: row.full_name,
         role: row.role,
-        allowedModules: JSON.parse(row.allowed_modules) as ModuleKey[],
+        allowedModules: gateLegacyModules(db,row.company_id,JSON.parse(row.allowed_modules) as ModuleKey[]),
         createdAt: row.created_at,
       },
       company: {
@@ -1023,14 +1079,14 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   });
 
   // --- Security Audit Log (Admin only, company-scoped) ---
-  app.get('/api/audit-logs', requireAuth, requireAdmin, (req, res) => {
+  app.get('/api/audit-logs', requireAuth, requireAdmin, requirePlatformSecurity, (req, res) => {
     const moduleFilter = String(req.query.module ?? 'all');
     const logs = getCompanyAuditLogs(db, req.auth!.company.id, 100, moduleFilter);
     res.json({ logs });
   });
 
   // --- Team Management (Admin only) ---
-  app.get('/api/team', requireAuth, requireAdmin, (req, res) => {
+  app.get('/api/team', requireAuth, requireAdmin, requirePlatformSecurity, (req, res) => {
     const rows = db
       .prepare(
         'SELECT id, company_id, email, full_name, role, allowed_modules, created_at FROM users WHERE company_id = ? ORDER BY created_at ASC'
@@ -1050,7 +1106,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     });
   });
 
-  app.post('/api/team', requireAuth, requireAdmin, (req, res) => {
+  app.post('/api/team', requireAuth, requireAdmin, requirePlatformSecurity, (req, res) => {
     const { fullName, email, password, role, allowedModules } = req.body as {
       fullName?: string;
       email?: string;
@@ -1125,7 +1181,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     });
   });
 
-  app.put('/api/team/:id', requireAuth, requireAdmin, (req, res) => {
+  app.put('/api/team/:id', requireAuth, requireAdmin, requirePlatformSecurity, (req, res) => {
     const targetId = String(req.params.id);
     const existing = db
       .prepare('SELECT id, full_name, role FROM users WHERE id = ? AND company_id = ?')
@@ -1178,7 +1234,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     res.json({ ok: true });
   });
 
-  app.delete('/api/team/:id', requireAuth, requireAdmin, (req, res) => {
+  app.delete('/api/team/:id', requireAuth, requireAdmin, requirePlatformSecurity, (req, res) => {
     const targetId = String(req.params.id);
     if (targetId === req.auth!.user.id) {
       res.status(400).json({ error: 'You cannot remove your own active admin account.' });
@@ -1534,12 +1590,15 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       return;
     }
 
+    // Zero-Trust Guard: Cloud AI reasoning is restricted to administrator roles
+    const canUseCloudAi = Boolean(allowCloudAi) && req.auth!.user.role === 'admin';
+
     const aiResult = await processZeroHallucinationQuery(
       db,
       req.auth!.user,
       req.auth!.company.id,
       String(prompt).trim(),
-      { allowCloudAi: Boolean(allowCloudAi) }
+      { allowCloudAi: canUseCloudAi }
     );
 
     recordAuditLog(db, {
@@ -1555,6 +1614,244 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
     res.json(aiResult);
   });
+
+  // --- Autonomous AI Execution Engine ---
+  app.post('/api/ai/assist', requireAuth, asyncRoute(async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const rl = rateLimiter.consume(`ai:assist:${req.auth!.user.id}`, aiRateLimit, 60_000);
+    if (!rl.allowed) { res.setHeader('Retry-After','60'); res.status(429).json({error:'Assistant rate limit exceeded. Please wait.'}); return; }
+    const key=req.headers['x-idempotency-key'];
+    if(typeof key!=='string' || !req.body || typeof req.body!=='object' || Array.isArray(req.body)) {
+      res.status(400).json({error:'Provide a prompt and X-Idempotency-Key.'}); return;
+    }
+    try { res.json(await runWorkbenchTurn(db,req.auth!.user,req.body,key)); }
+    catch(error) {
+      if(error instanceof PolicyGateError || error instanceof IdempotencyError) {res.status(error.statusCode).json({error:error.message});return;}
+      res.status(500).json({error:'The assistant request could not be completed. Retry with the same request key to check its status.'});
+    }
+  }));
+  app.post('/api/ai/route', requireAuth, (req, res) => {
+    try { res.json(routeConversation(db,req.auth!.user,req.body?.prompt)); }
+    catch(error) {
+      if(error instanceof PolicyGateError) {res.status(error.statusCode).json({error:error.message});return;}
+      res.status(500).json({error:'Could not route this request.'});
+    }
+  });
+  app.get('/api/ai/context', requireAuth, (req, res) => {
+    res.json(readBusinessConfiguration(db, req.auth!.user));
+  });
+  app.put('/api/ai/context', requireAuth, requireAdmin, (req, res) => {
+    try {
+      res.json(writeBusinessConfiguration(db, req.auth!.user, req.body));
+    } catch (error) {
+      if (error instanceof PolicyGateError) { res.status(error.statusCode).json({ error: error.message }); return; }
+      throw error;
+    }
+  });
+  const canReadAiArtifact = (user: UserProfile, plan: ExecutionPlan): boolean => {
+    if (plan.metadata.requestedByUserId !== user.id || plan.steps.some(step => !user.allowedModules.includes(step.moduleKey))) return false;
+    if (plan.context) {
+      const configuration = readBusinessConfiguration(db,user);
+      if (!configuration.settings || plan.steps.some(step => !configuration.settings!.unlockedDepartments.includes(step.moduleKey))) return false;
+    }
+    return true;
+  };
+  app.post('/api/ai/execute', requireAuth, asyncRoute(async (req, res) => {
+    const rl = rateLimiter.consume(`ai:exec:${req.auth!.user.id}`, aiRateLimit, 60_000);
+    if (!rl.allowed) {
+      res.setHeader('Retry-After', '60');
+      res.status(429).json({ error: 'AI execution rate limit exceeded. Please wait.' });
+      return;
+    }
+
+    const body = req.body ?? {};
+    if (typeof body !== 'object' || Array.isArray(body) || typeof body.prompt !== 'string' || body.prompt.length > 4000 ||
+      typeof body.activeDepartment !== 'string' || ('dryRun' in body && typeof body.dryRun !== 'boolean')) {
+      res.status(400).json({ error: 'Provide a prompt and an active department.' });
+      return;
+    }
+    if (Object.keys(body).some(key => !['prompt','activeDepartment','dialogueId','revision','answers','dryRun'].includes(key))) {
+      res.status(400).json({ error: 'Unknown execution request field. Tenant, role and business scope are resolved from your session.' });
+      return;
+    }
+
+    const headerKey = req.headers['x-idempotency-key'];
+    if (typeof headerKey !== 'string' || !/^[A-Za-z0-9_.:-]{8,160}$/.test(headerKey)) {
+      res.status(400).json({ error: 'A valid X-Idempotency-Key header is required.' });
+      return;
+    }
+    try {
+      // Scan all request-controlled material before even persisting dialogue turns.
+      await scanWithSkillSpector({ prompt: body.prompt, answers: body.answers ?? {} });
+      const groundedAnswers = await extractGroundedSlots(db, req.auth!.user, { ...body, idempotencyKey: headerKey } as DialogueRequest);
+      const response = processDialogue(db, req.auth!.user, {
+        ...body, answers: { ...groundedAnswers, ...(body.answers ?? {}) }, idempotencyKey: headerKey,
+      } as DialogueRequest);
+      response.dialogue.hints = rankRememberedHints(db, response.dialogue);
+      if (response.dialogue.status !== 'READY' || !response.plan) {
+        res.json({ dialogue: response.dialogue });
+        return;
+      }
+      const result = await executeReadyDialogue(db, req.auth!.user, response.dialogue, response.plan, {
+        dryRun: body.dryRun === true, ipAddress: getClientIp(req),
+      });
+
+      if (result.cached) {
+        res.setHeader('X-Idempotency-Cache', 'HIT');
+      }
+
+      if (!result.success) {
+        res.status(500).json({
+          error: result.error || 'Execution failed and was rolled back.',
+          receipt: result.receipt,
+        });
+        return;
+      }
+
+      res.json({ dialogue: response.dialogue, receipt: result.receipt, cached: result.cached ?? false });
+    } catch (err) {
+      if (err instanceof PolicyGateError) {
+        res.status(err.statusCode).json({ error: err.message });
+        return;
+      }
+      if (err instanceof IdempotencyError) {
+        if (err.statusCode === 409) {
+          res.setHeader('Retry-After', '3');
+        }
+        res.status(err.statusCode).json({ error: err.message });
+        return;
+      }
+      res.status(500).json({ error: (err as Error).message });
+    }
+  }));
+
+  app.get('/api/ai/proofs/:receiptId', requireAuth, (req, res) => {
+    const receiptId = String(req.params.receiptId);
+    const companyId = req.auth!.company.id;
+
+    const row = db
+      .prepare('SELECT receipt_json FROM ai_proof_receipts WHERE id = ? AND company_id = ?')
+      .get(receiptId, companyId) as { receipt_json: string } | undefined;
+
+    if (!row) {
+      res.status(404).json({ error: 'Proof receipt not found in your company.' });
+      return;
+    }
+
+    const receipt = JSON.parse(row.receipt_json) as ProofReceipt;
+    if (receipt.actorUserId !== req.auth!.user.id || receipt.stepProofs.some(step => !req.auth!.user.allowedModules.includes(step.moduleKey))) {
+      res.status(404).json({ error: 'Proof receipt not found in your account.' });
+      return;
+    }
+    const planRow = db
+      .prepare('SELECT plan_json FROM ai_execution_plans WHERE id = ? AND company_id = ?')
+      .get(receipt.executionId, companyId) as { plan_json: string } | undefined;
+
+    const planHash = planRow ? calculatePlanHash(JSON.parse(planRow.plan_json)) : '';
+    if (!planRow || !canReadAiArtifact(req.auth!.user, JSON.parse(planRow.plan_json))) {
+      res.status(404).json({ error: 'Proof receipt not found in your account.' });
+      return;
+    }
+    const verified = verifyProofReceipt(receipt, planHash);
+
+    res.json({ receipt, verified });
+  });
+
+  app.get('/api/ai/executions/:executionId', requireAuth, (req, res) => {
+    const executionId = String(req.params.executionId);
+    const companyId = req.auth!.company.id;
+
+    const execRow = db
+      .prepare('SELECT * FROM ai_execution_plans WHERE id = ? AND company_id = ?')
+      .get(executionId, companyId) as
+      | {
+          id: string;
+          company_id: string;
+          user_id: string;
+          idempotency_key: string;
+          prompt: string;
+          status: string;
+          plan_json: string;
+          error_message: string | null;
+          created_at: string;
+          completed_at: string | null;
+        }
+      | undefined;
+
+    if (!execRow || execRow.user_id !== req.auth!.user.id || !canReadAiArtifact(req.auth!.user, JSON.parse(execRow.plan_json))) {
+      res.status(404).json({ error: 'Execution record not found in your company.' });
+      return;
+    }
+
+    const receiptRow = db
+      .prepare(
+        'SELECT receipt_json FROM ai_proof_receipts WHERE execution_id = ? AND company_id = ?'
+      )
+      .get(executionId, companyId) as { receipt_json: string } | undefined;
+
+    res.json({
+      execution: {
+        id: execRow.id,
+        companyId: execRow.company_id,
+        userId: execRow.user_id,
+        idempotencyKey: execRow.idempotency_key,
+        prompt: execRow.prompt,
+        status: execRow.status,
+        errorMessage: execRow.error_message,
+        createdAt: execRow.created_at,
+        completedAt: execRow.completed_at,
+        plan: JSON.parse(execRow.plan_json),
+      },
+      receipt: receiptRow ? JSON.parse(receiptRow.receipt_json) : null,
+    });
+  });
+
+  // --- Stateless, Zero-Data-Retention AI Orchestrator Endpoints ---
+  app.get('/api/ai/tools', requireAuth, (req, res) => {
+    res.setHeader('X-Conversation-History', 'tool-outputs-and-assistant-text-stripped');
+    res.setHeader('X-Ephemeral-Context', 'true');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+
+    const tools = getFilteredToolRegistry(req.auth!.user);
+    res.json({
+      role: req.auth!.user.role,
+      allowedModules: req.auth!.user.allowedModules,
+      toolsCount: tools.length,
+      tools,
+    });
+  });
+
+  app.post('/api/ai/chat', requireAuth, asyncRoute(async (req, res) => {
+    res.setHeader('X-Conversation-History', 'tool-outputs-and-assistant-text-stripped');
+    res.setHeader('X-Ephemeral-Context', 'true');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+
+    const body = req.body || {};
+    const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : typeof body.message === 'string' ? body.message.trim() : '';
+    if (!prompt) {
+      res.status(400).json({ error: 'Prompt is required.' });
+      return;
+    }
+
+    const rawHistory = Array.isArray(body.messages) ? (body.messages as ChatMessage[]) : [];
+    const confirmed = Boolean(body.confirmed);
+
+    const result = await processStatelessChat(
+      db,
+      req.auth!.user,
+      req.auth!.company.id,
+      rawHistory,
+      prompt,
+      { confirmed }
+    );
+
+    res.json({
+      answer: result.answer,
+      toolCallsExecuted: result.tool_calls_executed,
+      availableToolsCount: result.available_tools_count,
+      ephemeralContextEnforced: result.ephemeral_context_enforced,
+    });
+  }));
 
   // --- Obsidian + Graphify Tenant Brain Vault Export ---
   app.get('/api/automation/export-vault', requireAuth, (req, res) => {

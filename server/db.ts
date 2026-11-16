@@ -409,6 +409,47 @@ export function initializeSchema(db: DatabaseSync): void {
       created_at TEXT NOT NULL
     );
 
+    -- Autonomous AI Execution Engine Tables
+    CREATE TABLE IF NOT EXISTS ai_idempotency_records (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL,
+      idempotency_key TEXT NOT NULL,
+      plan_hash TEXT NOT NULL,
+      status TEXT NOT NULL CHECK(status IN ('IN_PROGRESS', 'COMPLETED', 'FAILED', 'ROLLED_BACK')),
+      receipt_id TEXT,
+      created_at TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      UNIQUE(company_id, idempotency_key)
+    );
+
+    CREATE TABLE IF NOT EXISTS ai_execution_plans (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL,
+      idempotency_key TEXT NOT NULL,
+      prompt TEXT NOT NULL,
+      status TEXT NOT NULL CHECK(status IN ('PENDING', 'VALIDATING', 'EXECUTING', 'COMPLETED', 'ROLLING_BACK', 'ROLLED_BACK', 'FAILED')),
+      plan_json TEXT NOT NULL,
+      error_message TEXT,
+      created_at TEXT NOT NULL,
+      completed_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS ai_proof_receipts (
+      id TEXT PRIMARY KEY,
+      execution_id TEXT NOT NULL REFERENCES ai_execution_plans(id) ON DELETE CASCADE,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      actor_user_id TEXT NOT NULL,
+      idempotency_key TEXT NOT NULL,
+      status TEXT NOT NULL CHECK(status IN ('COMPLETED', 'ROLLED_BACK', 'FAILED')),
+      prompt TEXT NOT NULL,
+      merkle_root TEXT NOT NULL,
+      verification_seal TEXT NOT NULL,
+      receipt_json TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_users_company ON users(company_id);
     CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_audit_company ON audit_logs(company_id, created_at);
@@ -427,5 +468,9 @@ export function initializeSchema(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_ai_embeddings_company ON ai_embeddings(company_id, module_name);
     CREATE INDEX IF NOT EXISTS idx_ai_playbooks_company ON ai_playbooks(company_id, status);
     CREATE INDEX IF NOT EXISTS idx_ai_citations_audit ON ai_audit_citations(company_id, user_id);
+    CREATE INDEX IF NOT EXISTS idx_ai_idempotency_key ON ai_idempotency_records(company_id, idempotency_key);
+    CREATE INDEX IF NOT EXISTS idx_ai_execution_company ON ai_execution_plans(company_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_ai_proof_receipts_lookup ON ai_proof_receipts(company_id, idempotency_key);
+    CREATE INDEX IF NOT EXISTS idx_ai_proof_receipts_execution ON ai_proof_receipts(execution_id);
   `);
 }

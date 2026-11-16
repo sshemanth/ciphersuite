@@ -84,10 +84,10 @@ export function BizSidebar({
   const renderRail = (isMobile: boolean) => {
     const isCollapsed = !isMobile && collapsed;
     return (
-      <div className="flex flex-col h-full bg-[#0F2A4A] text-white select-none">
+      <div className="flex flex-col h-full bg-[#F1F5F9] text-slate-900 select-none">
         {/* Brand Header */}
         <div
-          className={`flex items-center h-16 border-b border-white/10 shrink-0 ${
+          className={`flex items-center h-16 border-b border-slate-200 shrink-0 ${
             isCollapsed ? 'justify-center px-2' : 'justify-between px-5'
           }`}
         >
@@ -95,10 +95,10 @@ export function BizSidebar({
             <CipherLogo className="w-8 h-8" />
             {!isCollapsed && (
               <div className="min-w-0">
-                <span className="font-display font-semibold text-[16px] tracking-tight text-white block truncate">
-                  Cipher<span className="text-[#38BDF8]">Suite</span>
+                <span className="font-display font-bold text-[16px] tracking-tight text-slate-900 block truncate">
+                  Cipher<span className="text-sky-600">Suite</span>
                 </span>
-                <span className="font-mono text-[11px] text-[#7A92B7] block truncate">
+                <span className="font-mono text-xs font-semibold text-slate-600 block truncate">
                   {company.name}
                 </span>
               </div>
@@ -109,7 +109,7 @@ export function BizSidebar({
               type="button"
               onClick={onCloseMobile}
               aria-label="Close navigation menu"
-              className="p-2 rounded text-white/70 hover:text-white hover:bg-white/10"
+              className="p-2 rounded text-slate-700 hover:text-slate-950 hover:bg-slate-200"
             >
               <X className="w-5 h-5" />
             </button>
@@ -118,7 +118,7 @@ export function BizSidebar({
               type="button"
               onClick={onToggleCollapse}
               aria-label={isCollapsed ? 'Expand navigation rail' : 'Collapse navigation rail'}
-              className="hidden md:flex items-center justify-center w-7 h-7 rounded text-[#B0C8F0] hover:text-white hover:bg-white/10"
+              className="hidden md:flex items-center justify-center w-7 h-7 rounded text-slate-600 hover:text-slate-950 hover:bg-slate-200"
             >
               {isCollapsed ? (
                 <ChevronRight className="w-4 h-4" />
@@ -136,13 +136,13 @@ export function BizSidebar({
         >
           {groups.map((group) => {
             const items = permittedModules.filter((m) => m.group === group.id);
-            const showTeamLink = group.id === 'governance' && user.role === 'admin';
+            const showTeamLink = group.id === 'governance' && user.role === 'admin' && user.allowedModules.includes('automation');
             if (items.length === 0 && !showTeamLink) return null;
 
             return (
               <div key={group.id} className="space-y-1">
                 {!isCollapsed && (
-                  <p className="px-3 pb-1 font-mono text-[11px] font-medium text-[#7A92B7]">
+                  <p className="px-3 pb-1 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-600">
                     {group.label}
                   </p>
                 )}
@@ -160,16 +160,16 @@ export function BizSidebar({
                         isCollapsed ? 'justify-center px-0' : ''
                       } ${
                         active
-                          ? 'bg-gradient-to-r from-[#0284C7]/20 to-[#0284C7]/5 text-white font-semibold shadow-inner'
-                          : 'text-[#D4E3FF]/75 hover:bg-white/5 hover:text-white'
+                          ? 'bg-white text-blue-900 font-bold border border-slate-300 shadow-xs'
+                          : 'text-slate-700 hover:bg-slate-200/70 hover:text-slate-950 font-medium'
                       }`}
                     >
                       {active && !isCollapsed && (
-                        <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-[#38BDF8] shadow-[0_0_8px_#38BDF8]" />
+                        <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-blue-600" />
                       )}
                       <Icon
                         className={`w-4 h-4 shrink-0 transition-transform ${
-                          active ? 'text-[#38BDF8] scale-105' : 'text-[#7A92B7]'
+                          active ? 'text-blue-600 scale-105' : 'text-slate-600'
                         }`}
                         aria-hidden="true"
                       />
@@ -190,16 +190,16 @@ export function BizSidebar({
                       isCollapsed ? 'justify-center px-0' : ''
                     } ${
                       activeView === 'team'
-                        ? 'bg-gradient-to-r from-[#0284C7]/20 to-[#0284C7]/5 text-white font-semibold shadow-inner'
-                        : 'text-[#D4E3FF]/75 hover:bg-white/5 hover:text-white'
+                        ? 'bg-white text-blue-900 font-bold border border-slate-300 shadow-xs'
+                        : 'text-slate-700 hover:bg-slate-200/70 hover:text-slate-950 font-medium'
                     }`}
                   >
                     {activeView === 'team' && !isCollapsed && (
-                      <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-[#38BDF8] shadow-[0_0_8px_#38BDF8]" />
+                      <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-blue-600" />
                     )}
                     <Users
                       className={`w-4 h-4 shrink-0 transition-transform ${
-                        activeView === 'team' ? 'text-[#38BDF8] scale-105' : 'text-[#7A92B7]'
+                        activeView === 'team' ? 'text-blue-600 scale-105' : 'text-slate-600'
                       }`}
                       aria-hidden="true"
                     />
@@ -214,12 +214,12 @@ export function BizSidebar({
         </nav>
 
         {/* Operator Profile & Sign Out */}
-        <div className="border-t border-white/10 p-3.5 shrink-0 space-y-2.5">
+        <div className="border-t border-slate-200 p-3.5 shrink-0 space-y-2.5">
           {onViewLanding && !isCollapsed && (
             <button
               type="button"
               onClick={onViewLanding}
-              className="w-full h-8 px-3 rounded border border-white/15 text-xs font-medium text-[#D4E3FF] hover:text-white hover:bg-white/10 transition-colors text-left"
+              className="w-full h-8 px-3 rounded border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:text-slate-950 hover:bg-slate-100 transition-colors text-left"
             >
               Product overview
             </button>
@@ -227,15 +227,15 @@ export function BizSidebar({
           <div className={`flex items-center gap-2.5 ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
             <div className="flex items-center gap-2.5 min-w-0">
               <div
-                className="w-8 h-8 rounded-full bg-[#186777] text-white font-display font-semibold text-xs flex items-center justify-center shrink-0"
+                className="w-8 h-8 rounded-full bg-slate-200 text-slate-900 font-display font-bold text-xs flex items-center justify-center shrink-0 border border-slate-300"
                 aria-hidden="true"
               >
                 {initials}
               </div>
               {!isCollapsed && (
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-white truncate">{user.fullName}</p>
-                  <p className="font-mono text-[11px] text-[#B0C8F0] truncate">
+                  <p className="text-xs font-bold text-slate-900 truncate">{user.fullName}</p>
+                  <p className="font-mono text-[11px] text-slate-600 font-semibold truncate">
                     {user.role} · {user.allowedModules.length} modules
                   </p>
                 </div>
@@ -247,7 +247,7 @@ export function BizSidebar({
                 onClick={onLogout}
                 aria-label="Sign out"
                 title="Sign out"
-                className="p-2 rounded text-[#B0C8F0] hover:text-white hover:bg-white/10 shrink-0"
+                className="p-2 rounded text-slate-600 hover:text-slate-950 hover:bg-slate-200 shrink-0"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -276,7 +276,7 @@ export function BizSidebar({
           aria-label="Mobile Navigation"
         >
           <div
-            className="fixed inset-0 bg-[#0F2A4A]/40"
+            className="fixed inset-0 bg-[#F1F5F9]/40"
             onClick={onCloseMobile}
             aria-hidden="true"
           />

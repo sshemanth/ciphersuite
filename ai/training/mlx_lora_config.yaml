@@ -1,0 +1,39 @@
+# ==============================================================================
+# Apple Silicon (16 GB Unified Memory) QLoRA Configuration
+# Target: mlx-community/Qwen3.5-9B-MLX-4bit
+# Peak RAM Budget: < 12.0 GB (leaves > 4.0 GB for macOS and system buffers)
+# ==============================================================================
+
+# Model and training target
+model: "mlx-community/Qwen3.5-9B-MLX-4bit"
+train: true
+data: "ai/training/data"
+fine_tune_type: "lora"
+
+# Optimization: AdamW with low-rank adaptation
+optimizer: "adamw"
+learning_rate: 0.0001
+iters: 300
+batch_size: 1
+grad_accumulation_steps: 1
+
+# Memory-critical parameters for 16 GB Apple Silicon
+num_layers: 8                # Fine-tune top 8 layers to limit activation footprint
+max_seq_length: 1024         # Bound KV and sequence attention buffers
+grad_checkpoint: true        # Recompute activations during backward pass (~60% memory savings)
+
+# LoRA Hyperparameters (rank 8, alpha 16 -> scale = 2.0, dropout 0.05)
+lora_parameters:
+  rank: 8
+  alpha: 16
+  scale: 2.0
+  dropout: 0.05
+
+# Evaluation & Checkpointing
+mask_prompt: true            # Compute loss strictly on assistant completions / tool calls
+steps_per_report: 10         # Log progress every 10 steps
+steps_per_eval: 50           # Evaluate validation loss every 50 steps
+val_batches: 10              # Use 10 validation batches
+save_every: 50               # Save checkpoints every 50 iterations
+adapter_path: "ai/adapters/crm-qwen35-9b"
+seed: 42

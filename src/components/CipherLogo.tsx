@@ -26,8 +26,8 @@ export function CipherLogo({
             <stop offset="100%" stopColor="#0284C7" />
           </linearGradient>
           <linearGradient id="logo-surface" x1="24" y1="4" x2="24" y2="44" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#1E293B" />
-            <stop offset="100%" stopColor="#0F172A" />
+            <stop offset="0%" stopColor="#FFFFFF" />
+            <stop offset="100%" stopColor="#F1F5F9" />
           </linearGradient>
         </defs>
 
@@ -41,10 +41,10 @@ export function CipherLogo({
         />
 
         {/* Left Isometric Facet */}
-        <path d="M24 24L6 14V34L24 44V24Z" fill="#0F2A4A" fillOpacity="0.9" />
+        <path d="M24 24L6 14V34L24 44V24Z" fill="#E2E8F0" fillOpacity="0.9" />
 
         {/* Right Isometric Facet */}
-        <path d="M24 24L42 14V34L24 44V24Z" fill="#0A192F" fillOpacity="0.95" />
+        <path d="M24 24L42 14V34L24 44V24Z" fill="#E2E8F0" fillOpacity="0.95" />
 
         {/* Top Geometric Facet */}
         <path d="M24 4L42 14L24 24L6 14L24 4Z" fill="url(#logo-accent)" fillOpacity="0.85" />
@@ -52,7 +52,7 @@ export function CipherLogo({
         {/* Inner Cipher Core */}
         <path
           d="M24 16L32 21V29L24 34L16 29V21L24 16Z"
-          fill="#0F172A"
+          fill="#E2E8F0"
           stroke="#38BDF8"
           strokeWidth="1.5"
           strokeLinejoin="round"

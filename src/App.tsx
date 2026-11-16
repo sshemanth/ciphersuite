@@ -53,6 +53,7 @@ function BusinessApp() {
   const [contactModalOpen, setContactModalOpen] = useState(false);
 
   const [activeView, setActiveView] = useState<WorkspaceView>('analytics');
+  const [assistantDestination,setAssistantDestination] = useState<{module:ModuleKey;entity:string}|null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -80,7 +81,7 @@ function BusinessApp() {
           unreadNotifications: data.unreadNotifications,
         });
         setActiveView((curr) => {
-          if (curr === 'team' && data.user.role === 'admin') return 'team';
+          if (curr === 'team' && data.user.role === 'admin' && data.user.allowedModules.includes('automation')) return 'team';
           if (data.user.allowedModules.includes(curr as ModuleKey)) return curr;
           return pickDefaultView(data.user);
         });
@@ -250,7 +251,13 @@ function BusinessApp() {
         />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
-          {activeView === 'analytics' && (
+          {!user.allowedModules.length && (
+            <section className="rounded-xl border border-slate-200 bg-white p-6 text-slate-900">
+              <h1 className="text-lg font-semibold">No departments enabled</h1>
+              <p className="mt-2 text-sm text-slate-700">Ask your company administrator to select departments in the autonomous workspace settings.</p>
+            </section>
+          )}
+          {activeView === 'analytics' && user.allowedModules.includes('analytics') && (
             <BizAnalyticsView
               user={user}
               company={company}
@@ -258,18 +265,20 @@ function BusinessApp() {
             />
           )}
 
-          {activeView === 'assistant' && (
+          {activeView === 'assistant' && user.allowedModules.includes('assistant') && (
             <BizAssistantView
               companyName={company.name}
               allowedModules={user.allowedModules}
+              userRole={user.role}
+              onOpenRecords={(module,entity)=>{setAssistantDestination({module,entity});setActiveView(module);}}
             />
           )}
 
-          {activeView === 'automation' && (
+          {activeView === 'automation' && user.allowedModules.includes('automation') && (
             <BizAutomationView userRole={user.role} />
           )}
 
-          {activeView === 'team' && user.role === 'admin' && (
+          {activeView === 'team' && user.role === 'admin' && user.allowedModules.includes('automation') && (
             <BizTeamView
               currentUserId={user.id}
               onSessionsRevoked={() => {
@@ -280,9 +289,10 @@ function BusinessApp() {
             />
           )}
 
-          {CRUD_MODULES.includes(activeView as ModuleKey) && (
+          {CRUD_MODULES.includes(activeView as ModuleKey) && user.allowedModules.includes(activeView as ModuleKey) && (
             <BizModuleView
               moduleKey={activeView as ModuleKey}
+              initialEntityKey={assistantDestination?.module===activeView ? assistantDestination.entity : undefined}
               userRole={user.role}
               onDataMutated={() => void refreshNotificationBadge()}
             />

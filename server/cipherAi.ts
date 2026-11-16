@@ -1,3 +1,4 @@
+import { visibleKnowledgeDocuments } from './knowledge';
 import { DatabaseSync } from 'node:sqlite';
 import { ModuleKey, UserProfile } from '../src/types/bizsuite';
 import { createId } from './db';
@@ -78,9 +79,7 @@ export async function processZeroHallucinationQuery(
 
   // SOP & Knowledge Wiki (Floor 10 ground truth)
   if (allowedModules.includes('assistant') || allowedModules.includes('hr')) {
-    const kdocs = db
-      .prepare('SELECT id, department, title, markdown_body, updated_at FROM knowledge_docs WHERE company_id = ? AND is_published = 1')
-      .all(companyId) as Array<Record<string, unknown>>;
+    const kdocs = visibleKnowledgeDocuments(db, user);
     for (const doc of kdocs) {
       const tag = `SOP-DOC-${doc.id}`;
       const bodySnippet = String(doc.markdown_body).slice(0, 300).replace(/\n+/g, ' ');
@@ -94,7 +93,7 @@ export async function processZeroHallucinationQuery(
   const playbooks = db
     .prepare('SELECT id, module_name, rule_text, confidence_score FROM ai_playbooks WHERE company_id = ? AND status = \'approved\'')
     .all(companyId) as Array<Record<string, unknown>>;
-  for (const pb of playbooks) {
+  for (const pb of playbooks.filter(pb => allowedModules.includes(String(pb.module_name) as ModuleKey))) {
     const tag = `PLAYBOOK-${pb.id}`;
     const text = `Module: "${pb.module_name}", Rule: "${pb.rule_text}", Confidence: ${pb.confidence_score}`;
     taggedRecords.set(tag, { id: tag, module: 'playbook', label: `Playbook: ${pb.module_name}`, rawText: text });
