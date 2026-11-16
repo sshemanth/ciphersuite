@@ -66,6 +66,16 @@ import {
   invokeAgentesMcpTool,
   decideAgentesApproval,
 } from './agentesMcpService';
+import {
+  FILEE_FORMAT_CATALOG,
+  findFileeConversionRoute,
+  convertWithFileeEngine,
+  parseAndAutoMapMessyData,
+  executeBulkEntityImport,
+  SAMPLE_MESSY_DOCUMENTS,
+  TARGET_SCHEMAS,
+  CleaningReport,
+} from './fileeImportService';
 
 export interface AuthenticatedContext {
   user: UserProfile;
@@ -3833,6 +3843,150 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     }
   });
 
+  // --- KnifeLemon/Filee Universal Multi-Hop Conversion & Auto-Field Mapper ---
+  app.get('/api/filee/formats', requireAuth, (_req, res) => {
+    res.json({
+      ok: true,
+      catalog: FILEE_FORMAT_CATALOG,
+      supportedRoutes: [
+        { source: 'pdf', target: 'erp_auto_fields', route: findFileeConversionRoute('pdf', 'erp_auto_fields') },
+        { source: 'xlsx', target: 'json', route: findFileeConversionRoute('xlsx', 'json') },
+        { source: 'csv', target: 'sql', route: findFileeConversionRoute('csv', 'sql') },
+        { source: 'json', target: 'tally_xml', route: findFileeConversionRoute('json', 'tally_xml') },
+        { source: 'csv', target: 'xero_csv', route: findFileeConversionRoute('csv', 'xero_csv') },
+        { source: 'docx', target: 'pdf', route: findFileeConversionRoute('docx', 'pdf') },
+        { source: 'heic', target: 'webp', route: findFileeConversionRoute('heic', 'webp') },
+      ],
+      sampleMessyDocuments: SAMPLE_MESSY_DOCUMENTS,
+    });
+  });
+
+  app.post('/api/filee/convert', requireAuth, (req, res) => {
+    try {
+      const { fileName, sourceFormat, targetFormat, content } = req.body as {
+        fileName?: string;
+        sourceFormat?: string;
+        targetFormat?: string;
+        content?: string;
+      };
+
+      if (!targetFormat) {
+        res.status(400).json({ error: 'targetFormat is required.' });
+        return;
+      }
+
+      const result = convertWithFileeEngine({
+        fileName: String(fileName || 'document.dat'),
+        sourceFormat: sourceFormat ? String(sourceFormat) : undefined,
+        targetFormat: String(targetFormat),
+        content: content ? String(content) : '',
+      });
+
+      res.json({ ok: true, ...result });
+    } catch (err: any) {
+      const status = err.statusCode || 400;
+      res.status(status).json({ error: err.message || 'Filee conversion failed.' });
+    }
+  });
+
+  app.post('/api/filee/parse-messy', requireAuth, (req, res) => {
+    try {
+      const { moduleKey, entityKey, rawText, contentBase64, fileName } = req.body as {
+        moduleKey?: string;
+        entityKey?: string;
+        rawText?: string;
+        contentBase64?: string;
+        fileName?: string;
+      };
+
+      if (!entityKey) {
+        res.status(400).json({ error: 'entityKey is required.' });
+        return;
+      }
+
+      const result = parseAndAutoMapMessyData({
+        moduleKey,
+        entityKey,
+        rawText,
+        contentBase64,
+        fileName,
+      });
+
+      res.json({ ok: true, ...result });
+    } catch (err: any) {
+      const status = err.statusCode || 400;
+      res.status(status).json({ error: err.message || 'Failed to parse messy document.' });
+    }
+  });
+
+  app.post('/api/filee/import', requireAuth, (req, res) => {
+    try {
+      const {
+        moduleKey,
+        entityKey,
+        rawText,
+        contentBase64,
+        fileName,
+        rows,
+        autoCommit,
+      } = req.body as {
+        moduleKey?: string;
+        entityKey?: string;
+        rawText?: string;
+        contentBase64?: string;
+        fileName?: string;
+        rows?: Array<Record<string, unknown>>;
+        autoCommit?: boolean;
+      };
+
+      if (!entityKey) {
+        res.status(400).json({ error: 'entityKey is required.' });
+        return;
+      }
+
+      let rowsToImport = rows;
+      let cleaningReport: CleaningReport | undefined;
+
+      if (!rowsToImport || rowsToImport.length === 0 || rawText || contentBase64) {
+        const parsed = parseAndAutoMapMessyData({
+          moduleKey,
+          entityKey,
+          rawText,
+          contentBase64,
+          fileName,
+        });
+        rowsToImport = parsed.mappedRows;
+        cleaningReport = parsed.cleaningReport;
+      }
+
+      if (autoCommit === false && rows === undefined) {
+        res.json({
+          ok: true,
+          previewOnly: true,
+          entityKey,
+          targetFields: TARGET_SCHEMAS[entityKey] || [],
+          mappedRows: rowsToImport,
+          cleaningReport,
+        });
+        return;
+      }
+
+      const result = executeBulkEntityImport(db, req.auth!, {
+        moduleKey,
+        entityKey,
+        rows: rowsToImport || [],
+      });
+
+      res.status(201).json({
+        ...result,
+        cleaningReport,
+      });
+    } catch (err: any) {
+      const status = err.statusCode || 400;
+      res.status(status).json({ error: err.message || 'Bulk import failed.' });
+    }
+  });
+
   // Shared by every /api/modules route: the user must have the module, and the entity must exist.
   // Replies 403/404 itself and returns null when the request cannot go on.
   const resolveEntity = (req: Request, res: Response) => {
@@ -3894,6 +4048,64 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       `attachment; filename="${req.auth!.company.slug}-${moduleKey}-${entityKey}.csv"`
     );
     res.send(csv);
+  });
+
+  // --- Bulk Import (Module-Scoped via Filee Engine) ---
+  app.post('/api/modules/:moduleKey/:entityKey/import', requireAuth, (req, res) => {
+    const resolved = resolveEntity(req, res);
+    if (!resolved) return;
+    const { moduleKey, entityKey } = resolved;
+
+    try {
+      const body = (req.body ?? {}) as {
+        rawText?: string;
+        contentBase64?: string;
+        fileName?: string;
+        rows?: Array<Record<string, unknown>>;
+        autoCommit?: boolean;
+      };
+
+      let rowsToImport = body.rows;
+      let cleaningReport: CleaningReport | undefined;
+
+      if (!rowsToImport || rowsToImport.length === 0 || body.rawText || body.contentBase64) {
+        const parsed = parseAndAutoMapMessyData({
+          moduleKey,
+          entityKey,
+          rawText: body.rawText,
+          contentBase64: body.contentBase64,
+          fileName: body.fileName,
+        });
+        rowsToImport = parsed.mappedRows;
+        cleaningReport = parsed.cleaningReport;
+      }
+
+      if (body.autoCommit === false && body.rows === undefined) {
+        res.json({
+          ok: true,
+          previewOnly: true,
+          entityKey,
+          targetFields: TARGET_SCHEMAS[entityKey] || [],
+          mappedRows: rowsToImport,
+          cleaningReport,
+        });
+        return;
+      }
+
+      const result = executeBulkEntityImport(db, req.auth!, {
+        moduleKey,
+        entityKey,
+        rows: rowsToImport || [],
+      });
+
+      res.status(201).json({
+        ...result,
+        cleaningReport,
+      });
+    } catch (err: any) {
+      const status = err.statusCode || 400;
+      res.status(status).json({ error: err.message || 'Failed to import module data.' });
+    }
   });
 
   // --- Generic Registry-Driven Multi-Tenant CRUD ---

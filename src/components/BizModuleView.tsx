@@ -9,6 +9,7 @@ import { formatCurrency } from '../utils/format';
 import { downloadTablePdf } from '../utils/pdfExport';
 import { BizRecordModal } from './BizRecordModal';
 import { BizStatusBadge } from './BizStatusBadge';
+import { FileeImportModal } from './FileeImportModal';
 import { IsometricImage } from './IsometricImage';
 
 interface BizModuleViewProps {
@@ -76,6 +77,7 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntit
   const [editingRecord, setEditingRecord] = useState<Record<string, unknown> | null>(null);
   const [importing, setImporting] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [fileeModalOpen, setFileeModalOpen] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
 
   // Support ticket replies drawer state
@@ -469,6 +471,15 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntit
           </button>
           <button
             type="button"
+            onClick={() => setFileeModalOpen(true)}
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-sky-300 bg-sky-50/70 hover:bg-sky-100/80 text-sky-900 text-xs font-semibold transition-colors whitespace-nowrap shadow-2xs cursor-pointer"
+            title={`Import or convert messy documents into ${activeEntity.label}`}
+          >
+            <Upload className="w-3.5 h-3.5 text-sky-700" aria-hidden="true" />
+            <span>Import Data / Filee</span>
+          </button>
+          <button
+            type="button"
             onClick={() => {
               setEditingRecord(null);
               setModalOpen(true);
@@ -779,6 +790,19 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntit
         extraOptions={extraOptions}
         onClose={() => setModalOpen(false)}
         onSave={handleSave}
+      />
+
+      <FileeImportModal
+        isOpen={fileeModalOpen}
+        onClose={() => setFileeModalOpen(false)}
+        moduleKey={moduleKey}
+        entityKey={activeEntity.key}
+        entityLabel={activeEntity.label}
+        onImported={async (count) => {
+          setNotice(`Successfully imported ${count} ${activeEntity.label} records via Filee Auto-Mapper`);
+          await fetchRows();
+          onDataMutated();
+        }}
       />
 
       {/* Support Ticket Replies Slide-Over Drawer */}
