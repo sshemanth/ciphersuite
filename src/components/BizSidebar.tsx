@@ -77,9 +77,9 @@ export function BizSidebar({
   );
 
   const groups: Array<{ id: 'intelligence' | 'operations' | 'governance'; label: string }> = [
-    { id: 'intelligence', label: 'Intelligence' },
-    { id: 'operations', label: 'Departments' },
-    { id: 'governance', label: 'Governance' },
+    { id: 'intelligence', label: 'INTELLIGENCE' },
+    { id: 'operations', label: 'DEPARTMENTS' },
+    { id: 'governance', label: 'GOVERNANCE' },
   ];
 
   const initials = user.fullName
@@ -105,39 +105,18 @@ export function BizSidebar({
     const isCollapsed = !isMobile && collapsed;
     return (
       <div className="flex flex-col h-full bg-[#F1F5F9] text-slate-900 select-none">
-        {/* Brand Header */}
+        {/* 1. Top Brand Bar */}
         <div
-          className={`flex items-center h-16 border-b border-slate-200 shrink-0 ${
-            isCollapsed ? 'justify-center px-2' : 'justify-between px-5'
+          className={`flex items-center h-16 border-b border-slate-200 bg-white shrink-0 ${
+            isCollapsed ? 'justify-center px-2' : 'justify-between px-4'
           }`}
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <CipherLogo className="w-8 h-8" />
+            <CipherLogo className="w-8 h-8 shrink-0" />
             {!isCollapsed && (
-              <div className="min-w-0">
-                <span className="font-display font-bold text-[16px] tracking-tight text-slate-900 block truncate">
-                  Cipher<span className="text-sky-600">Suite</span>
-                </span>
-                <span className="font-mono text-xs font-semibold text-slate-600 block truncate">
-                  {company.name}
-                </span>
-                <span
-                  className={`inline-block mt-0.5 px-1.5 py-0.5 text-[10px] font-mono font-bold rounded ${
-                    company.industryVertical === 'real_estate'
-                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                      : company.industryVertical === 'construction'
-                      ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                      : 'bg-slate-200 text-slate-700 border border-slate-300'
-                  }`}
-                >
-                  {company.industryVertical === 'real_estate'
-                    ? 'Real Estate Suite'
-                    : company.industryVertical === 'construction'
-                    ? 'Construction Suite'
-                    : 'General ERP'}
-                  {` · ${company.currency || 'USD'} (${getCurrencySymbol(company.currency)})`}
-                </span>
-              </div>
+              <span className="font-display font-bold text-[18px] tracking-tight text-slate-900 block truncate">
+                Cipher<span className="text-sky-600">Suite</span>
+              </span>
             )}
           </div>
           {isMobile ? (
@@ -145,7 +124,7 @@ export function BizSidebar({
               type="button"
               onClick={onCloseMobile}
               aria-label="Close navigation menu"
-              className="p-2 rounded text-slate-700 hover:text-slate-950 hover:bg-slate-200"
+              className="p-1.5 rounded-lg text-slate-600 hover:text-slate-950 hover:bg-slate-100 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -154,7 +133,7 @@ export function BizSidebar({
               type="button"
               onClick={onToggleCollapse}
               aria-label={isCollapsed ? 'Expand navigation rail' : 'Collapse navigation rail'}
-              className="hidden md:flex items-center justify-center w-7 h-7 rounded text-slate-600 hover:text-slate-950 hover:bg-slate-200"
+              className="hidden md:flex items-center justify-center w-7 h-7 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer transition-colors"
             >
               {isCollapsed ? (
                 <ChevronRight className="w-4 h-4" />
@@ -165,16 +144,57 @@ export function BizSidebar({
           )}
         </div>
 
+        {/* 2. Dedicated Company & Category Card */}
+        {!isCollapsed ? (
+          <div className="mx-3 mt-3 mb-1 p-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-6 h-6 rounded-md bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-700 shrink-0">
+                <Building2 className="w-3.5 h-3.5" />
+              </div>
+              <span className="font-display font-bold text-xs text-slate-900 truncate" title={company.name}>
+                {company.name}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+              <span
+                className={`inline-flex items-center px-2 py-0.5 text-[10px] font-mono font-bold rounded-md border ${
+                  company.industryVertical === 'real_estate'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : company.industryVertical === 'construction'
+                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                    : 'bg-slate-100 text-slate-700 border-slate-200'
+                }`}
+              >
+                {company.industryVertical === 'real_estate'
+                  ? 'Real Estate'
+                  : company.industryVertical === 'construction'
+                  ? 'Construction'
+                  : 'General Business'}
+              </span>
+              <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-mono font-bold rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+                {company.currency || 'USD'} {getCurrencySymbol(company.currency)}
+              </span>
+            </div>
+          </div>
+        ) : (
+          <div
+            className="mx-2 mt-2 mb-1 p-2 rounded-lg bg-white border border-slate-200 shadow-2xs flex justify-center cursor-default"
+            title={`${company.name} (${company.currency || 'USD'})`}
+          >
+            <Building2 className="w-4 h-4 text-slate-600" />
+          </div>
+        )}
+
         {/* Dynamic Module or External Portal Navigation */}
         {isExternalRole(user.role) ? (
           <nav
             aria-label="Stakeholder Portal Navigation"
-            className="flex-1 overflow-y-auto px-3 py-4 space-y-4"
+            className="flex-1 overflow-y-auto px-3 py-3 space-y-4"
           >
             <div className="space-y-1">
               {!isCollapsed && (
-                <p className="px-3 pb-1 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                  Stakeholder Portal
+                <p className="px-3 pb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  STAKEHOLDER PORTAL
                 </p>
               )}
               <button
@@ -186,16 +206,16 @@ export function BizSidebar({
                   isCollapsed ? 'justify-center px-0' : ''
                 } ${
                   activeView === 'verticals'
-                    ? 'bg-white text-blue-900 font-bold border border-slate-300 shadow-xs'
-                    : 'text-slate-700 hover:bg-slate-200/70 hover:text-slate-950 font-medium'
+                    ? 'bg-[#0F2A4A] text-white font-semibold shadow-xs'
+                    : 'text-slate-700 hover:bg-slate-200/80 hover:text-slate-950 font-medium'
                 }`}
               >
                 {activeView === 'verticals' && !isCollapsed && (
-                  <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-blue-600" />
+                  <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-sky-400" />
                 )}
                 <Building2
                   className={`w-4 h-4 shrink-0 transition-transform ${
-                    activeView === 'verticals' ? 'text-blue-600 scale-105' : 'text-slate-600'
+                    activeView === 'verticals' ? 'text-sky-300 scale-105' : 'text-slate-600'
                   }`}
                   aria-hidden="true"
                 />
@@ -208,13 +228,13 @@ export function BizSidebar({
         ) : (
           <nav
             aria-label="Department Modules"
-            className="flex-1 overflow-y-auto px-3 py-4 space-y-5"
+            className="flex-1 overflow-y-auto px-3 py-3 space-y-4"
           >
-            {/* Industry Verticals & Portals entry for Internal ERP Staff */}
+            {/* Industry Solutions entry for Internal ERP Staff */}
             <div className="space-y-1">
               {!isCollapsed && (
-                <p className="px-3 pb-1 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                  Industry Solutions
+                <p className="px-3 pb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  INDUSTRY SOLUTIONS
                 </p>
               )}
               <button
@@ -226,16 +246,16 @@ export function BizSidebar({
                   isCollapsed ? 'justify-center px-0' : ''
                 } ${
                   activeView === 'verticals'
-                    ? 'bg-white text-blue-900 font-bold border border-slate-300 shadow-xs'
-                    : 'text-slate-700 hover:bg-slate-200/70 hover:text-slate-950 font-medium'
+                    ? 'bg-[#0F2A4A] text-white font-semibold shadow-xs'
+                    : 'text-slate-700 hover:bg-slate-200/80 hover:text-slate-950 font-medium'
                 }`}
               >
                 {activeView === 'verticals' && !isCollapsed && (
-                  <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-blue-600" />
+                  <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-sky-400" />
                 )}
                 <Building2
                   className={`w-4 h-4 shrink-0 transition-transform ${
-                    activeView === 'verticals' ? 'text-blue-600 scale-105' : 'text-slate-600'
+                    activeView === 'verticals' ? 'text-sky-300 scale-105' : 'text-slate-600'
                   }`}
                   aria-hidden="true"
                 />
@@ -253,7 +273,7 @@ export function BizSidebar({
               return (
                 <div key={group.id} className="space-y-1">
                   {!isCollapsed && (
-                    <p className="px-3 pb-1 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                    <p className="px-3 pb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
                       {group.label}
                     </p>
                   )}
@@ -272,16 +292,16 @@ export function BizSidebar({
                           isCollapsed ? 'justify-center px-0' : ''
                         } ${
                           active
-                            ? 'bg-white text-blue-900 font-bold border border-slate-300 shadow-xs'
-                            : 'text-slate-700 hover:bg-slate-200/70 hover:text-slate-950 font-medium'
+                            ? 'bg-[#0F2A4A] text-white font-semibold shadow-xs'
+                            : 'text-slate-700 hover:bg-slate-200/80 hover:text-slate-950 font-medium'
                         }`}
                       >
                         {active && !isCollapsed && (
-                          <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-blue-600" />
+                          <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-sky-400" />
                         )}
                         <Icon
                           className={`w-4 h-4 shrink-0 transition-transform ${
-                            active ? 'text-blue-600 scale-105' : 'text-slate-600'
+                            active ? 'text-sky-300 scale-105' : 'text-slate-600'
                           }`}
                           aria-hidden="true"
                         />
@@ -302,16 +322,16 @@ export function BizSidebar({
                         isCollapsed ? 'justify-center px-0' : ''
                       } ${
                         activeView === 'team'
-                          ? 'bg-white text-blue-900 font-bold border border-slate-300 shadow-xs'
-                          : 'text-slate-700 hover:bg-slate-200/70 hover:text-slate-950 font-medium'
+                          ? 'bg-[#0F2A4A] text-white font-semibold shadow-xs'
+                          : 'text-slate-700 hover:bg-slate-200/80 hover:text-slate-950 font-medium'
                       }`}
                     >
                       {activeView === 'team' && !isCollapsed && (
-                        <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-blue-600" />
+                        <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-sky-400" />
                       )}
                       <Users
                         className={`w-4 h-4 shrink-0 transition-transform ${
-                          activeView === 'team' ? 'text-blue-600 scale-105' : 'text-slate-600'
+                          activeView === 'team' ? 'text-sky-300 scale-105' : 'text-slate-600'
                         }`}
                         aria-hidden="true"
                       />

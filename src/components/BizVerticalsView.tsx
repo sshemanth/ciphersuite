@@ -29,6 +29,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sliders,
+  Sparkles,
   Trash2,
   TrendingUp,
   Upload,
@@ -41,6 +42,7 @@ import React, { FormEvent, useCallback, useEffect, useMemo, useRef, useState } f
 import { Company, CustomFieldDef, IndustryVertical, UserProfile, UserRole } from '../types/bizsuite';
 import { apiRequest } from '../utils/apiClient';
 import { formatCurrency, getCurrencySymbol, WORLD_CURRENCIES } from '../utils/format';
+import { exportTableInFormat, ExportFormat } from '../utils/pdfExport';
 import { isExternalRole } from './BizSidebar';
 import { MineruDocumentAiView } from './MineruDocumentAiView';
 import { AgentesMcpHubView } from './AgentesMcpHubView';
@@ -364,6 +366,191 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
     setFileeModalOpen(true);
   }, [getActiveVerticalTarget]);
 
+  // Multi-Format Export for active vertical table
+  const [verticalExportMenuOpen, setVerticalExportMenuOpen] = useState(false);
+  const [verticalExportingFormat, setVerticalExportingFormat] = useState<ExportFormat | null>(null);
+  const verticalExportMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (verticalExportMenuRef.current && !verticalExportMenuRef.current.contains(event.target as Node)) {
+        setVerticalExportMenuOpen(false);
+      }
+    };
+    if (verticalExportMenuOpen) {
+      document.addEventListener('mousedown', handleOutsideClick);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+    };
+  }, [verticalExportMenuOpen]);
+
+  const getActiveVerticalDataAndColumns = useCallback((): {
+    title: string;
+    columns: Array<{ key: string; label: string; format?: 'currency' | 'number' }>;
+    rows: Array<Record<string, unknown>>;
+  } => {
+    if (activeSuiteTab === 'real_estate') {
+      if (reSubTab === 'leads') {
+        return {
+          title: 'Broker Leads',
+          columns: [
+            { key: 'lead_name', label: 'Lead' },
+            { key: 'email', label: 'Email' },
+            { key: 'phone', label: 'Phone' },
+            { key: 'broker_firm', label: 'Broker Firm' },
+            { key: 'project_name', label: 'Project' },
+            { key: 'budget_amount', label: 'Budget', format: 'currency' },
+            { key: 'commission_pct', label: 'Comm %', format: 'number' },
+            { key: 'stage', label: 'Stage' },
+          ],
+          rows: reLeads as unknown as Array<Record<string, unknown>>,
+        };
+      }
+      if (reSubTab === 'schedules') {
+        return {
+          title: 'Payment Schedules',
+          columns: [
+            { key: 'unit_number', label: 'Unit #' },
+            { key: 'buyer_name', label: 'Buyer' },
+            { key: 'milestone_name', label: 'Milestone' },
+            { key: 'percentage', label: 'Pct %', format: 'number' },
+            { key: 'due_amount', label: 'Due Amount', format: 'currency' },
+            { key: 'due_date', label: 'Due Date' },
+            { key: 'status', label: 'Status' },
+          ],
+          rows: reSchedules as unknown as Array<Record<string, unknown>>,
+        };
+      }
+      if (reSubTab === 'snags') {
+        return {
+          title: 'Snag Tickets',
+          columns: [
+            { key: 'unit_number', label: 'Unit #' },
+            { key: 'buyer_name', label: 'Buyer' },
+            { key: 'category', label: 'Category' },
+            { key: 'issue_description', label: 'Description' },
+            { key: 'status', label: 'Status' },
+          ],
+          rows: reSnags as unknown as Array<Record<string, unknown>>,
+        };
+      }
+      return {
+        title: 'Real Estate Units',
+        columns: [
+          { key: 'project_name', label: 'Project' },
+          { key: 'tower_name', label: 'Tower' },
+          { key: 'unit_number', label: 'Unit #' },
+          { key: 'unit_type', label: 'Type' },
+          { key: 'carpet_area_sqft', label: 'Area (sqft)', format: 'number' },
+          { key: 'base_price', label: 'Price', format: 'currency' },
+          { key: 'status', label: 'Status' },
+        ],
+        rows: reUnits as unknown as Array<Record<string, unknown>>,
+      };
+    }
+    if (activeSuiteTab === 'construction') {
+      if (constSubTab === 'dpr') {
+        return {
+          title: 'Daily Progress Reports',
+          columns: [
+            { key: 'project_name', label: 'Project' },
+            { key: 'log_date', label: 'Date' },
+            { key: 'site_engineer_name', label: 'Engineer' },
+            { key: 'weather', label: 'Weather' },
+            { key: 'work_summary', label: 'Summary' },
+            { key: 'manpower_skilled', label: 'Skilled Workers', format: 'number' },
+            { key: 'manpower_unskilled', label: 'Unskilled Workers', format: 'number' },
+          ],
+          rows: constDprs as unknown as Array<Record<string, unknown>>,
+        };
+      }
+      if (constSubTab === 'ra_bills') {
+        return {
+          title: 'RA Bills',
+          columns: [
+            { key: 'bill_number', label: 'Bill #' },
+            { key: 'vendor_name', label: 'Vendor' },
+            { key: 'project_name', label: 'Project' },
+            { key: 'work_description', label: 'Work Description' },
+            { key: 'gross_amount', label: 'Gross', format: 'currency' },
+            { key: 'retention_pct', label: 'Retention %', format: 'number' },
+            { key: 'net_payable', label: 'Net Payable', format: 'currency' },
+            { key: 'status', label: 'Status' },
+          ],
+          rows: constRaBills as unknown as Array<Record<string, unknown>>,
+        };
+      }
+      if (constSubTab === 'rfis') {
+        return {
+          title: 'RFIs',
+          columns: [
+            { key: 'rfi_code', label: 'RFI Code' },
+            { key: 'drawing_number', label: 'Drawing #' },
+            { key: 'revision_code', label: 'Rev' },
+            { key: 'title', label: 'Title' },
+            { key: 'location_grid', label: 'Grid' },
+            { key: 'status', label: 'Status' },
+          ],
+          rows: constRfis as unknown as Array<Record<string, unknown>>,
+        };
+      }
+      return {
+        title: 'BOQ Items',
+        columns: [
+          { key: 'project_name', label: 'Project' },
+          { key: 'item_code', label: 'Code' },
+          { key: 'description', label: 'Description' },
+          { key: 'uom', label: 'UOM' },
+          { key: 'estimated_qty', label: 'Est Qty', format: 'number' },
+          { key: 'unit_rate', label: 'Rate', format: 'currency' },
+          { key: 'executed_qty', label: 'Exec Qty', format: 'number' },
+          { key: 'current_spend', label: 'Current Spend', format: 'currency' },
+        ],
+        rows: constBoq as unknown as Array<Record<string, unknown>>,
+      };
+    }
+    return {
+      title: 'Units',
+      columns: [{ key: 'unit_number', label: 'Unit' }],
+      rows: reUnits as unknown as Array<Record<string, unknown>>,
+    };
+  }, [
+    activeSuiteTab,
+    reSubTab,
+    constSubTab,
+    reUnits,
+    reLeads,
+    reSchedules,
+    reSnags,
+    constBoq,
+    constDprs,
+    constRaBills,
+    constRfis,
+  ]);
+
+  const handleVerticalExport = async (format: ExportFormat) => {
+    const data = getActiveVerticalDataAndColumns();
+    setVerticalExportMenuOpen(false);
+    setVerticalExportingFormat(format);
+    setError(null);
+    try {
+      const date = new Date().toISOString().slice(0, 10);
+      const safeTitle = data.title.toLowerCase().replace(/[^a-z0-9]/g, '_');
+      await exportTableInFormat(
+        format,
+        data.title,
+        data.columns,
+        data.rows,
+        `vertical_${safeTitle}_${date}`,
+      );
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setVerticalExportingFormat(null);
+    }
+  };
+
   // Load Real Estate Overview
   const loadRealEstateData = useCallback(async () => {
     try {
@@ -637,16 +824,130 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
           </div>
 
           {/* Quick Actions / Refresh / Category Settings */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <button
               type="button"
               onClick={() => openFileeModalForActiveTable()}
               className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-sky-300 bg-sky-50/70 hover:bg-sky-100 text-xs font-semibold text-sky-900 transition-colors cursor-pointer shadow-2xs"
-              title="Import or convert messy documents into active vertical table"
+              title="Smart data importer and format studio for active vertical table"
             >
-              <Upload className="w-3.5 h-3.5 text-sky-700" />
-              <span>Import Data / Filee Converter</span>
+              <Sparkles className="w-3.5 h-3.5 text-sky-700" />
+              <span>Smart Import</span>
             </button>
+
+            {/* Vertical Multi-Format Export Dropdown */}
+            <div className="relative inline-block text-left" ref={verticalExportMenuRef}>
+              <button
+                type="button"
+                onClick={() => setVerticalExportMenuOpen((prev) => !prev)}
+                disabled={loading}
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer shadow-2xs"
+                title="Download active table in 8 formats (High-Res PDF, Excel, Word, CSV, JSON, HTML, Markdown, SQL)"
+              >
+                <Download className="w-3.5 h-3.5 text-slate-600" />
+                <span>{verticalExportingFormat ? 'Exporting…' : 'Export Format ▾'}</span>
+              </button>
+
+              {verticalExportMenuOpen && (
+                <div className="absolute right-0 mt-1.5 w-60 rounded-xl bg-white border border-slate-200 shadow-xl py-1.5 z-40 text-xs divide-y divide-slate-100">
+                  <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                    Download {getActiveVerticalTarget().label}
+                  </div>
+                  <div className="py-1">
+                    <button
+                      type="button"
+                      onClick={() => void handleVerticalExport('pdf')}
+                      className="w-full text-left px-3.5 py-2 hover:bg-slate-50 flex items-center justify-between text-slate-800 hover:text-slate-950 font-medium cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-red-500" />
+                        <span>High-Res PDF Report</span>
+                      </span>
+                      <span className="font-mono text-[10px] text-slate-400 font-bold">.pdf · 300 DPI</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleVerticalExport('excel')}
+                      className="w-full text-left px-3.5 py-2 hover:bg-slate-50 flex items-center justify-between text-slate-800 hover:text-slate-950 font-medium cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-emerald-600" />
+                        <span>Excel Spreadsheet</span>
+                      </span>
+                      <span className="font-mono text-[10px] text-slate-400 font-bold">.xls</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleVerticalExport('word')}
+                      className="w-full text-left px-3.5 py-2 hover:bg-slate-50 flex items-center justify-between text-slate-800 hover:text-slate-950 font-medium cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-blue-600" />
+                        <span>Word Document</span>
+                      </span>
+                      <span className="font-mono text-[10px] text-slate-400 font-bold">.doc</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleVerticalExport('csv')}
+                      className="w-full text-left px-3.5 py-2 hover:bg-slate-50 flex items-center justify-between text-slate-800 hover:text-slate-950 font-medium cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-sky-600" />
+                        <span>CSV Spreadsheet</span>
+                      </span>
+                      <span className="font-mono text-[10px] text-slate-400 font-bold">.csv</span>
+                    </button>
+                  </div>
+                  <div className="py-1">
+                    <button
+                      type="button"
+                      onClick={() => void handleVerticalExport('json')}
+                      className="w-full text-left px-3.5 py-2 hover:bg-slate-50 flex items-center justify-between text-slate-800 hover:text-slate-950 font-medium cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-amber-500" />
+                        <span>Structured JSON Data</span>
+                      </span>
+                      <span className="font-mono text-[10px] text-slate-400 font-bold">.json</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleVerticalExport('html')}
+                      className="w-full text-left px-3.5 py-2 hover:bg-slate-50 flex items-center justify-between text-slate-800 hover:text-slate-950 font-medium cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-purple-500" />
+                        <span>Printable HTML Report</span>
+                      </span>
+                      <span className="font-mono text-[10px] text-slate-400 font-bold">.html</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleVerticalExport('md')}
+                      className="w-full text-left px-3.5 py-2 hover:bg-slate-50 flex items-center justify-between text-slate-800 hover:text-slate-950 font-medium cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-slate-600" />
+                        <span>Markdown Table</span>
+                      </span>
+                      <span className="font-mono text-[10px] text-slate-400 font-bold">.md</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleVerticalExport('sql')}
+                      className="w-full text-left px-3.5 py-2 hover:bg-slate-50 flex items-center justify-between text-slate-800 hover:text-slate-950 font-medium cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-teal-600" />
+                        <span>SQL INSERT Script</span>
+                      </span>
+                      <span className="font-mono text-[10px] text-slate-400 font-bold">.sql</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
             {user.role === 'admin' && (
               <button
                 type="button"
@@ -1192,10 +1493,10 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                       type="button"
                       onClick={() => openFileeModalForActiveTable('re_units', 'Real Estate Units')}
                       className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-sky-300 bg-sky-50/70 hover:bg-sky-100 text-sky-900 text-xs font-semibold cursor-pointer shadow-2xs"
-                      title="Import units from Excel, CSV, or WhatsApp notes"
+                      title="Import units from Excel, CSV, or documents"
                     >
-                      <Upload className="w-3.5 h-3.5 text-sky-700" />
-                      <span>Import / Filee</span>
+                      <Sparkles className="w-3.5 h-3.5 text-sky-700" />
+                      <span>Smart Import</span>
                     </button>
                     <button
                       type="button"
@@ -1566,8 +1867,8 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                     className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-sky-300 bg-sky-50/70 hover:bg-sky-100 text-sky-900 text-xs font-semibold cursor-pointer shadow-2xs"
                     title="Import BOQ items from Excel, CSV, or site documents"
                   >
-                    <Upload className="w-3.5 h-3.5 text-sky-700" />
-                    <span>Import / Filee</span>
+                    <Sparkles className="w-3.5 h-3.5 text-sky-700" />
+                    <span>Smart Import</span>
                   </button>
                   <button
                     type="button"
@@ -1978,7 +2279,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
         entityKey={fileeTargetEntity}
         entityLabel={fileeTargetLabel}
         onImported={(count) => {
-          setNotice(`Successfully imported ${count} ${fileeTargetLabel} records via Filee Auto-Mapper.`);
+          setNotice(`Successfully imported ${count} ${fileeTargetLabel} records via Smart Auto-Mapper.`);
           void loadRealEstateData();
           void loadConstructionData();
         }}

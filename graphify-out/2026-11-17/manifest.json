@@ -1074,15 +1074,15 @@
     "semantic_hash": ""
   },
   "src/components/BizModuleView.tsx": {
-    "mtime": 1794809567.2710211,
-    "seen": 1794810236.5657442,
-    "ast_hash": "435ad3f078402459fc567057f453ad00",
+    "mtime": 1794862842.5761776,
+    "seen": 1794863030.8149261,
+    "ast_hash": "e9d454d3beebaf74b761d58c4cee9a7c",
     "semantic_hash": ""
   },
   "src/components/BizRecordModal.tsx": {
-    "mtime": 1794809589.4269447,
-    "seen": 1794810236.5657449,
-    "ast_hash": "d8d597e1f76d9267429e7704bcc17582",
+    "mtime": 1794862770.7800152,
+    "seen": 1794863030.814927,
+    "ast_hash": "cb397a47818c0097b5b0c41e38bd5899",
     "semantic_hash": ""
   },
   "src/components/BizSidebar.tsx": {
@@ -1608,9 +1608,9 @@
     "semantic_hash": ""
   },
   "src/components/BizVerticalsView.tsx": {
-    "mtime": 1794832757.3191159,
-    "seen": 1794832908.2875662,
-    "ast_hash": "242a3786def89049df89f3c489735fa2",
+    "mtime": 1794863002.700814,
+    "seen": 1794863030.814972,
+    "ast_hash": "dd5e2b81fcd7fdd5c06e0a11c6cfb1ea",
     "semantic_hash": ""
   },
   "server/agentesMcpService.ts": {
@@ -1665,6 +1665,12 @@
     "mtime": 1794862368.5258002,
     "seen": 1794862423.972367,
     "ast_hash": "acae942786e65c5384f9e13de76fb286",
+    "semantic_hash": ""
+  },
+  "src/components/FileeImportModal.tsx": {
+    "mtime": 1794862725.9075427,
+    "seen": 1794863030.8150249,
+    "ast_hash": "3bd305c1500d7851923679ff4ad9bd7d",
     "semantic_hash": ""
   }
 }
