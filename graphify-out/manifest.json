@@ -1038,9 +1038,9 @@
     "semantic_hash": "1d696b042fec27f6d64467fb4d67bb96"
   },
   "src/App.tsx": {
-    "mtime": 1794831278.1819086,
-    "seen": 1794832908.287488,
-    "ast_hash": "b886a9b6b2a2b75eec0c91818887212f",
+    "mtime": 1794837117.304539,
+    "seen": 1794837501.6693912,
+    "ast_hash": "c9ab8fea6122c98446c60fad3d100fc6",
     "semantic_hash": ""
   },
   "src/components/AssistantSettings.tsx": {
@@ -1050,9 +1050,9 @@
     "semantic_hash": ""
   },
   "src/components/AuthScreen.tsx": {
-    "mtime": 1794831251.6264215,
-    "seen": 1794832908.287501,
-    "ast_hash": "267295c1974bd8eecb9ca87ef663a099",
+    "mtime": 1794837095.7460852,
+    "seen": 1794837501.669415,
+    "ast_hash": "2b78a6a7c8a71814f2cd31674f4a2e46",
     "semantic_hash": ""
   },
   "src/components/BizAnalyticsView.tsx": {
@@ -1062,9 +1062,9 @@
     "semantic_hash": ""
   },
   "src/components/BizAssistantView.tsx": {
-    "mtime": 1794835859.14234,
-    "seen": 1794835892.392169,
-    "ast_hash": "8140a91dd22d7fb76bdab9bbae2e8e18",
+    "mtime": 1794837273.0447605,
+    "seen": 1794837501.669427,
+    "ast_hash": "336871921bcb64097eae4d4ba7d4461e",
     "semantic_hash": ""
   },
   "src/components/BizAutomationView.tsx": {
@@ -1146,9 +1146,9 @@
     "semantic_hash": "4984a3cd936de46286e8a48efbb5a1e3"
   },
   "src/components/LandingPage.tsx": {
-    "mtime": 1794817107.0590737,
-    "seen": 1794817128.042281,
-    "ast_hash": "e7936bd6611975d58e49e234e49e6681",
+    "mtime": 1794837471.7587843,
+    "seen": 1794837501.669572,
+    "ast_hash": "e16fa0f062f4ba261273cfddddc4b88e",
     "semantic_hash": ""
   },
   "src/components/SecurityCentre.tsx": {

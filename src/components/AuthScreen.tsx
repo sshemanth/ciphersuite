@@ -22,6 +22,8 @@ import { IsometricImage } from './IsometricImage';
 
 interface AuthScreenProps {
   initialMode?: 'login' | 'signup';
+  initialVertical?: 'general' | 'real_estate' | 'construction';
+  initialCurrency?: string;
   onBackToLanding?: () => void;
   onAuthenticated: (payload: {
     user: UserProfile;
@@ -32,6 +34,8 @@ interface AuthScreenProps {
 
 export function AuthScreen({
   initialMode = 'login',
+  initialVertical = 'general',
+  initialCurrency = 'USD',
   onBackToLanding,
   onAuthenticated,
 }: AuthScreenProps) {
@@ -44,9 +48,15 @@ export function AuthScreen({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [companyName, setCompanyName] = useState('');
-  const [industry, setIndustry] = useState('Enterprise Operations');
-  const [industryVertical, setIndustryVertical] = useState<'general' | 'real_estate' | 'construction'>('general');
-  const [currency, setCurrency] = useState<string>('USD');
+  const [industry, setIndustry] = useState(
+    initialVertical === 'real_estate'
+      ? 'Real Estate & Property Development'
+      : initialVertical === 'construction'
+        ? 'Civil Engineering & Construction'
+        : 'Enterprise Operations'
+  );
+  const [industryVertical, setIndustryVertical] = useState<'general' | 'real_estate' | 'construction'>(initialVertical);
+  const [currency, setCurrency] = useState<string>(initialCurrency);
   const [fullName, setFullName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -55,10 +65,21 @@ export function AuthScreen({
 
   useEffect(() => {
     setMode(initialMode);
+    if (initialVertical) {
+      setIndustryVertical(initialVertical);
+      setIndustry(
+        initialVertical === 'real_estate'
+          ? 'Real Estate & Property Development'
+          : initialVertical === 'construction'
+            ? 'Civil Engineering & Construction'
+            : 'Enterprise Operations'
+      );
+    }
+    if (initialCurrency) setCurrency(initialCurrency);
     setError(null);
     setTouched({});
     setProvisioningStep(null);
-  }, [initialMode]);
+  }, [initialMode, initialVertical, initialCurrency]);
 
   // Password rules evaluation
   const passwordRules = useMemo(() => {

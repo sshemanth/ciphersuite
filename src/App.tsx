@@ -51,6 +51,8 @@ function BusinessApp() {
   const [bootstrapping, setBootstrapping] = useState(true);
   const [surface, setSurface] = useState<SurfaceMode>('landing');
   const [authInitialMode, setAuthInitialMode] = useState<'login' | 'signup'>('login');
+  const [authCategory, setAuthCategory] = useState<'general' | 'real_estate' | 'construction'>('general');
+  const [authCurrency, setAuthCurrency] = useState<string>('USD');
   const [demoLoading, setDemoLoading] = useState(false);
   const [contactModalOpen, setContactModalOpen] = useState(false);
 
@@ -206,6 +208,13 @@ function BusinessApp() {
             setSurface('auth');
           }}
           onEnterSignup={() => {
+            setAuthCategory('general');
+            setAuthInitialMode('signup');
+            setSurface('auth');
+          }}
+          onEnterSignupWithCategory={(category, currency) => {
+            setAuthCategory(category);
+            if (currency) setAuthCurrency(currency);
             setAuthInitialMode('signup');
             setSurface('auth');
           }}
@@ -225,6 +234,8 @@ function BusinessApp() {
     return (
       <AuthScreen
         initialMode={authInitialMode}
+        initialVertical={authCategory}
+        initialCurrency={authCurrency}
         onBackToLanding={() => setSurface('landing')}
         onAuthenticated={handleAuthenticated}
       />

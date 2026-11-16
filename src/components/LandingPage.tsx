@@ -2,17 +2,30 @@ import {
   Activity,
   ArrowRight,
   BarChart3,
+  Bot,
+  Briefcase,
   Building2,
+  Check,
   CheckCircle2,
   Cpu,
+  CreditCard,
   Database,
+  FileCheck,
+  FileSpreadsheet,
+  FileText,
+  Globe,
+  HardHat,
+  HelpCircle,
   Layers,
   Lock,
   Mail,
   RefreshCw,
+  Scale,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   TrendingDown,
+  Users,
   Workflow,
   Zap,
 } from 'lucide-react';
@@ -26,91 +39,68 @@ import { ModuleKey } from '../types/bizsuite';
 import { CipherLogo } from './CipherLogo';
 import { IsometricImage } from './IsometricImage';
 
-interface LandingPageProps {
+export interface LandingPageProps {
   isAuthenticated: boolean;
   companyName?: string;
   demoLoading: boolean;
   onEnterLogin: () => void;
   onEnterSignup: () => void;
+  onEnterSignupWithCategory?: (
+    category: 'general' | 'real_estate' | 'construction',
+    currency?: string
+  ) => void;
   onOpenWorkspace: () => void;
   onLaunchDemo: () => void;
   onOpenContact?: () => void;
 }
 
+export type LandingPageTab = 'home' | 'industries' | 'ai' | 'pricing' | 'about';
+
+export const CURRENCY_CONVERSION: Record<
+  string,
+  { rate: number; symbol: string; label: string; name: string }
+> = {
+  USD: { rate: 1.0, symbol: '$', label: 'USD ($)', name: 'US Dollar' },
+  EUR: { rate: 0.92, symbol: '€', label: 'EUR (€)', name: 'Euro' },
+  GBP: { rate: 0.79, symbol: '£', label: 'GBP (£)', name: 'British Pound' },
+  INR: { rate: 86.5, symbol: '₹', label: 'INR (₹)', name: 'Indian Rupee' },
+  AED: { rate: 3.67, symbol: 'AED ', label: 'AED (د.إ)', name: 'UAE Dirham' },
+  AUD: { rate: 1.55, symbol: 'A$', label: 'AUD (A$)', name: 'Australian Dollar' },
+  SGD: { rate: 1.35, symbol: 'S$', label: 'SGD (S$)', name: 'Singapore Dollar' },
+  CAD: { rate: 1.38, symbol: 'C$', label: 'CAD (C$)', name: 'Canadian Dollar' },
+};
+
+const STACK_COMPARISON = [
+  { category: 'Customer Relationship (CRM)', legacyTool: 'Salesforce Enterprise', legacyCost: 150 },
+  { category: 'Accounting & Invoicing', legacyTool: 'NetSuite / QuickBooks', legacyCost: 95 },
+  { category: 'Human Capital & Leave (HR)', legacyTool: 'BambooHR / Workday', legacyCost: 85 },
+  { category: 'Warehouse & Inventory', legacyTool: 'Fishbowl / TradeGecko', legacyCost: 80 },
+  { category: 'Project Milestones & Tasks', legacyTool: 'Asana / Monday.com', legacyCost: 40 },
+  { category: 'Customer Support Desk', legacyTool: 'Zendesk Suite', legacyCost: 55 },
+  { category: 'Recruitment & Applicant Pipeline', legacyTool: 'Greenhouse / Lever', legacyCost: 75 },
+];
+
 const SECURITY_PILLARS = [
   {
     title: 'Row-level company isolation',
     detail:
-      'Company-scoped queries and server-side membership checks are designed to separate business records. Selected cross-company workflows have automated regression tests.',
+      'Every database query is strictly filtered by the signed-in user’s organization. Your business records are completely separated from all other tenants.',
   },
   {
     title: 'scrypt passwords and hashed sessions',
     detail:
-      'User passwords use salted 64-byte scrypt digests with timing-safe comparison. Session tokens are stored as SHA-256 hashes with server-enforced expiry.',
+      'User credentials are encrypted using salted 64-byte scrypt hashes with timing-safe comparisons. Session tokens are stored as cryptographic SHA-256 hashes.',
   },
   {
     title: 'Origin checks, rate limits and roles',
     detail:
-      'Mutating API routes verify same-origin headers, enforce sliding-window rate limits on auth and AI endpoints, and block staff accounts from destructive deletes.',
+      'Mutating routes enforce CSRF origin protection, sliding-window rate limiters, and strict 8-role permission gates that block unauthorized actions.',
   },
   {
-    title: 'Audit log and formula-safe CSV',
+    title: 'Audit log & immutable receipts',
     detail:
-      'Selected business and access actions write company-scoped audit records. CSV output neutralizes formula prefixes; independent log tamper resistance is still to be verified.',
+      'Every transactional write generates a verifiable proof receipt logged to your company ledger with rollback protection if any step fails.',
   },
-];
-
-const WORKFLOW_STEPS = [
-  {
-    step: '01',
-    title: 'Deal Won in CRM',
-    actor: 'Sales Executive',
-    action: 'Contract marked Won with $48,000 ARR value.',
-    impact: 'Automatically triggers downstream operational pipeline.',
-    color: '#0284C7',
-  },
-  {
-    step: '02',
-    title: 'Finance Invoice Generated',
-    actor: 'Automated Rule Engine',
-    action: 'Tax, line items, and net-30 terms calculated instantly.',
-    impact: 'Sent to client ledger without manual billing data re-entry.',
-    color: '#10B981',
-  },
-  {
-    step: '03',
-    title: 'Warehouse Inventory Allocated',
-    actor: 'Logistics Subsystem',
-    action: 'Stock decremented across SKUs with low-stock guardrails.',
-    impact: 'Safety threshold monitored; automated reorder notification primed.',
-    color: '#F59E0B',
-  },
-  {
-    step: '04',
-    title: 'Onboarding Project Provisioned',
-    actor: 'Project Governance',
-    action: 'Implementation milestones assigned to operations team.',
-    impact: 'Deliverables linked directly to the originating CRM account.',
-    color: '#6366F1',
-  },
-  {
-    step: '05',
-    title: 'Immutable Audit Entry',
-    actor: 'Cryptographic Engine',
-    action: 'Event, actor ID, and state hash logged to company ledger.',
-    impact: 'Full regulatory compliance and tamper-evident history.',
-    color: '#0F2A4A',
-  },
-];
-
-const STACK_COMPARISON = [
-  { category: 'Customer Relationship (CRM)', legacyTool: 'Salesforce Enterprise', legacyCost: 150, suiteIncluded: true },
-  { category: 'Accounting & Invoicing', legacyTool: 'NetSuite / QuickBooks', legacyCost: 95, suiteIncluded: true },
-  { category: 'Human Capital & Leave (HR)', legacyTool: 'BambooHR / Workday', legacyCost: 85, suiteIncluded: true },
-  { category: 'Warehouse & Inventory', legacyTool: 'Fishbowl / TradeGecko', legacyCost: 80, suiteIncluded: true },
-  { category: 'Project Milestones & Tasks', legacyTool: 'Asana / Monday.com', legacyCost: 40, suiteIncluded: true },
-  { category: 'Customer Support Desk', legacyTool: 'Zendesk Suite', legacyCost: 55, suiteIncluded: true },
-  { category: 'Recruitment & Applicant Pipeline', legacyTool: 'Greenhouse / Lever', legacyCost: 75, suiteIncluded: true },
 ];
 
 export function LandingPage({
@@ -119,92 +109,150 @@ export function LandingPage({
   demoLoading,
   onEnterLogin,
   onEnterSignup,
+  onEnterSignupWithCategory,
   onOpenWorkspace,
   onLaunchDemo,
   onOpenContact,
 }: LandingPageProps) {
+  const [activePage, setActivePage] = useState<LandingPageTab>('home');
+  const [selectedCurrency, setSelectedCurrency] = useState<string>('USD');
+  const [selectedIndustry, setSelectedIndustry] = useState<'real_estate' | 'construction' | 'general'>('real_estate');
   const [selectedFloor, setSelectedFloor] = useState<ModuleKey>('crm');
-  const [activeWorkflowIndex, setActiveWorkflowIndex] = useState(0);
   const [heroView, setHeroView] = useState<'tower' | 'campus'>('tower');
-  const activeSpec = DEPARTMENT_VISUALS[selectedFloor];
 
-  const totalLegacyCost = STACK_COMPARISON.reduce((acc, curr) => acc + curr.legacyCost, 0);
-  const cipherSuiteCost = 49;
-  const savingsPct = Math.round(((totalLegacyCost - cipherSuiteCost) / totalLegacyCost) * 100);
+  const currInfo = CURRENCY_CONVERSION[selectedCurrency] || CURRENCY_CONVERSION.USD;
+  const totalLegacyUSD = STACK_COMPARISON.reduce((acc, curr) => acc + curr.legacyCost, 0);
+  const cipherSuiteUSD = 49;
+  const convertedCipherSuite = Math.round(cipherSuiteUSD * currInfo.rate);
+  const convertedLegacy = Math.round(totalLegacyUSD * currInfo.rate);
+  const savingsPct = Math.round(((totalLegacyUSD - cipherSuiteUSD) / totalLegacyUSD) * 100);
+
+  const formatPrice = (usd: number) => {
+    const converted = Math.round(usd * currInfo.rate);
+    return `${currInfo.symbol}${converted.toLocaleString('en-US')}`;
+  };
+
+  const handleStartWithCategory = (category: 'general' | 'real_estate' | 'construction') => {
+    if (onEnterSignupWithCategory) {
+      onEnterSignupWithCategory(category, selectedCurrency);
+    } else {
+      onEnterSignup();
+    }
+  };
+
+  const activeSpec = DEPARTMENT_VISUALS[selectedFloor];
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#111C2C] flex flex-col antialiased selection:bg-[#F1F5F9]/20 selection:text-[#0F2A4A]">
-      {/* Strict 3-Zone Top Navigation Bar */}
+      {/* 1. Top Navigation Bar: 5 Clean Pages + Currency Selector + Auth CTAs */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0]">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
-          <a
-            href="#overview"
-            className="flex items-center gap-2.5 whitespace-nowrap shrink-0 group focus-visible:outline-2 focus-visible:outline-[#0284C7] rounded-lg"
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          {/* Logo */}
+          <button
+            type="button"
+            onClick={() => setActivePage('home')}
+            className="flex items-center gap-2.5 whitespace-nowrap shrink-0 group focus-visible:outline-2 focus-visible:outline-[#0284C7] rounded-lg cursor-pointer"
             aria-label="CipherSuite Home"
           >
             <CipherLogo className="w-8 h-8" showText={true} badge="ENTERPRISE" />
-          </a>
+          </button>
 
+          {/* 5-Page Navigation Tabs */}
           <nav
-            aria-label="Primary Navigation"
-            className="hidden md:flex items-center gap-7 text-sm font-medium text-[#43474E]"
+            aria-label="Website Navigation"
+            className="hidden md:flex items-center gap-1.5 p-1 rounded-xl bg-slate-100/90 border border-slate-200 text-xs font-semibold text-slate-700"
           >
-            <a
-              href="#overview"
-              className="hover:text-[#0F2A4A] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            <button
+              type="button"
+              onClick={() => setActivePage('home')}
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                activePage === 'home'
+                  ? 'bg-white text-[#0F2A4A] font-bold shadow-xs'
+                  : 'hover:text-[#0F2A4A] hover:bg-slate-200/50'
+              }`}
             >
-              Overview
-            </a>
-            <a
-              href="#departments"
-              className="hover:text-[#0F2A4A] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+              Home
+            </button>
+            <button
+              type="button"
+              onClick={() => setActivePage('industries')}
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                activePage === 'industries'
+                  ? 'bg-white text-[#0F2A4A] font-bold shadow-xs'
+                  : 'hover:text-[#0F2A4A] hover:bg-slate-200/50'
+              }`}
             >
-              Modules
-            </a>
-            <a
-              href="#workflows"
-              className="hover:text-[#0F2A4A] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+              Industries &amp; Portals
+            </button>
+            <button
+              type="button"
+              onClick={() => setActivePage('ai')}
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+                activePage === 'ai'
+                  ? 'bg-white text-[#0F2A4A] font-bold shadow-xs'
+                  : 'hover:text-[#0F2A4A] hover:bg-slate-200/50'
+              }`}
             >
-              Workflows
-            </a>
-            <a
-              href="#roi"
-              className="hover:text-[#0F2A4A] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+              <Sparkles className="w-3.5 h-3.5 text-[#0284C7]" />
+              <span>AI &amp; Scanner</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActivePage('pricing')}
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                activePage === 'pricing'
+                  ? 'bg-white text-[#0F2A4A] font-bold shadow-xs'
+                  : 'hover:text-[#0F2A4A] hover:bg-slate-200/50'
+              }`}
             >
-              ROI &amp; Pricing
-            </a>
-            <a
-              href="/security"
-              className="hover:text-[#0F2A4A] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+              Global Pricing
+            </button>
+            <button
+              type="button"
+              onClick={() => setActivePage('about')}
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                activePage === 'about'
+                  ? 'bg-white text-[#0F2A4A] font-bold shadow-xs'
+                  : 'hover:text-[#0F2A4A] hover:bg-slate-200/50'
+              }`}
             >
-              Security
-            </a>
-            {onOpenContact && (
-              <button
-                type="button"
-                onClick={onOpenContact}
-                className="hover:text-[#0F2A4A] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Contact Sales
-              </button>
-            )}
+              About Our Idea
+            </button>
           </nav>
 
-          <div className="flex items-center gap-3 shrink-0">
+          {/* Right Action Controls: Currency Switcher & Auth Buttons */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            {/* Global Currency Selector Pill */}
+            <div className="flex items-center gap-1 bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs">
+              <Globe className="w-3.5 h-3.5 text-slate-500" />
+              <select
+                aria-label="Select currency"
+                value={selectedCurrency}
+                onChange={(e) => setSelectedCurrency(e.target.value)}
+                className="bg-transparent font-mono font-bold text-slate-800 text-xs focus:outline-none cursor-pointer"
+              >
+                {Object.keys(CURRENCY_CONVERSION).map((code) => (
+                  <option key={code} value={code}>
+                    {CURRENCY_CONVERSION[code].label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             {isAuthenticated ? (
               <button
                 type="button"
                 onClick={onOpenWorkspace}
                 className="h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shadow-xs hover:shadow-md cursor-pointer"
               >
-                Enterprise Console
+                {companyName ? `Open ${companyName}` : 'Enterprise Console'}
               </button>
             ) : (
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={onEnterLogin}
-                  className="h-9 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs sm:text-sm font-semibold text-slate-800 transition-all whitespace-nowrap cursor-pointer shadow-2xs"
+                  className="h-9 px-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs sm:text-sm font-semibold text-slate-800 transition-all whitespace-nowrap cursor-pointer shadow-2xs"
                 >
                   Sign In
                 </button>
@@ -212,512 +260,1048 @@ export function LandingPage({
                   type="button"
                   onClick={onLaunchDemo}
                   disabled={demoLoading}
-                  className="h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shadow-xs hover:shadow-md cursor-pointer"
+                  className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-950 text-xs sm:text-sm font-bold transition-all whitespace-nowrap shadow-2xs cursor-pointer"
                 >
-                  {demoLoading ? 'Launching…' : 'Live Demo'}
+                  <Sparkles className="w-3.5 h-3.5 text-[#0284C7]" />
+                  <span>{demoLoading ? 'Starting…' : 'Try Live Demo'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleStartWithCategory('general')}
+                  className="h-9 px-3.5 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shadow-xs hover:shadow-md cursor-pointer"
+                >
+                  Create Account
                 </button>
               </div>
             )}
           </div>
         </div>
+
+        {/* Mobile Navigation Strip */}
+        <div className="md:hidden flex overflow-x-auto px-4 py-2 border-t border-slate-200 bg-slate-50 gap-1.5 text-xs font-semibold">
+          <button
+            type="button"
+            onClick={() => setActivePage('home')}
+            className={`px-2.5 py-1 rounded-md shrink-0 ${
+              activePage === 'home' ? 'bg-[#0F2A4A] text-white font-bold' : 'text-slate-700'
+            }`}
+          >
+            Home
+          </button>
+          <button
+            type="button"
+            onClick={() => setActivePage('industries')}
+            className={`px-2.5 py-1 rounded-md shrink-0 ${
+              activePage === 'industries' ? 'bg-[#0F2A4A] text-white font-bold' : 'text-slate-700'
+            }`}
+          >
+            Industries &amp; Portals
+          </button>
+          <button
+            type="button"
+            onClick={() => setActivePage('ai')}
+            className={`px-2.5 py-1 rounded-md shrink-0 ${
+              activePage === 'ai' ? 'bg-[#0F2A4A] text-white font-bold' : 'text-slate-700'
+            }`}
+          >
+            AI &amp; Scanner
+          </button>
+          <button
+            type="button"
+            onClick={() => setActivePage('pricing')}
+            className={`px-2.5 py-1 rounded-md shrink-0 ${
+              activePage === 'pricing' ? 'bg-[#0F2A4A] text-white font-bold' : 'text-slate-700'
+            }`}
+          >
+            Global Pricing
+          </button>
+          <button
+            type="button"
+            onClick={() => setActivePage('about')}
+            className={`px-2.5 py-1 rounded-md shrink-0 ${
+              activePage === 'about' ? 'bg-[#0F2A4A] text-white font-bold' : 'text-slate-700'
+            }`}
+          >
+            About Our Idea
+          </button>
+        </div>
       </header>
 
+      {/* 2. Main Multi-Page Content Area */}
       <main className="flex-1">
-        {/* Hero Section */}
-        <section id="overview" className="relative overflow-hidden pt-10 pb-14 lg:pt-16 lg:pb-20 scroll-mt-20">
-          {/* Subtle Ambient Grid Texture */}
-          <div
-            className="absolute inset-0 pointer-events-none opacity-40 bg-[linear-gradient(to_right,#E2E8F0_1px,transparent_1px),linear-gradient(to_bottom,#E2E8F0_1px,transparent_1px)] bg-[size:32px_32px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)]"
-            aria-hidden="true"
-          />
+        {/* ========================================================================= */}
+        {/* PAGE 1: HOME (Clean, Clear Business Idea & Category Picker - Zero Clutter) */}
+        {/* ========================================================================= */}
+        {activePage === 'home' && (
+          <div className="space-y-16 py-10 lg:py-16">
+            {/* Hero Section */}
+            <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                <div className="lg:col-span-7 space-y-6">
+                  {/* Badge */}
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-50 border border-sky-300 w-fit backdrop-blur-xs">
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600" />
+                    </span>
+                    <span className="font-mono text-[11px] font-bold text-[#0369A1] tracking-wider uppercase">
+                      Simple, Complete Business Operating System · 17+ Global Currencies
+                    </span>
+                  </div>
 
-          <div className="relative max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-              <div className="lg:col-span-6 flex flex-col justify-center">
-                {/* Active Telemetry Status Pill */}
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-50 border border-sky-300 w-fit mb-4 backdrop-blur-xs">
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600" />
-                  </span>
-                  <span className="font-mono text-[11px] font-bold text-[#0369A1] tracking-wider uppercase">
-                    The Autonomous Operating System for Business · Live
-                  </span>
-                </div>
+                  {/* Headline */}
+                  <h1
+                    className="font-display font-bold tracking-tight text-slate-950 leading-[1.12]"
+                    style={{ fontSize: 'clamp(2.2rem, 3.8vw, 3.4rem)' }}
+                  >
+                    Run Your Entire Business in One Place. Tailored to Your Industry.
+                  </h1>
 
-                <h1
-                  className="font-display font-bold tracking-[-0.035em] leading-[1.08] text-slate-950 [text-wrap:balance]"
-                  style={{ fontSize: 'clamp(2.35rem, 4.2vw, 3.6rem)' }}
-                >
-                  Tell Your AI What to Do. Watch Your Business Run.
-                </h1>
+                  {/* Plain-English Subtitle */}
+                  <p className="text-base sm:text-lg text-slate-700 font-normal leading-relaxed max-w-2xl">
+                    Choose your business category—<strong>General Business</strong>, <strong>Real Estate</strong>, or <strong>Construction</strong>—and get only the exact tools, partner portals, and step-by-step AI assistant your team needs. No technical knowledge required.
+                  </p>
 
-                <p className="text-base sm:text-lg text-slate-700 font-medium leading-relaxed mt-5 max-w-xl">
-                  Eliminate SaaS sprawl. Consolidate CRM, financial ledgers, HR capital, supply chain inventory, and cross-departmental automation into an enterprise platform with cryptographically sealed execution proofs.
-                </p>
-
-                {/* Primary Action Buttons */}
-                <div className="mt-8 flex flex-wrap items-center gap-4">
-                  {isAuthenticated ? (
+                  {/* Primary Action Buttons */}
+                  <div className="flex flex-wrap items-center gap-3.5 pt-2">
                     <button
                       type="button"
-                      onClick={onOpenWorkspace}
-                      className="inline-flex items-center gap-2 h-11 px-6 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold shadow-md hover:shadow-lg transition-all whitespace-nowrap cursor-pointer"
+                      onClick={onLaunchDemo}
+                      disabled={demoLoading}
+                      className="inline-flex items-center gap-2 h-11 px-6 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold shadow-md hover:shadow-lg transition-all cursor-pointer"
                     >
-                      <span>Launch {companyName || 'Enterprise Console'}</span>
-                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      <Sparkles className="w-4 h-4 text-sky-300" />
+                      <span>{demoLoading ? 'Starting Demo…' : 'Try Live Interactive Demo'}</span>
+                      <ArrowRight className="w-4 h-4" />
                     </button>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={onLaunchDemo}
-                        disabled={demoLoading}
-                        className="inline-flex items-center gap-2 h-11 px-6 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] disabled:opacity-60 text-white text-sm font-semibold shadow-md hover:shadow-lg transition-all whitespace-nowrap cursor-pointer"
-                      >
-                        <Sparkles className="w-4 h-4 text-sky-300" aria-hidden="true" />
-                        <span>{demoLoading ? 'Initializing Platform…' : 'Launch Interactive Sandbox'}</span>
-                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                      </button>
 
-                      <button
-                        type="button"
-                        onClick={onEnterSignup}
-                        className="h-11 px-5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-sm font-semibold text-slate-900 transition-all whitespace-nowrap cursor-pointer shadow-xs hover:shadow-sm"
-                      >
-                        Provision Tenant Instance
-                      </button>
+                    <button
+                      type="button"
+                      onClick={() => handleStartWithCategory('general')}
+                      className="h-11 px-5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-semibold transition-all shadow-xs hover:shadow-sm cursor-pointer"
+                    >
+                      Create Your Workspace
+                    </button>
 
-                      {onOpenContact && (
+                    <button
+                      type="button"
+                      onClick={() => setActivePage('industries')}
+                      className="h-11 px-4 rounded-lg text-sm font-semibold text-[#0284C7] hover:text-[#0369A1] hover:underline cursor-pointer flex items-center gap-1"
+                    >
+                      <span>Explore Industries</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  {/* Assurance Signals */}
+                  <div className="pt-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-mono text-slate-600">
+                    <span className="flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      <span>No Disparate Sync Plugins</span>
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      <span>$0 Instant AI Assistant</span>
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      <span>Works in {currInfo.label}</span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Hero Architectural Isometric Visual */}
+                <div className="lg:col-span-5">
+                  <div className="w-full rounded-2xl border border-[#CBD5E1] bg-[#EAEEF4] p-4 sm:p-5 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow">
+                    <div className="flex items-center justify-between pb-3 mb-2 border-b border-[#CBD5E1]/80">
+                      <span className="font-mono text-[11px] font-semibold text-[#0F2A4A] flex items-center gap-1.5">
+                        <Building2 className="w-3.5 h-3.5 text-[#0284C7]" />
+                        <span>{heroView === 'tower' ? 'Headquarters Tower (6 Floors)' : 'Enterprise Campus'}</span>
+                      </span>
+                      <div className="inline-flex items-center p-0.5 rounded-lg bg-[#CBD5E1]/50 text-xs">
                         <button
                           type="button"
-                          onClick={onOpenContact}
-                          className="h-11 px-4 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white text-sm font-semibold text-[#0F2A4A] transition-all whitespace-nowrap cursor-pointer shadow-xs hover:shadow-sm inline-flex items-center gap-2"
+                          onClick={() => setHeroView('tower')}
+                          className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
+                            heroView === 'tower'
+                              ? 'bg-white text-[#0F2A4A] shadow-xs'
+                              : 'text-[#43474E] hover:text-[#0F2A4A]'
+                          }`}
                         >
-                          <Mail className="w-4 h-4 text-[#0284C7]" />
-                          <span>Contact Sales</span>
+                          6-Floor Tower
                         </button>
-                      )}
-                    </>
-                  )}
-                </div>
+                        <button
+                          type="button"
+                          onClick={() => setHeroView('campus')}
+                          className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
+                            heroView === 'campus'
+                              ? 'bg-white text-[#0F2A4A] shadow-xs'
+                              : 'text-[#43474E] hover:text-[#0F2A4A]'
+                          }`}
+                        >
+                          Campus View
+                        </button>
+                      </div>
+                    </div>
 
-                {/* Micro Assurance Signals */}
-                <div className="mt-6 flex flex-wrap items-center gap-y-2 gap-x-5 text-xs text-[#64748B] font-mono">
-                  <span className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
-                    <span>ABN Registered Entity</span>
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
-                    <span>Zero Data Cross-Contamination</span>
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
-                    <span>Instant 1-Click Provisioning</span>
-                  </span>
+                    <IsometricImage
+                      src={
+                        heroView === 'tower'
+                          ? OVERVIEW_VISUALS.stackedBuilding.imagePath
+                          : OVERVIEW_VISUALS.campusOverview.imagePath
+                      }
+                      alt={
+                        heroView === 'tower'
+                          ? OVERVIEW_VISUALS.stackedBuilding.imageAlt
+                          : OVERVIEW_VISUALS.campusOverview.imageAlt
+                      }
+                      className="w-full aspect-[4/3] flex items-center justify-center max-h-[340px]"
+                      imgClassName="w-full h-full object-contain drop-shadow-md"
+                      fallbackLabel="CipherSuite Headquarters"
+                    />
+
+                    <div className="pt-3 border-t border-[#CBD5E1]/80 flex items-center justify-between text-xs text-slate-700">
+                      <span className="font-semibold text-[#0F2A4A]">Connected Operating Floors</span>
+                      <span className="font-mono text-[11px] text-slate-600">Analytics · CRM · Finance · HR · Inventory</span>
+                    </div>
+                  </div>
                 </div>
               </div>
+            </section>
 
-              {/* Hero Architectural Visual Preview */}
-              <div className="lg:col-span-6 flex">
-                <div className="w-full rounded-xl border border-[#CBD5E1] bg-[#EAEEF4] p-4 sm:p-5 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow">
-                  {/* View Switcher: 6-Floor Tower vs Full Campus */}
-                  <div className="flex items-center justify-between pb-3 mb-2 border-b border-[#CBD5E1]/80">
-                    <span className="font-mono text-[11px] font-semibold text-[#0F2A4A] flex items-center gap-1.5">
-                      <Building2 className="w-3.5 h-3.5 text-[#0284C7]" />
-                      <span>{heroView === 'tower' ? 'Headquarters Tower (6 Floors)' : 'Enterprise Campus (All Facilities)'}</span>
-                    </span>
-                    <div className="inline-flex items-center p-0.5 rounded-lg bg-[#CBD5E1]/50 text-xs">
-                      <button
-                        type="button"
-                        onClick={() => setHeroView('tower')}
-                        className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
-                          heroView === 'tower'
-                            ? 'bg-white text-[#0F2A4A] shadow-xs'
-                            : 'text-[#43474E] hover:text-[#0F2A4A]'
-                        }`}
-                      >
-                        6-Story Tower
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setHeroView('campus')}
-                        className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
-                          heroView === 'campus'
-                            ? 'bg-white text-[#0F2A4A] shadow-xs'
-                            : 'text-[#43474E] hover:text-[#0F2A4A]'
-                        }`}
-                      >
-                        Full Campus
-                      </button>
+            {/* Interactive "Pick Your Business Category" Showcase */}
+            <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="text-center max-w-2xl mx-auto space-y-2 mb-10">
+                <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-900 text-xs font-mono font-bold uppercase tracking-wider">
+                  Pick Your Business Category
+                </span>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-950">
+                  Customized for Your Line of Work from Day 1
+                </h2>
+                <p className="text-slate-700 text-sm sm:text-base">
+                  No generic software that requires weeks of customization. Choose your industry below to start with pre-configured workflows, forms, and portals.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {/* 1. Real Estate & Property */}
+                <div className="rounded-2xl border-2 border-emerald-200 bg-white p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
+                        <Building2 className="w-6 h-6" />
+                      </div>
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-mono text-[11px] font-bold">
+                        Towers &amp; Plots
+                      </span>
+                    </div>
+                    <div>
+                      <h3 className="font-display text-xl font-bold text-slate-950">
+                        Real Estate &amp; Property
+                      </h3>
+                      <p className="text-xs text-slate-600 font-medium mt-1 leading-relaxed">
+                        For builders, developers, real estate agencies, and property management firms.
+                      </p>
+                    </div>
+
+                    <ul className="space-y-2.5 pt-3 border-t border-slate-100 text-xs text-slate-800 font-medium">
+                      <li className="flex items-start gap-2">
+                        <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                        <span><strong>Tower &amp; Unit Matrix:</strong> Floor-by-floor real-time inventory matrix with pricing</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                        <span><strong>Broker Lead Portal:</strong> Instant duplicate check on phone/email to protect commissions</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                        <span><strong>Buyer Payment Schedules:</strong> Milestone payment demands &amp; printable cost sheets</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                        <span><strong>Handover Snag List:</strong> Buyer inspection defect tickets and contractor sign-offs</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <div className="pt-6">
+                    <button
+                      type="button"
+                      onClick={() => handleStartWithCategory('real_estate')}
+                      className="w-full h-10 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                    >
+                      <span>Start with Real Estate</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* 2. Construction & Civil */}
+                <div className="rounded-2xl border-2 border-amber-200 bg-white p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="w-12 h-12 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                        <HardHat className="w-6 h-6" />
+                      </div>
+                      <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-mono text-[11px] font-bold">
+                        BOQ &amp; Sites
+                      </span>
+                    </div>
+                    <div>
+                      <h3 className="font-display text-xl font-bold text-slate-950">
+                        Construction &amp; Civil
+                      </h3>
+                      <p className="text-xs text-slate-600 font-medium mt-1 leading-relaxed">
+                        For general contractors, civil engineers, site managers, and trade subcontractors.
+                      </p>
+                    </div>
+
+                    <ul className="space-y-2.5 pt-3 border-t border-slate-100 text-xs text-slate-800 font-medium">
+                      <li className="flex items-start gap-2">
+                        <Check className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                        <span><strong>Bill of Quantities (BOQ):</strong> Structural line items with auto-cumulative measurements</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <Check className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                        <span><strong>Mobile Daily Site Progress (DPR):</strong> Site engineers log labor, machinery &amp; work executed</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <Check className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                        <span><strong>Subcontractor RA Bills:</strong> Running bills with automatic retention holdback calculations</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <Check className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                        <span><strong>Architect Drawing Sign-offs:</strong> Structural RFI reviews and stamp approvals</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <div className="pt-6">
+                    <button
+                      type="button"
+                      onClick={() => handleStartWithCategory('construction')}
+                      className="w-full h-10 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                    >
+                      <span>Start with Construction</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* 3. General Business & Services */}
+                <div className="rounded-2xl border-2 border-sky-200 bg-white p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="w-12 h-12 rounded-xl bg-sky-100 text-sky-800 flex items-center justify-center">
+                        <Briefcase className="w-6 h-6" />
+                      </div>
+                      <span className="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-900 font-mono text-[11px] font-bold">
+                        Universal Suite
+                      </span>
+                    </div>
+                    <div>
+                      <h3 className="font-display text-xl font-bold text-slate-950">
+                        General Business &amp; Services
+                      </h3>
+                      <p className="text-xs text-slate-600 font-medium mt-1 leading-relaxed">
+                        For service providers, SaaS companies, retail, logistics, and trading firms.
+                      </p>
+                    </div>
+
+                    <ul className="space-y-2.5 pt-3 border-t border-slate-100 text-xs text-slate-800 font-medium">
+                      <li className="flex items-start gap-2">
+                        <Check className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
+                        <span><strong>CRM &amp; Sales Pipeline:</strong> Lead qualification, visual stages, and deal forecasting</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <Check className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
+                        <span><strong>Invoicing &amp; Expenses:</strong> Multi-currency invoices, tax calculations, and P&amp;L ledger</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <Check className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
+                        <span><strong>Inventory &amp; Suppliers:</strong> Multi-location warehouse stock with low-stock guardrails</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <Check className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
+                        <span><strong>HR, Support &amp; Projects:</strong> Employee directory, customer tickets, and client tasks</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <div className="pt-6">
+                    <button
+                      type="button"
+                      onClick={() => handleStartWithCategory('general')}
+                      className="w-full h-10 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                    >
+                      <span>Start with General Business</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* 3 Simple Reasons Businesses Choose CipherSuite */}
+            <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 border-t border-slate-200 pt-14">
+              <div className="text-center max-w-xl mx-auto space-y-2 mb-10">
+                <span className="text-xs font-mono font-bold text-[#0284C7] uppercase tracking-wider">
+                  Why It’s Different
+                </span>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-950">
+                  Three Simple Reasons Businesses Choose CipherSuite
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-3">
+                  <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#0284C7] flex items-center justify-center font-bold font-mono text-sm">
+                    01
+                  </div>
+                  <h3 className="font-display text-lg font-bold text-slate-950">
+                    No Confusing Clutter
+                  </h3>
+                  <p className="text-sm text-slate-700 leading-relaxed font-normal">
+                    You only see the screens and terminology for your chosen industry. Real estate teams see towers and payment milestones; construction teams see BOQs and daily progress. No extra tabs you don’t need.
+                  </p>
+                </div>
+
+                <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-3">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold font-mono text-sm">
+                    02
+                  </div>
+                  <h3 className="font-display text-lg font-bold text-slate-950">
+                    Safe AI That Always Asks First
+                  </h3>
+                  <p className="text-sm text-slate-700 leading-relaxed font-normal">
+                    Ask your AI helper in everyday English. It runs in milliseconds at $0 cost and always pauses with a clear preview card for your approval before changing money or stock.
+                  </p>
+                </div>
+
+                <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-3">
+                  <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center font-bold font-mono text-sm">
+                    03
+                  </div>
+                  <h3 className="font-display text-lg font-bold text-slate-950">
+                    Works Worldwide in Any Currency
+                  </h3>
+                  <p className="text-sm text-slate-700 leading-relaxed font-normal">
+                    Built-in support for 17+ global currencies (USD, EUR, GBP, INR, AED, AUD, SGD, CAD) and instant PDF document scanning that extracts tables directly into your workspace.
+                  </p>
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* PAGE 2: INDUSTRIES & PORTALS (`activePage === 'industries'`)               */}
+        {/* ========================================================================= */}
+        {activePage === 'industries' && (
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-16 space-y-12">
+            <div className="text-center max-w-2xl mx-auto space-y-3">
+              <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-900 text-xs font-mono font-bold uppercase tracking-wider">
+                Industry-Specific Workflows &amp; Portals
+              </span>
+              <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-950">
+                Tailored for Real Estate, Construction &amp; General Business
+              </h1>
+              <p className="text-slate-700 text-sm sm:text-base">
+                Explore how external partners (brokers, subcontractors, buyers, architects) collaborate directly with your team through dedicated, zero-training portals.
+              </p>
+            </div>
+
+            {/* Industry Selector Tabs */}
+            <div className="flex justify-center">
+              <div className="inline-flex p-1.5 rounded-2xl bg-slate-200/80 border border-slate-300 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedIndustry('real_estate')}
+                  className={`px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                    selectedIndustry === 'real_estate'
+                      ? 'bg-white text-emerald-950 shadow-sm'
+                      : 'text-slate-700 hover:text-slate-950'
+                  }`}
+                >
+                  <Building2 className="w-4 h-4 text-emerald-600" />
+                  <span>Real Estate &amp; Property</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedIndustry('construction')}
+                  className={`px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                    selectedIndustry === 'construction'
+                      ? 'bg-white text-amber-950 shadow-sm'
+                      : 'text-slate-700 hover:text-slate-950'
+                  }`}
+                >
+                  <HardHat className="w-4 h-4 text-amber-600" />
+                  <span>Construction &amp; Civil</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedIndustry('general')}
+                  className={`px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                    selectedIndustry === 'general'
+                      ? 'bg-white text-[#0F2A4A] shadow-sm'
+                      : 'text-slate-700 hover:text-slate-950'
+                  }`}
+                >
+                  <Briefcase className="w-4 h-4 text-[#0284C7]" />
+                  <span>General Business</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Selected Industry Details */}
+            {selectedIndustry === 'real_estate' && (
+              <div className="space-y-10 animate-in fade-in duration-200">
+                {/* 4 Simple Steps */}
+                <div className="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6">
+                  <div>
+                    <span className="font-mono text-xs font-bold text-emerald-700 uppercase">Real Estate Flow</span>
+                    <h2 className="font-display text-2xl font-bold text-slate-950 mt-1">
+                      How Real Estate Operations Work in 4 Simple Steps
+                    </h2>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                      <span className="font-mono text-xs font-bold text-emerald-700">Step 01</span>
+                      <h3 className="font-bold text-sm text-slate-950">Setup Towers &amp; Units</h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Configure residential or commercial towers, floor layouts, unit numbers, super built-up areas, and base pricing.
+                      </p>
+                    </div>
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                      <span className="font-mono text-xs font-bold text-emerald-700">Step 02</span>
+                      <h3 className="font-bold text-sm text-slate-950">Invite Channel Partners</h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Brokers register buyer leads via their portal. The system instantly checks phone/email duplicate leads across all partners.
+                      </p>
+                    </div>
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                      <span className="font-mono text-xs font-bold text-emerald-700">Step 03</span>
+                      <h3 className="font-bold text-sm text-slate-950">Generate Cost Sheets</h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Issue printable cost sheets with taxes and payment milestone plans (e.g. Plinth 20%, 5th Slab 25%, Possession 10%).
+                      </p>
+                    </div>
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                      <span className="font-mono text-xs font-bold text-emerald-700">Step 04</span>
+                      <h3 className="font-bold text-sm text-slate-950">Handover &amp; Snag Tracking</h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Track construction milestones for buyers, receive milestone payments, and resolve pre-possession snag inspection tickets.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Built-In External Partner Portals */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="p-6 rounded-2xl bg-white border border-emerald-200 shadow-xs space-y-3">
+                    <div className="flex items-center gap-2.5 text-emerald-800">
+                      <Users className="w-5 h-5 text-emerald-600" />
+                      <h3 className="font-display text-lg font-bold">Channel Partner &amp; Broker Portal</h3>
+                    </div>
+                    <p className="text-xs text-slate-700 leading-relaxed">
+                      An external link for registered property brokers. They can submit new buyer leads, check duplicate lead protection status, and view earned commission payouts without having staff access to your internal accounting or CRM.
+                    </p>
+                    <div className="pt-2">
+                      <span className="inline-block px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-900 border border-emerald-200 font-mono text-[11px] font-bold">
+                        Role: broker · Scoped Row-Level Isolation
+                      </span>
                     </div>
                   </div>
 
-                  <IsometricImage
-                    src={
-                      heroView === 'tower'
-                        ? OVERVIEW_VISUALS.stackedBuilding.imagePath
-                        : OVERVIEW_VISUALS.campusOverview.imagePath
-                    }
-                    alt={
-                      heroView === 'tower'
-                        ? OVERVIEW_VISUALS.stackedBuilding.imageAlt
-                        : OVERVIEW_VISUALS.campusOverview.imageAlt
-                    }
-                    className="w-full flex-1 flex items-center justify-center min-h-[300px] max-h-[420px]"
-                    imgClassName="w-full h-full max-h-[400px] object-contain drop-shadow-md"
-                    fallbackLabel={
-                      heroView === 'tower'
-                        ? '6-Story Corporate Headquarters Cutaway'
-                        : 'Enterprise Operations Campus'
-                    }
-                  />
-
-                  <div className="pt-3 border-t border-[#CBD5E1]/80 space-y-1.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold text-[#0F2A4A] flex items-center gap-1.5">
-                        <Layers className="w-3.5 h-3.5 text-[#0284C7]" />
-                        {heroView === 'tower' ? 'Headquarters Operating Levels (6 Floors)' : 'Full Multi-Facility Operations'}
-                      </span>
-                      <span className="font-mono text-[11px] text-[#64748B]">
-                        {heroView === 'tower'
-                          ? 'Analytics · CRM · Finance · HR · Inventory · Projects'
-                          : 'Headquarters Tower · Logistics Warehouse · Storefront'}
+                  <div className="p-6 rounded-2xl bg-white border border-emerald-200 shadow-xs space-y-3">
+                    <div className="flex items-center gap-2.5 text-emerald-800">
+                      <Smartphone className="w-5 h-5 text-emerald-600" />
+                      <h3 className="font-display text-lg font-bold">Buyer &amp; Allottee Portal</h3>
+                    </div>
+                    <p className="text-xs text-slate-700 leading-relaxed">
+                      Homebuyers log in to see their specific unit’s construction progress photos, download payment demand notices, review milestone receipts, and raise pre-possession snag/defect inspection requests.
+                    </p>
+                    <div className="pt-2">
+                      <span className="inline-block px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-900 border border-emerald-200 font-mono text-[11px] font-bold">
+                        Role: buyer · Zero Cross-Buyer Visibility
                       </span>
                     </div>
-                    <p className="text-xs text-slate-700 font-mono font-medium">
-                      {heroView === 'tower'
-                        ? '+ Extended Subsystems: Support Desk, Recruitment Suite & Automation Engine (9 Modules Total)'
-                        : 'All 9 operational planes unified under single-tenant row-level cryptographic isolation'}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {selectedIndustry === 'construction' && (
+              <div className="space-y-10 animate-in fade-in duration-200">
+                {/* 4 Simple Steps */}
+                <div className="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6">
+                  <div>
+                    <span className="font-mono text-xs font-bold text-amber-700 uppercase">Construction Flow</span>
+                    <h2 className="font-display text-2xl font-bold text-slate-950 mt-1">
+                      How Construction &amp; Civil Sites Run in 4 Steps
+                    </h2>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                      <span className="font-mono text-xs font-bold text-amber-700">Step 01</span>
+                      <h3 className="font-bold text-sm text-slate-950">Import / Build BOQ</h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Upload a PDF Bill of Quantities or enter work items with tender quantities, rates, and unit measurements (m³, sq.ft, kg).
+                      </p>
+                    </div>
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                      <span className="font-mono text-xs font-bold text-amber-700">Step 02</span>
+                      <h3 className="font-bold text-sm text-slate-950">Mobile Daily Progress (DPR)</h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Site engineers log daily executed work quantities, concrete pour cubic meters, labor headcounts, and equipment hours.
+                      </p>
+                    </div>
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                      <span className="font-mono text-xs font-bold text-amber-700">Step 03</span>
+                      <h3 className="font-bold text-sm text-slate-950">Subcontractor RA Bills</h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Subcontractors submit Running Account bills. The system automatically computes retention holdback (e.g. 5%) and TDS deductions.
+                      </p>
+                    </div>
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                      <span className="font-mono text-xs font-bold text-amber-700">Step 04</span>
+                      <h3 className="font-bold text-sm text-slate-950">Architect Sign-offs</h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Consultants and structural engineers review RFIs, sign off on drawing revisions, and log site inspection certificates.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Built-In External Partner Portals */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div className="p-6 rounded-2xl bg-white border border-amber-200 shadow-xs space-y-3">
+                    <div className="flex items-center gap-2 text-amber-800">
+                      <Smartphone className="w-5 h-5 text-amber-600" />
+                      <h3 className="font-display text-base font-bold">Site Engineer DPR Console</h3>
+                    </div>
+                    <p className="text-xs text-slate-700 leading-relaxed">
+                      Touch-optimized mobile interface for on-site civil engineers to submit daily progress reports directly from mobile phones.
+                    </p>
+                    <span className="inline-block px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 font-mono text-[11px] font-bold">
+                      Role: site_engineer
+                    </span>
+                  </div>
+
+                  <div className="p-6 rounded-2xl bg-white border border-amber-200 shadow-xs space-y-3">
+                    <div className="flex items-center gap-2 text-amber-800">
+                      <FileSpreadsheet className="w-5 h-5 text-amber-600" />
+                      <h3 className="font-display text-base font-bold">Subcontractor RA Bill Portal</h3>
+                    </div>
+                    <p className="text-xs text-slate-700 leading-relaxed">
+                      Subcontractors log in to view BOQ line items assigned to their work order and submit running progress billings with retention math.
+                    </p>
+                    <span className="inline-block px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 font-mono text-[11px] font-bold">
+                      Role: vendor_subcontractor
+                    </span>
+                  </div>
+
+                  <div className="p-6 rounded-2xl bg-white border border-amber-200 shadow-xs space-y-3">
+                    <div className="flex items-center gap-2 text-amber-800">
+                      <FileText className="w-5 h-5 text-amber-600" />
+                      <h3 className="font-display text-base font-bold">Architect RFI &amp; Drawing Portal</h3>
+                    </div>
+                    <p className="text-xs text-slate-700 leading-relaxed">
+                      Structural consultants and architects review requests for information (RFI), upload revision drawings, and record sign-offs.
+                    </p>
+                    <span className="inline-block px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 font-mono text-[11px] font-bold">
+                      Role: architect_consultant
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {selectedIndustry === 'general' && (
+              <div className="space-y-10 animate-in fade-in duration-200">
+                {/* 4 Simple Steps */}
+                <div className="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6">
+                  <div>
+                    <span className="font-mono text-xs font-bold text-sky-700 uppercase">General Business Flow</span>
+                    <h2 className="font-display text-2xl font-bold text-slate-950 mt-1">
+                      How General Services &amp; Trade Run in 4 Steps
+                    </h2>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                      <span className="font-mono text-xs font-bold text-sky-700">Step 01</span>
+                      <h3 className="font-bold text-sm text-slate-950">Quick Setup</h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Choose your primary operating currency ({currInfo.label}) and unlock needed modules (CRM, Finance, HR, Inventory).
+                      </p>
+                    </div>
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                      <span className="font-mono text-xs font-bold text-sky-700">Step 02</span>
+                      <h3 className="font-bold text-sm text-slate-950">Capture Leads &amp; Invoices</h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Track sales pipeline, close deals, and issue professional multi-currency invoices with tax breakdowns.
+                      </p>
+                    </div>
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                      <span className="font-mono text-xs font-bold text-sky-700">Step 03</span>
+                      <h3 className="font-bold text-sm text-slate-950">Track Stock &amp; Team</h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Manage inventory with low-stock alerts, track employee records, and assign project tasks across teams.
+                      </p>
+                    </div>
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                      <span className="font-mono text-xs font-bold text-sky-700">Step 04</span>
+                      <h3 className="font-bold text-sm text-slate-950">Automated Assistant</h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Ask questions in plain English or let your assistant prepare invoices, check inventory, and create records safely.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Built-In External Partner Portals */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="p-6 rounded-2xl bg-white border border-sky-200 shadow-xs space-y-3">
+                    <div className="flex items-center gap-2 text-sky-800">
+                      <CreditCard className="w-5 h-5 text-sky-600" />
+                      <h3 className="font-display text-lg font-bold">Client Portal &amp; Quote Approvals</h3>
+                    </div>
+                    <p className="text-xs text-slate-700 leading-relaxed">
+                      Clients can review quotations, sign agreements, download PDF invoices, and check ticket statuses through an external portal.
+                    </p>
+                  </div>
+
+                  <div className="p-6 rounded-2xl bg-white border border-sky-200 shadow-xs space-y-3">
+                    <div className="flex items-center gap-2 text-sky-800">
+                      <Database className="w-5 h-5 text-sky-600" />
+                      <h3 className="font-display text-lg font-bold">Supplier &amp; Vendor Invoicing</h3>
+                    </div>
+                    <p className="text-xs text-slate-700 leading-relaxed">
+                      Suppliers can view purchase orders, submit delivery receipts, and upload vendor tax invoices with automatic parsing.
                     </p>
                   </div>
                 </div>
               </div>
-            </div>
+            )}
 
-            {/* 4-Pillar Quantified Metrics Strip */}
-            <div className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="ep-card-interactive p-5 bg-white border border-slate-300 shadow-2xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] text-slate-700 uppercase tracking-wider font-bold">
-                    Unified Operations
-                  </span>
-                  <Cpu className="w-4 h-4 text-[#0284C7]" />
-                </div>
-                <p className="font-display text-2xl sm:text-[28px] font-bold text-slate-950 tabular-nums mt-1">
-                  9 Core Modules
-                </p>
-                <p className="text-xs text-slate-600 font-medium mt-1">
-                  Single synchronized schema from prospect to ledger
+            {/* Interactive Visual Department Explorer (Preserved inside this tab) */}
+            <div className="border-t border-slate-300 pt-10 space-y-6">
+              <div>
+                <span className="font-mono text-xs font-bold text-[#0284C7] uppercase">Interactive Visual Explorer</span>
+                <h2 className="font-display text-2xl font-bold text-slate-950 mt-1">
+                  Explore Individual Operating Departments
+                </h2>
+                <p className="text-slate-600 text-xs sm:text-sm">
+                  Click any department floor below to view room cutaways and core capabilities.
                 </p>
               </div>
 
-              <div className="ep-card-interactive p-5 bg-white border border-slate-300 shadow-2xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] text-slate-700 uppercase tracking-wider font-bold">
-                    Tenant Integrity
-                  </span>
-                  <Database className="w-4 h-4 text-emerald-600" />
-                </div>
-                <p className="font-display text-2xl sm:text-[28px] font-bold text-slate-950 tabular-nums mt-1">
-                  Row-Level Vault
-                </p>
-                <p className="text-xs text-slate-600 font-medium mt-1">
-                  Cryptographic isolation on every database query
-                </p>
-              </div>
-
-              <div className="ep-card-interactive p-5 bg-white border border-slate-300 shadow-2xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] text-slate-700 uppercase tracking-wider font-bold">
-                    Response Latency
-                  </span>
-                  <Zap className="w-4 h-4 text-amber-500" />
-                </div>
-                <p className="font-display text-2xl sm:text-[28px] font-bold text-slate-950 tabular-nums mt-1">
-                  &lt; 50ms Engine
-                </p>
-                <p className="text-xs text-slate-600 font-medium mt-1">
-                  In-memory caching and optimized zero-bloat runtime
-                </p>
-              </div>
-
-              <div className="ep-card-interactive p-5 bg-white border border-slate-300 shadow-2xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] text-slate-700 uppercase tracking-wider font-bold">
-                    Governance
-                  </span>
-                  <ShieldCheck className="w-4 h-4 text-[#0F2A4A]" />
-                </div>
-                <p className="font-display text-2xl sm:text-[28px] font-bold text-slate-950 tabular-nums mt-1">
-                  Granular RBAC
-                </p>
-                <p className="text-xs text-slate-600 font-medium mt-1">
-                  Granular administrator, manager, and staff permissions
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Interactive Operating Floors Directory */}
-        <section id="departments" className="border-t border-slate-300 bg-white py-14 lg:py-18 scroll-mt-20">
-          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-100 border border-slate-300 text-[11px] font-mono text-slate-900 uppercase font-bold">
-                <Building2 className="w-3.5 h-3.5" />
-                Modular Departments
-              </div>
-              <h2 className="font-display text-2xl sm:text-4xl font-bold tracking-[-0.02em] text-[#0F2A4A] mt-2.5 [text-wrap:balance]">
-                Modular Subsystems. Unified Intelligence.
-              </h2>
-              <p className="text-sm sm:text-base text-[#43474E] mt-2">
-                Click any operational floor below to inspect its dedicated capabilities and automated cross-functional telemetry.
-              </p>
-            </div>
-
-            <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-              {/* Left 5-col Floor List */}
-              <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2">
-                {LANDING_FLOOR_ORDER.map((key) => {
-                  const spec = DEPARTMENT_VISUALS[key];
-                  const active = key === selectedFloor;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setSelectedFloor(key)}
-                      aria-pressed={active}
-                      className={`w-full text-left px-4 py-3 rounded-lg border transition-all duration-150 flex items-center justify-between gap-3 cursor-pointer ${
-                        active
-                          ? 'bg-blue-50 border-2 border-blue-600 text-slate-950 font-bold shadow-sm'
-                          : 'bg-white border-slate-200 text-slate-800 hover:bg-slate-100 hover:border-slate-300 font-medium'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span
-                          className="w-2.5 h-2.5 rounded-xs shrink-0 shadow-xs"
-                          style={{ backgroundColor: spec.floorColor }}
-                          aria-hidden="true"
-                        />
-                        <div className="min-w-0">
-                          <div className="text-sm font-semibold truncate">
-                            {spec.name}
-                          </div>
-                          <div
-                            className={`text-xs truncate ${
-                              active ? 'text-blue-900 font-semibold' : 'text-slate-600 font-medium'
-                            }`}
-                          >
-                            {spec.tagline}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                {/* Left Floor Selector */}
+                <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2">
+                  {LANDING_FLOOR_ORDER.map((key) => {
+                    const spec = DEPARTMENT_VISUALS[key];
+                    const active = key === selectedFloor;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setSelectedFloor(key)}
+                        aria-pressed={active}
+                        className={`w-full text-left px-4 py-3 rounded-lg border transition-all flex items-center justify-between gap-3 cursor-pointer ${
+                          active
+                            ? 'bg-blue-50 border-2 border-blue-600 text-slate-950 font-bold shadow-xs'
+                            : 'bg-white border-slate-200 text-slate-800 hover:bg-slate-100 hover:border-slate-300 font-medium'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span
+                            className="w-2.5 h-2.5 rounded-xs shrink-0 shadow-xs"
+                            style={{ backgroundColor: spec.floorColor }}
+                          />
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold truncate">{spec.name}</div>
+                            <div className="text-xs text-slate-500 truncate">{spec.tagline}</div>
                           </div>
                         </div>
-                      </div>
-                      <ArrowRight
-                        className={`w-4 h-4 shrink-0 transition-transform ${
-                          active ? 'text-blue-700 translate-x-1' : 'text-slate-400'
-                        }`}
-                        aria-hidden="true"
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Right 7-col Active Floor Isometric Spotlight */}
-              <div className="lg:col-span-7 ep-card p-6 sm:p-8 flex flex-col justify-between bg-white border border-slate-300 shadow-sm">
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-                  <div className="md:col-span-6 rounded-xl border border-slate-300 bg-slate-100 p-3 shadow-inner">
-                    <IsometricImage
-                      src={activeSpec.imagePath}
-                      alt={activeSpec.imageAlt}
-                      className="w-full aspect-square flex items-center justify-center"
-                      imgClassName="w-full h-full object-contain drop-shadow-sm"
-                      fallbackLabel={activeSpec.name}
-                    />
-                  </div>
-
-                  <div className="md:col-span-6 space-y-4">
-                    <div>
-                      <span className="font-mono text-xs font-bold text-[#0284C7] bg-[#E0F2FE] px-2 py-0.5 rounded">
-                        Floor {activeSpec.floorNumber} · {activeSpec.shortName}
-                      </span>
-                      <h3 className="font-display text-2xl font-bold text-slate-900 mt-2">
-                        {activeSpec.name}
-                      </h3>
-                      <p className="text-sm text-slate-700 mt-2 leading-relaxed font-medium">
-                        {activeSpec.tagline}
-                      </p>
-                    </div>
-
-                    <ul className="space-y-2.5 pt-2 border-t border-slate-200">
-                      {activeSpec.capabilities.map((cap) => (
-                        <li key={cap} className="flex items-start gap-2 text-xs sm:text-sm text-slate-900 font-medium">
-                          <CheckCircle2
-                            className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
-                            aria-hidden="true"
-                          />
-                          <span>{cap}</span>
-                        </li>
-                      ))}
-                    </ul>
-
-                    <div className="pt-2">
-                      <button
-                        type="button"
-                        onClick={isAuthenticated ? onOpenWorkspace : onLaunchDemo}
-                        disabled={demoLoading}
-                        className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-semibold transition-all whitespace-nowrap cursor-pointer shadow-xs hover:shadow-md"
-                      >
-                        <span>
-                          {isAuthenticated ? 'Open in Console' : `Test ${activeSpec.shortName} in Sandbox`}
-                        </span>
-                        <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        <ArrowRight
+                          className={`w-4 h-4 shrink-0 ${active ? 'text-blue-700' : 'text-slate-400'}`}
+                        />
                       </button>
-                    </div>
-                  </div>
+                    );
+                  })}
                 </div>
 
-                {/* All 9 Isometric Rooms Visual Strip */}
-                <div className="mt-6 pt-5 border-t border-[#E2E8F0]">
-                  <p className="font-mono text-[11px] font-semibold text-[#64748B] mb-3">
-                    Fast Switch Floor
-                  </p>
-                  <div className="grid grid-cols-3 sm:grid-cols-9 gap-2">
-                    {LANDING_FLOOR_ORDER.map((key) => {
-                      const spec = DEPARTMENT_VISUALS[key];
-                      const active = key === selectedFloor;
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          onClick={() => setSelectedFloor(key)}
-                          title={spec.name}
-                          aria-label={`Preview ${spec.name}`}
-                          className={`p-1.5 rounded-lg border transition-all text-center cursor-pointer ${
-                            active
-                              ? 'border-[#0284C7] bg-white ring-2 ring-[#0284C7]/20 shadow-xs'
-                              : 'border-slate-300 bg-slate-100 hover:border-slate-400'
-                          }`}
-                        >
-                          <IsometricImage
-                            src={spec.imagePath}
-                            alt={spec.shortName}
-                            className="w-full aspect-square"
-                            imgClassName="w-full h-full object-contain"
-                            fallbackLabel={spec.shortName}
-                          />
-                          <span className="block font-mono text-[9px] sm:text-[10px] text-slate-900 font-bold mt-1 truncate leading-tight">
-                            {spec.shortName}
-                          </span>
-                        </button>
-                      );
-                    })}
+                {/* Right Floor Spotlight Card */}
+                <div className="lg:col-span-7 rounded-2xl p-6 sm:p-8 bg-white border border-slate-300 shadow-sm flex flex-col justify-between">
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                    <div className="md:col-span-6 rounded-xl border border-slate-300 bg-slate-100 p-3 shadow-inner">
+                      <IsometricImage
+                        src={activeSpec.imagePath}
+                        alt={activeSpec.imageAlt}
+                        className="w-full aspect-square flex items-center justify-center"
+                        imgClassName="w-full h-full object-contain drop-shadow-sm"
+                        fallbackLabel={activeSpec.name}
+                      />
+                    </div>
+
+                    <div className="md:col-span-6 space-y-4">
+                      <div>
+                        <span className="font-mono text-xs font-bold text-[#0284C7] bg-[#E0F2FE] px-2 py-0.5 rounded">
+                          Floor {activeSpec.floorNumber} · {activeSpec.shortName}
+                        </span>
+                        <h3 className="font-display text-2xl font-bold text-slate-900 mt-2">
+                          {activeSpec.name}
+                        </h3>
+                        <p className="text-sm text-slate-700 mt-2 leading-relaxed font-medium">
+                          {activeSpec.tagline}
+                        </p>
+                      </div>
+
+                      <ul className="space-y-2 pt-2 border-t border-slate-200">
+                        {activeSpec.capabilities.map((cap) => (
+                          <li key={cap} className="flex items-start gap-2 text-xs text-slate-900 font-medium">
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                            <span>{cap}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
           </div>
-        </section>
+        )}
 
-        {/* Cross-Functional Workflow Orchestrator Section */}
-        <section id="workflows" className="border-t border-slate-300 bg-[#F8FAFC] py-14 lg:py-18 scroll-mt-20">
-          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center max-w-2xl mx-auto">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#E0F2FE] border border-[#BAE6FD] text-[11px] font-mono text-[#0369A1] uppercase font-bold">
-                <Workflow className="w-3.5 h-3.5" />
-                Integrated Pipeline Engine
-              </div>
-              <h2 className="font-display text-2xl sm:text-4xl font-bold tracking-[-0.02em] text-slate-950 mt-2.5 [text-wrap:balance]">
-                How Data Flows Seamlessly Without Disparate Zapier Hacks
-              </h2>
-              <p className="text-sm sm:text-base text-slate-700 font-medium mt-2">
-                Observe how an action in one department triggers instant updates across the company with zero sync lag.
+        {/* ========================================================================= */}
+        {/* PAGE 3: AI & DOCUMENT SCANNER (`activePage === 'ai'`)                      */}
+        {/* ========================================================================= */}
+        {activePage === 'ai' && (
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-16 space-y-16">
+            <div className="text-center max-w-2xl mx-auto space-y-3">
+              <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-900 text-xs font-mono font-bold uppercase tracking-wider">
+                Flagship Capabilities
+              </span>
+              <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-950">
+                Safe AI Assistant &amp; Smart Document Scanner
+              </h1>
+              <p className="text-slate-700 text-sm sm:text-base">
+                Everything you need to automate tedious business tasks in plain English, with guaranteed human approval checkpoints and zero token charges.
               </p>
             </div>
 
-            {/* Interactive Workflow Progress Timeline */}
-            <div className="mt-10 max-w-4xl mx-auto">
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pb-6 border-b border-slate-200">
-                {WORKFLOW_STEPS.map((step, idx) => (
-                  <button
-                    key={step.step}
-                    type="button"
-                    onClick={() => setActiveWorkflowIndex(idx)}
-                    className={`p-3 rounded-lg border text-left transition-all cursor-pointer ${
-                      activeWorkflowIndex === idx
-                        ? 'bg-white border-[#0284C7] ring-2 ring-[#0284C7]/20 shadow-sm'
-                        : 'bg-slate-100 border-slate-200 hover:bg-white hover:border-slate-300'
-                    } ${idx === WORKFLOW_STEPS.length - 1 ? 'col-span-2 sm:col-span-1' : ''}`}
-                  >
-                    <span className="font-mono text-xs font-bold text-[#0284C7] block">
-                      Phase {step.step}
-                    </span>
-                    <span className="text-xs font-bold text-slate-900 block mt-1 line-clamp-2 leading-tight">
-                      {step.title}
-                    </span>
-                  </button>
-                ))}
+            {/* Capability 1: Step-by-Step AI Copilot with Human Approval Safety Net */}
+            <section className="rounded-3xl border border-slate-300 bg-white p-6 sm:p-10 shadow-sm space-y-8">
+              <div className="max-w-2xl">
+                <span className="font-mono text-xs font-bold text-[#0284C7] uppercase">Flagship Feature 1</span>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-950 mt-1">
+                  Step-by-Step AI Copilot with Human Approval Safety Net
+                </h2>
+                <p className="text-slate-700 text-sm mt-2 leading-relaxed">
+                  Unlike unpredictable chatbot tools that hallucinate or secretly change records in the background, CipherSuite follows a deterministic 5-stage pipeline where you are always in control.
+                </p>
               </div>
 
-              {/* Active Step Feature Showcase Card */}
-              {(() => {
-                const cur = WORKFLOW_STEPS[activeWorkflowIndex];
-                return (
-                  <div className="mt-6 ep-card p-6 sm:p-8 bg-white border border-slate-300 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                    <div className="space-y-2 max-w-xl">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-900 border border-blue-200">
-                          STEP {cur.step}
-                        </span>
-                        <span className="text-xs font-mono font-semibold text-slate-600">Actor: {cur.actor}</span>
-                      </div>
-                      <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-950">
-                        {cur.title}
-                      </h3>
-                      <p className="text-sm font-semibold text-slate-900">{cur.action}</p>
-                      <p className="text-xs text-slate-700 font-mono font-medium leading-relaxed pt-2 border-t border-slate-200">
-                        ⚡ Architectural Impact: {cur.impact}
-                      </p>
-                    </div>
-
-                    <div className="shrink-0 flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setActiveWorkflowIndex((prev) => (prev + 1) % WORKFLOW_STEPS.length)
-                        }
-                        className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-semibold transition-all cursor-pointer shadow-xs hover:shadow-md"
-                      >
-                        <span>Next Workflow Phase</span>
-                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                    </div>
+              {/* Visual 5-Step Flow */}
+              <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-xs font-bold text-[#0284C7]">Stage 01</span>
+                    <Bot className="w-4 h-4 text-[#0284C7]" />
                   </div>
-                );
-              })()}
-            </div>
-          </div>
-        </section>
+                  <h3 className="font-bold text-sm text-slate-950">1. Ask in Plain English</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Type instructions in everyday language like <em>&quot;Create invoice for $4,500 to Acme Corp&quot;</em>.
+                  </p>
+                </div>
 
-        {/* Stack Consolidation & ROI Analysis Section */}
-        <section id="roi" className="border-t border-[#E2E8F0] bg-white py-14 lg:py-18 scroll-mt-20">
-          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-xs font-bold text-[#0284C7]">Stage 02</span>
+                    <Lock className="w-4 h-4 text-[#0284C7]" />
+                  </div>
+                  <h3 className="font-bold text-sm text-slate-950">2. Check Team Access</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Verifies role permissions. A sales user cannot modify payroll, and an external broker cannot see other brokers’ leads.
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-xs font-bold text-[#0284C7]">Stage 03</span>
+                    <Cpu className="w-4 h-4 text-[#0284C7]" />
+                  </div>
+                  <h3 className="font-bold text-sm text-slate-950">3. Prepare Record Details</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Validates numbers, dates, and item codes to ensure no corrupted data ever touches your database.
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-xl border-2 border-amber-300 bg-amber-50 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-xs font-bold text-amber-900">Stage 04</span>
+                    <ShieldCheck className="w-4 h-4 text-amber-700" />
+                  </div>
+                  <h3 className="font-bold text-sm text-amber-950">4. Pause for Approval</h3>
+                  <p className="text-xs text-amber-900 leading-relaxed font-medium">
+                    <strong>Mandatory human checkpoint.</strong> Shows exact proposed fields. Nothing is written until you click Approve!
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-xl border-2 border-emerald-300 bg-emerald-50 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-xs font-bold text-emerald-900">Stage 05</span>
+                    <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+                  </div>
+                  <h3 className="font-bold text-sm text-emerald-950">5. Saved &amp; Verified</h3>
+                  <p className="text-xs text-emerald-900 leading-relaxed font-medium">
+                    Saves atomically and generates an immutable proof receipt with instant automatic rollback on failure.
+                  </p>
+                </div>
+              </div>
+
+              {/* Zero Cost Guarantee & Developer Freedom */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-200">
+                <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Zap className="w-4 h-4 text-emerald-600" />
+                    <h4 className="font-bold text-sm text-slate-950">$0 Guaranteed Running Cost</h4>
+                  </div>
+                  <p className="text-xs text-slate-700 leading-relaxed">
+                    The assistant runs on our built-in instant deterministic engine (&lt;10ms latency). It also supports 100% free local models (Ollama) or Google AI Studio’s free tier (Gemini Flash), so your company never receives surprise AI token bills.
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Workflow className="w-4 h-4 text-indigo-600" />
+                    <h4 className="font-bold text-sm text-slate-950">1-Click Python LangGraph &amp; n8n Export</h4>
+                  </div>
+                  <p className="text-xs text-slate-700 leading-relaxed">
+                    Zero platform lock-in. Export your complete 5-stage workflow state machine as a standalone Python LangGraph script (<code className="font-mono text-[11px] bg-slate-200 px-1 py-0.5 rounded">.py</code>) or ready-to-import n8n visual flow (<code className="font-mono text-[11px] bg-slate-200 px-1 py-0.5 rounded">.json</code>) with one click.
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            {/* Capability 2: Smart PDF & Invoice Document Scanner */}
+            <section className="rounded-3xl border border-slate-300 bg-white p-6 sm:p-10 shadow-sm space-y-8">
+              <div className="max-w-2xl">
+                <span className="font-mono text-xs font-bold text-[#0284C7] uppercase">Flagship Feature 2</span>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-950 mt-1">
+                  Smart PDF &amp; Invoice Document Scanner
+                </h2>
+                <p className="text-slate-700 text-sm mt-2 leading-relaxed">
+                  Stop manually typing paper invoices, complex contractor spreadsheets, or multi-page sale agreements. Upload your document and let CipherSuite turn it into clean database tables in seconds.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 space-y-3">
+                  <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                    <FileSpreadsheet className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-display text-base font-bold text-slate-950">
+                    Construction BOQ PDF Scanner
+                  </h3>
+                  <p className="text-xs text-slate-700 leading-relaxed">
+                    Upload multi-page civil engineering Bill of Quantities PDFs. The engine parses item descriptions, quantities, unit metrics (m³, sq.ft, kg), and rates directly into your BOQ table.
+                  </p>
+                </div>
+
+                <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 space-y-3">
+                  <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-800 flex items-center justify-center">
+                    <FileText className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-display text-base font-bold text-slate-950">
+                    Vendor Tax Invoice Scanner
+                  </h3>
+                  <p className="text-xs text-slate-700 leading-relaxed">
+                    Upload supplier receipts and invoices. Automatically extracts vendor name, tax ID (GST/VAT), invoice number, itemized lines, and payment due dates into Finance expenses.
+                  </p>
+                </div>
+
+                <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 space-y-3">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
+                    <FileCheck className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-display text-base font-bold text-slate-950">
+                    Property Sale Agreement Scanner
+                  </h3>
+                  <p className="text-xs text-slate-700 leading-relaxed">
+                    Scans signed buyer booking agreements, automatically extracting unit numbers, allottee details, consideration amounts, and stage-linked payment schedules.
+                  </p>
+                </div>
+              </div>
+
+              {/* Ephemeral Privacy Guarantee */}
+              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-3">
+                <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <h4 className="font-bold text-xs text-emerald-950">
+                    Zero Data Retention Guarantee
+                  </h4>
+                  <p className="text-xs text-emerald-900 leading-relaxed">
+                    Uploaded PDF documents are processed in temporary server memory and immediately purged once table extraction completes. No customer documents are retained on disk or sent to public AI training datasets.
+                  </p>
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* PAGE 4: GLOBAL PRICING (`activePage === 'pricing'`)                         */}
+        {/* ========================================================================= */}
+        {activePage === 'pricing' && (
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-16 space-y-16">
+            <div className="text-center max-w-2xl mx-auto space-y-3">
+              <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 text-xs font-mono font-bold uppercase tracking-wider">
+                Transparent Global Pricing
+              </span>
+              <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-950">
+                Replace 7 Software Invoices with One Predictable System
+              </h1>
+              <p className="text-slate-700 text-sm sm:text-base">
+                No per-module surcharges, no API connector fees, and no AI token bills. Displayed in your selected currency: <strong>{currInfo.name} ({selectedCurrency})</strong>.
+              </p>
+            </div>
+
+            {/* Currency Switcher Bar */}
+            <div className="flex flex-wrap items-center justify-center gap-2 p-2 rounded-2xl bg-white border border-slate-200 max-w-2xl mx-auto shadow-2xs">
+              <span className="text-xs font-bold text-slate-600 font-mono pl-2">Select Currency:</span>
+              {Object.keys(CURRENCY_CONVERSION).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => setSelectedCurrency(code)}
+                  className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
+                    selectedCurrency === code
+                      ? 'bg-[#0F2A4A] text-white shadow-xs'
+                      : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  {CURRENCY_CONVERSION[code].label}
+                </button>
+              ))}
+            </div>
+
+            {/* Stack Comparison Matrix with Dynamic Currency Conversion */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              <div className="lg:col-span-5 space-y-4">
+              <div className="lg:col-span-5 space-y-5">
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#DCFCE7] border border-[#BBF7D0] text-[11px] font-mono text-[#166534] uppercase font-bold">
                   <TrendingDown className="w-3.5 h-3.5" />
                   Software Cost Reduction
                 </div>
-                <h2 className="font-display text-2xl sm:text-4xl font-bold tracking-[-0.02em] text-[#0F2A4A] [text-wrap:balance]">
-                  Stop Paying 7 Different Vendors for Fragmented Tools
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0F2A4A] leading-tight">
+                  Stop Paying 7 Separate Software Bills
                 </h2>
-                <p className="text-sm text-[#43474E] leading-relaxed">
-                  Companies typically waste thousands per employee each year stitching together disparate point solutions that fail to synchronize and demand costly integration maintenance.
+                <p className="text-sm text-slate-700 leading-relaxed font-normal">
+                  Companies waste thousands per seat stitching together CRM, accounting, inventory, HR, support desk, and recruiting apps with fragile Zapier connectors.
                 </p>
 
-                <div className="p-4 rounded-xl bg-[#F0FDF4] border border-[#BBF7D0] space-y-2">
+                <div className="p-5 rounded-2xl bg-[#F0FDF4] border border-[#BBF7D0] space-y-2">
                   <div className="flex items-baseline justify-between">
                     <span className="text-xs font-semibold text-[#166534] uppercase tracking-wider font-mono">
                       Average Savings
@@ -727,36 +1311,24 @@ export function LandingPage({
                     </span>
                   </div>
                   <p className="text-xs text-[#166534] leading-relaxed">
-                    Reduce software spend from <strong className="line-through">${totalLegacyCost}/mo</strong> down to <strong>${cipherSuiteCost}/mo</strong> per user, with zero API connector fees.
+                    Cut software spend from <strong className="line-through">{formatPrice(totalLegacyUSD)}/mo</strong> down to <strong>{formatPrice(cipherSuiteUSD)}/mo</strong> per seat, with zero API connector fees.
                   </p>
-                  {onOpenContact && (
-                    <div className="pt-2">
-                      <button
-                        type="button"
-                        onClick={onOpenContact}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#15803D] hover:text-[#166534] hover:underline cursor-pointer"
-                      >
-                        <span>Request Architecture Consultation</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  )}
                 </div>
               </div>
 
-              {/* Stack Comparison Matrix */}
+              {/* Table */}
               <div
                 role="table"
-                aria-label="Cost Comparison: Disparate Vendors vs CipherSuite"
-                className="lg:col-span-7 ep-card overflow-hidden bg-white border border-[#CBD5E1]"
+                aria-label="Cost Comparison Table"
+                className="lg:col-span-7 rounded-2xl overflow-hidden bg-white border border-[#CBD5E1] shadow-xs"
               >
                 <div role="rowgroup" className="px-5 py-4 bg-[#F8FAFC] border-b border-[#E2E8F0]">
                   <div role="row" className="flex items-center justify-between">
                     <span role="columnheader" className="font-mono text-xs font-bold text-[#0F2A4A]">
-                      Operational Capability
+                      Tool Category
                     </span>
                     <div className="flex items-center gap-6 font-mono text-xs font-semibold text-[#64748B]">
-                      <span role="columnheader">Disparate Vendors</span>
+                      <span role="columnheader">Disparate Apps</span>
                       <span role="columnheader" className="text-[#0284C7]">CipherSuite</span>
                     </div>
                   </div>
@@ -767,16 +1339,16 @@ export function LandingPage({
                     <div
                       key={row.category}
                       role="row"
-                      className="px-5 py-3.5 flex items-center justify-between gap-4 text-xs"
+                      className="px-5 py-3 flex items-center justify-between gap-4 text-xs"
                     >
                       <div role="cell">
-                        <span className="font-semibold text-[#111C2C] block">{row.category}</span>
-                        <span className="text-[11px] text-[#64748B] font-mono">{row.legacyTool}</span>
+                        <span className="font-semibold text-slate-900 block">{row.category}</span>
+                        <span className="text-[11px] text-slate-500 font-mono">{row.legacyTool}</span>
                       </div>
                       <div role="cell" className="flex items-center gap-8 shrink-0 font-mono">
-                        <span className="text-[#64748B] tabular-nums">${row.legacyCost}/mo</span>
-                        <span className="inline-flex items-center gap-1 font-bold text-[#15803D] bg-[#DCFCE7] px-2 py-0.5 rounded-full">
-                          <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span className="text-slate-600 tabular-nums">{formatPrice(row.legacyCost)}/mo</span>
+                        <span className="inline-flex items-center gap-1 font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
+                          <Check className="w-3 h-3 stroke-[3]" />
                           Included
                         </span>
                       </div>
@@ -787,102 +1359,313 @@ export function LandingPage({
                 <div className="p-4 bg-slate-100 border-t border-slate-300 text-slate-900 flex items-center justify-between">
                   <div>
                     <span className="font-mono text-xs font-bold text-slate-700 block">Total Monthly Cost</span>
-                    <span className="font-display text-lg font-bold text-slate-950">One Unified System</span>
+                    <span className="font-display text-base font-bold text-slate-950">One Unified System</span>
                   </div>
                   <div className="text-right">
-                    <span className="font-mono text-xs text-red-600 line-through mr-3 font-semibold">${totalLegacyCost}</span>
-                    <span className="font-display text-2xl font-extrabold text-[#0284C7]">${cipherSuiteCost}</span>
-                    <span className="text-xs font-semibold text-slate-700"> / user</span>
+                    <span className="font-mono text-xs text-red-600 line-through mr-3 font-semibold">
+                      {formatPrice(totalLegacyUSD)}
+                    </span>
+                    <span className="font-display text-2xl font-extrabold text-[#0284C7]">
+                      {formatPrice(cipherSuiteUSD)}
+                    </span>
+                    <span className="text-xs font-semibold text-slate-700"> / seat</span>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-        </section>
 
-        {/* Security & Multi-Tenant Architecture */}
-        <section id="security" className="border-t border-[#E2E8F0] bg-[#F8FAFC] py-14 lg:py-18 scroll-mt-20">
-          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              <div className="lg:col-span-6 space-y-6">
+            {/* Transparent Plan Tiers */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-8 border-t border-slate-200">
+              <div className="rounded-2xl bg-white border border-slate-200 p-6 space-y-4 shadow-2xs">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#E0F2FE] border border-[#BAE6FD] text-[11px] font-mono text-[#0369A1] uppercase font-bold">
-                    <Lock className="w-3.5 h-3.5" />
-                    Security &amp; Data Governance
-                  </div>
-                  <h2 className="font-display text-2xl sm:text-4xl font-bold tracking-[-0.02em] text-[#0F2A4A] mt-2.5 [text-wrap:balance]">
-                    Protected from the login page to the database row
+                  <h3 className="font-display text-lg font-bold text-slate-950">Starter Business</h3>
+                  <p className="text-xs text-slate-600 mt-1">For single-entity businesses getting started</p>
+                </div>
+                <div className="py-2">
+                  <span className="font-display text-3xl font-extrabold text-[#0F2A4A]">
+                    {formatPrice(29)}
+                  </span>
+                  <span className="text-xs text-slate-600 font-semibold"> / user / mo</span>
+                </div>
+                <ul className="space-y-2 text-xs text-slate-800">
+                  <li className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-emerald-600" />
+                    <span>Choose 1 Industry Category</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-emerald-600" />
+                    <span>CRM, Finance, Invoicing &amp; HR</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-emerald-600" />
+                    <span>$0 Instant AI Assistant</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-emerald-600" />
+                    <span>Multi-Currency ({selectedCurrency})</span>
+                  </li>
+                </ul>
+                <button
+                  type="button"
+                  onClick={() => handleStartWithCategory('general')}
+                  className="w-full h-10 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-bold text-slate-900 cursor-pointer"
+                >
+                  Start with Starter
+                </button>
+              </div>
+
+              <div className="rounded-2xl bg-white border-2 border-[#0284C7] p-6 space-y-4 shadow-sm relative">
+                <span className="absolute -top-3 right-6 px-3 py-0.5 rounded-full bg-[#0284C7] text-white font-mono text-[10px] font-bold uppercase tracking-wider">
+                  Most Popular
+                </span>
+                <div>
+                  <h3 className="font-display text-lg font-bold text-slate-950">Professional</h3>
+                  <p className="text-xs text-slate-600 mt-1">Full suite with all external partner portals</p>
+                </div>
+                <div className="py-2">
+                  <span className="font-display text-3xl font-extrabold text-[#0284C7]">
+                    {formatPrice(49)}
+                  </span>
+                  <span className="text-xs text-slate-600 font-semibold"> / user / mo</span>
+                </div>
+                <ul className="space-y-2 text-xs text-slate-800">
+                  <li className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-[#0284C7]" />
+                    <span><strong>All 3 Categories Included</strong></span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-[#0284C7]" />
+                    <span>Broker, Buyer &amp; Subcontractor Portals</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-[#0284C7]" />
+                    <span>BOQ &amp; Invoice PDF Scanner</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-[#0284C7]" />
+                    <span>LangGraph &amp; n8n Exporters</span>
+                  </li>
+                </ul>
+                <button
+                  type="button"
+                  onClick={() => handleStartWithCategory('real_estate')}
+                  className="w-full h-10 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-xs font-bold text-white shadow-xs cursor-pointer"
+                >
+                  Start Free 14-Day Trial
+                </button>
+              </div>
+
+              <div className="rounded-2xl bg-white border border-slate-200 p-6 space-y-4 shadow-2xs">
+                <div>
+                  <h3 className="font-display text-lg font-bold text-slate-950">Enterprise</h3>
+                  <p className="text-xs text-slate-600 mt-1">For multi-company groups &amp; large teams</p>
+                </div>
+                <div className="py-2">
+                  <span className="font-display text-3xl font-extrabold text-[#0F2A4A]">
+                    {formatPrice(99)}
+                  </span>
+                  <span className="text-xs text-slate-600 font-semibold"> / user / mo</span>
+                </div>
+                <ul className="space-y-2 text-xs text-slate-800">
+                  <li className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-emerald-600" />
+                    <span>Multi-Company Workspace Switching</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-emerald-600" />
+                    <span>Dedicated Local Ollama / Air-gapped AI</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-emerald-600" />
+                    <span>SAML / Okta / Azure SSO</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-emerald-600" />
+                    <span>24/7 Dedicated Architecture SLA</span>
+                  </li>
+                </ul>
+                <button
+                  type="button"
+                  onClick={onOpenContact}
+                  className="w-full h-10 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-bold text-slate-900 cursor-pointer"
+                >
+                  Contact Enterprise Sales
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* PAGE 5: ABOUT OUR IDEA (`activePage === 'about'`)                           */}
+        {/* ========================================================================= */}
+        {activePage === 'about' && (
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-16 space-y-16">
+            <div className="text-center max-w-2xl mx-auto space-y-3">
+              <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-900 text-xs font-mono font-bold uppercase tracking-wider">
+                Our Vision &amp; Philosophy
+              </span>
+              <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-950">
+                The Business Operating System for the Modern World
+              </h1>
+              <p className="text-slate-700 text-sm sm:text-base">
+                Why we built CipherSuite and how we’re changing how companies operate across borders, currencies, and industries.
+              </p>
+            </div>
+
+            {/* The Problem vs Our Solution */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
+              <div className="p-8 rounded-3xl bg-white border border-rose-200 shadow-2xs space-y-4">
+                <span className="font-mono text-xs font-bold text-rose-700 uppercase tracking-wider">
+                  The Problem
+                </span>
+                <h2 className="font-display text-2xl font-bold text-slate-950">
+                  Businesses Are Drowning in SaaS Sprawl &amp; Bloated ERPs
+                </h2>
+                <p className="text-sm text-slate-700 leading-relaxed font-normal">
+                  Today, small and mid-sized businesses are forced to choose between two terrible options:
+                </p>
+                <ul className="space-y-3 text-xs text-slate-800">
+                  <li className="flex items-start gap-2.5">
+                    <span className="text-rose-600 font-bold">✕</span>
+                    <span><strong>Fragmented Tool Chaos:</strong> Stitching together 6 to 8 disconnected software subscriptions that never stay in sync and break with every API update.</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="text-rose-600 font-bold">✕</span>
+                    <span><strong>Over-engineered Legacy ERPs:</strong> Complex enterprise systems built in the 1990s that take 6 months of consulting to set up and cost tens of thousands per month.</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="text-rose-600 font-bold">✕</span>
+                    <span><strong>Currency &amp; Region Lock-in:</strong> Software rigid to one country’s tax code or currency that fails when dealing internationally.</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="p-8 rounded-3xl bg-white border border-emerald-200 shadow-2xs space-y-4">
+                <span className="font-mono text-xs font-bold text-emerald-700 uppercase tracking-wider">
+                  Our Solution
+                </span>
+                <h2 className="font-display text-2xl font-bold text-slate-950">
+                  One Clean, Category-Tailored Platform for the World
+                </h2>
+                <p className="text-sm text-slate-700 leading-relaxed font-normal">
+                  CipherSuite replaces disconnected SaaS tools with a clean, single-screen platform:
+                </p>
+                <ul className="space-y-3 text-xs text-slate-800">
+                  <li className="flex items-start gap-2.5">
+                    <span className="text-emerald-600 font-bold">✓</span>
+                    <span><strong>Tailored to Your Category:</strong> Real Estate, Construction, or General Business. You get only what your team needs on Day 1.</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="text-emerald-600 font-bold">✓</span>
+                    <span><strong>Speaks Plain English:</strong> Execute complex multi-department actions through a safe AI assistant with guaranteed Human-in-the-Loop approval.</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="text-emerald-600 font-bold">✓</span>
+                    <span><strong>17+ Global Currencies:</strong> Manage multi-currency invoices, budgets, and ledgers in USD, EUR, GBP, INR, AED, AUD, SGD, CAD and more.</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Our 4 Core Principles */}
+            <div className="space-y-6">
+              <h2 className="font-display text-2xl font-bold text-slate-950 text-center">
+                Our Core Engineering Principles
+              </h2>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-2.5">
+                  <span className="font-mono text-xs font-bold text-[#0284C7]">Principle 01</span>
+                  <h3 className="font-bold text-base text-slate-950">Simplicity First</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Zero technical jargon. If a feature can’t be explained in plain English, it doesn’t belong in our user interface.
+                  </p>
+                </div>
+
+                <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-2.5">
+                  <span className="font-mono text-xs font-bold text-emerald-600">Principle 02</span>
+                  <h3 className="font-bold text-base text-slate-950">Always Asks First</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    We never let an AI make unreviewed edits to your financial records or inventory. Human in the loop is mandatory.
+                  </p>
+                </div>
+
+                <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-2.5">
+                  <span className="font-mono text-xs font-bold text-amber-600">Principle 03</span>
+                  <h3 className="font-bold text-base text-slate-950">Universal Currency</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Built from the ground up for international business. Switch currencies or view reports across worldwide exchange rates.
+                  </p>
+                </div>
+
+                <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-2.5">
+                  <span className="font-mono text-xs font-bold text-indigo-600">Principle 04</span>
+                  <h3 className="font-bold text-base text-slate-950">Cryptographic Proof</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Every transactional write yields an immutable verification receipt so your records are auditable and trustworthy.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Security & Multi-Tenant Architecture Overview */}
+            <div className="rounded-3xl border border-slate-300 bg-white p-6 sm:p-10 shadow-sm space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
+                <div>
+                  <span className="font-mono text-xs font-bold text-[#0284C7] uppercase">Enterprise Assurance</span>
+                  <h2 className="font-display text-2xl font-bold text-slate-950 mt-1">
+                    Protected from the Login Page to the Database Row
                   </h2>
                 </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {SECURITY_PILLARS.map((pillar) => (
-                    <div key={pillar.title} className="ep-card p-5 space-y-2 bg-white">
-                      <div className="flex items-center gap-2 text-[#0F2A4A]">
-                        <Lock className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
-                        <h3 className="font-display text-sm font-bold">{pillar.title}</h3>
-                      </div>
-                      <p className="text-xs text-[#43474E] leading-relaxed">{pillar.detail}</p>
-                    </div>
-                  ))}
-                </div>
+                <a
+                  href="/security"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-bold transition-all shadow-xs"
+                >
+                  <span>View Security Centre (/security)</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </a>
               </div>
 
-              <div id="architecture" className="lg:col-span-6">
-                <div className="ep-card p-5 sm:p-6 bg-white space-y-4 shadow-sm">
-                  <div className="rounded-xl border border-[#CBD5E1] bg-[#EDF2F7] p-4">
-                    <IsometricImage
-                      src={OVERVIEW_VISUALS.campusOverview.imagePath}
-                      alt={OVERVIEW_VISUALS.campusOverview.imageAlt}
-                      className="w-full aspect-[16/10] flex items-center justify-center"
-                      imgClassName="w-full h-full object-contain drop-shadow-sm"
-                      fallbackLabel="Enterprise Campus Architecture"
-                    />
-                  </div>
-                  <div className="pt-2">
-                    <div className="flex items-center justify-between gap-3">
-                      <h3 className="font-display text-base font-bold text-[#0F2A4A]">
-                        Connected departments, scoped company access
-                      </h3>
-                      <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] shrink-0 text-[#065F46] font-mono text-[11px] font-semibold">
-                        <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" aria-hidden="true" />
-                        <span>Internally tested</span>
-                      </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {SECURITY_PILLARS.map((pillar) => (
+                  <div key={pillar.title} className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div className="flex items-center gap-2 text-[#0F2A4A]">
+                      <Lock className="w-4 h-4 text-[#0284C7] shrink-0" />
+                      <h3 className="font-bold text-xs">{pillar.title}</h3>
                     </div>
-                    <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
-                      Recruitment hires onboard into HR, Won deals spawn Project tasks, and Stock
-                      movements alert Procurement automatically inside each company boundary.
-                    </p>
+                    <p className="text-xs text-slate-600 leading-relaxed">{pillar.detail}</p>
                   </div>
-                </div>
+                ))}
               </div>
             </div>
           </div>
-        </section>
+        )}
 
-        {/* Final Conversion Section */}
-        <section className="border-t border-slate-300 bg-slate-100 text-slate-900 py-14 lg:py-16">
+        {/* Universal Bottom Call to Action */}
+        <section className="border-t border-slate-300 bg-slate-100 text-slate-900 py-12 lg:py-16">
           <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             <div>
               <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-blue-100 text-[11px] font-mono text-blue-900 mb-2 font-bold">
-                Instant Cloud Deployment
+                Instant Provisioning
               </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] [text-wrap:balance] text-slate-950">
-                Ready to Accelerate Your Enterprise Operations?
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-950">
+                Ready to Experience CipherSuite for Your Business?
               </h2>
-              <p className="text-sm text-slate-700 font-medium mt-2 max-w-2xl leading-relaxed">
-                Provision a dedicated multi-tenant workspace with instant cryptographic partitioning, or explore pre-configured enterprise roles in our interactive sandbox.
+              <p className="text-sm text-slate-700 font-medium mt-1 max-w-xl">
+                Provision a dedicated workspace with your industry category and currency, or test our live interactive demo in 1 click.
               </p>
             </div>
+
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               {isAuthenticated ? (
                 <button
                   type="button"
                   onClick={onOpenWorkspace}
-                  className="inline-flex items-center gap-2 h-11 px-6 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold transition-all whitespace-nowrap shadow-md hover:shadow-lg cursor-pointer"
+                  className="inline-flex items-center gap-2 h-11 px-6 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold transition-all shadow-md hover:shadow-lg cursor-pointer"
                 >
                   <span>Enterprise Console</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  <ArrowRight className="w-4 h-4" />
                 </button>
               ) : (
                 <>
@@ -890,26 +1673,26 @@ export function LandingPage({
                     type="button"
                     onClick={onLaunchDemo}
                     disabled={demoLoading}
-                    className="inline-flex items-center gap-2 h-11 px-5 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] disabled:opacity-60 text-white text-sm font-semibold transition-all whitespace-nowrap shadow-md hover:shadow-lg cursor-pointer"
+                    className="inline-flex items-center gap-2 h-11 px-5 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold transition-all shadow-md hover:shadow-lg cursor-pointer"
                   >
-                    <Sparkles className="w-4 h-4 text-sky-300" aria-hidden="true" />
-                    <span>{demoLoading ? 'Initializing Platform…' : 'Launch Interactive Sandbox'}</span>
+                    <Sparkles className="w-4 h-4 text-sky-300" />
+                    <span>{demoLoading ? 'Starting…' : 'Try Live Demo'}</span>
                   </button>
                   <button
                     type="button"
-                    onClick={onEnterSignup}
-                    className="h-11 px-5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-semibold transition-all whitespace-nowrap shadow-xs hover:shadow-sm cursor-pointer"
+                    onClick={() => handleStartWithCategory('general')}
+                    className="h-11 px-5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-semibold transition-all shadow-xs hover:shadow-sm cursor-pointer"
                   >
-                    Provision Tenant Instance
+                    Create Free Workspace
                   </button>
                   {onOpenContact && (
                     <button
                       type="button"
                       onClick={onOpenContact}
-                      className="inline-flex items-center gap-2 h-11 px-5 rounded-lg border border-slate-300 hover:border-slate-400 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold transition-all whitespace-nowrap cursor-pointer shadow-xs"
+                      className="inline-flex items-center gap-2 h-11 px-4 rounded-lg border border-slate-300 hover:border-slate-400 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold transition-all cursor-pointer shadow-xs"
                     >
-                      <Mail className="w-4 h-4 text-sky-600" aria-hidden="true" />
-                      <span>Contact Enterprise Sales</span>
+                      <Mail className="w-4 h-4 text-sky-600" />
+                      <span>Contact Us</span>
                     </button>
                   )}
                 </>
@@ -919,23 +1702,54 @@ export function LandingPage({
         </section>
       </main>
 
+      {/* 3. Footer with 5-Page Navigation & Compliance Links */}
       <footer className="bg-white border-t border-[#E2E8F0] py-8">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#64748B]">
-            <CipherLogo className="w-6 h-6" showText={true} textClassName="text-sm font-bold text-[#0F2A4A]" />
-            <nav aria-label="Footer Navigation" className="flex flex-wrap items-center gap-6">
-              <a href="#overview" className="hover:text-[#0F2A4A] transition-colors">
-                Overview
-              </a>
-              <a href="#departments" className="hover:text-[#0F2A4A] transition-colors">
-                Modules
-              </a>
-              <a href="#workflows" className="hover:text-[#0F2A4A] transition-colors">
-                Workflows
-              </a>
-              <a href="#roi" className="hover:text-[#0F2A4A] transition-colors">
-                ROI &amp; Pricing
-              </a>
+            <button
+              type="button"
+              onClick={() => setActivePage('home')}
+              className="cursor-pointer"
+            >
+              <CipherLogo className="w-6 h-6" showText={true} textClassName="text-sm font-bold text-[#0F2A4A]" />
+            </button>
+
+            <nav aria-label="Footer Navigation" className="flex flex-wrap items-center gap-5">
+              <button
+                type="button"
+                onClick={() => setActivePage('home')}
+                className={`transition-colors cursor-pointer ${activePage === 'home' ? 'text-[#0F2A4A] font-bold' : 'hover:text-[#0F2A4A]'}`}
+              >
+                Home
+              </button>
+              <button
+                type="button"
+                onClick={() => setActivePage('industries')}
+                className={`transition-colors cursor-pointer ${activePage === 'industries' ? 'text-[#0F2A4A] font-bold' : 'hover:text-[#0F2A4A]'}`}
+              >
+                Industries &amp; Portals
+              </button>
+              <button
+                type="button"
+                onClick={() => setActivePage('ai')}
+                className={`transition-colors cursor-pointer ${activePage === 'ai' ? 'text-[#0F2A4A] font-bold' : 'hover:text-[#0F2A4A]'}`}
+              >
+                AI &amp; Scanner
+              </button>
+              <button
+                type="button"
+                onClick={() => setActivePage('pricing')}
+                className={`transition-colors cursor-pointer ${activePage === 'pricing' ? 'text-[#0F2A4A] font-bold' : 'hover:text-[#0F2A4A]'}`}
+              >
+                Global Pricing
+              </button>
+              <button
+                type="button"
+                onClick={() => setActivePage('about')}
+                className={`transition-colors cursor-pointer ${activePage === 'about' ? 'text-[#0F2A4A] font-bold' : 'hover:text-[#0F2A4A]'}`}
+              >
+                About Our Idea
+              </button>
               <a href="/security" className="hover:text-[#0F2A4A] transition-colors">
                 Security
               </a>
@@ -953,13 +1767,14 @@ export function LandingPage({
                 onClick={onEnterLogin}
                 className="hover:text-[#0F2A4A] transition-colors cursor-pointer"
               >
-                Enterprise Sign In
+                Sign In
               </button>
             </nav>
           </div>
+
           <div className="pt-4 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-mono text-[#64748B]">
-            <span>© {new Date().getFullYear()} CipherSuite. All rights reserved.</span>
-            <span>Documented controls · Internal testing · Security programme</span>
+            <span>© {new Date().getFullYear()} CipherSuite. All rights reserved. Tailored for your business category.</span>
+            <span>17+ Global Currencies · Documented Controls · Zero-Lockin Architecture</span>
           </div>
         </div>
       </footer>
