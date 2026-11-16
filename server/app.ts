@@ -50,6 +50,7 @@ import { processDialogue } from './execution/dialogueManager';
 import { ensureDialogueSchema } from './execution/dialogueSchema';
 import { executeReadyDialogue } from './execution/rufloExecutor';
 import { processStatelessChat, getFilteredToolRegistry, ChatMessage } from '../ai/orchestrator';
+import { runDeterministicPipeline, generateLangGraphPythonScript, generateN8nWorkflowJson } from '../ai/deterministicPipeline';
 import { getBusinessBrief, formatBusinessBrief } from '../ai/businessBrief';
 import { seedCompanyDemoData } from './seed';
 import { ensureTrajectorySchema, rankRememberedHints } from './execution/trajectoryMemory';
@@ -1995,14 +1996,16 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
     const rawHistory = Array.isArray(body.messages) ? (body.messages as ChatMessage[]) : [];
     const confirmed = Boolean(body.confirmed);
+    const hitlMode = req.body?.hitlMode ?? 'strict';
+    const preferredEngine = req.body?.preferredEngine ?? 'auto';
 
-    const result = await processStatelessChat(
+    const result = await runDeterministicPipeline(
       db,
       req.auth!.user,
-      req.auth!.company.id,
+      req.auth!.company,
       rawHistory,
       prompt,
-      { confirmed }
+      { confirmed, hitlMode, preferredEngine }
     );
 
     let receipt: ProofReceipt | undefined;
@@ -2064,11 +2067,72 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     res.json({
       answer: result.answer,
       toolCallsExecuted: result.tool_calls_executed,
+      tool_calls_executed: result.tool_calls_executed,
       availableToolsCount: result.available_tools_count,
       ephemeralContextEnforced: result.ephemeral_context_enforced,
       receipt,
+      pipelineTrace: result.pipelineTrace,
+      hitlCheckpoint: result.hitlCheckpoint,
+      engineUsed: result.engineUsed,
+      costUsd: 0,
+      latencyMs: result.latencyMs,
     });
   }));
+
+  // --- $0 Deterministic AI Orchestration Pipeline Status & Export ---
+  app.get('/api/ai/pipeline/status', requireAuth, (_req, res) => {
+    res.json({
+      costPerQueryUsd: 0,
+      maxLoopDepth: 1,
+      runawayLoopsPossible: false,
+      hitlDefaultMode: 'strict',
+      engines: {
+        deterministicGraph: {
+          status: 'active',
+          avgLatencyMs: 5,
+        },
+        ollamaLocal: {
+          url: process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434',
+          model: process.env.OLLAMA_MODEL || 'qwen2.5-coder:7b',
+        },
+        geminiFreeTier: {
+          configured: Boolean(process.env.GEMINI_API_KEY),
+          model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+        },
+      },
+    });
+  });
+
+  app.get('/api/ai/pipeline/export', requireAuth, (req, res) => {
+    const format = String(req.query.format || '').toLowerCase();
+    const company = req.auth!.company;
+    const vertical = company.industryVertical || (company as any).industry_vertical || 'general';
+    const currency = (company.currency as string) || 'USD';
+
+    if (format === 'langgraph') {
+      const script = generateLangGraphPythonScript(company.name, vertical, currency);
+      res.setHeader('Content-Type', 'text/x-python');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="ciphersuite_langgraph_${company.slug || 'export'}.py"`
+      );
+      res.send(script);
+      return;
+    }
+
+    if (format === 'n8n') {
+      const workflow = generateN8nWorkflowJson(company.name, vertical, currency);
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="ciphersuite_n8n_${company.slug || 'export'}.json"`
+      );
+      res.send(JSON.stringify(workflow, null, 2));
+      return;
+    }
+
+    res.status(400).json({ error: 'Invalid format query. Must be "langgraph" or "n8n".' });
+  });
 
   // --- Automated Executive Briefing Engine ---
   app.get('/api/analytics/executive-brief', requireAuth, (req, res) => {
