@@ -312,9 +312,9 @@
     "semantic_hash": "1460903f1d3eb504108b48abff3714b5"
   },
   "package.json": {
-    "mtime": 1794863230.8502142,
-    "seen": 1794864727.0844889,
-    "ast_hash": "9b8a7bce4f8e771f0bcee4f90a933c34",
+    "mtime": 1794868400.918671,
+    "seen": 1794868442.973336,
+    "ast_hash": "8a28588fc5d988d0e1e10edc1f93f03a",
     "semantic_hash": ""
   },
   "packages/contracts/json-rpc.schema.json": {
@@ -534,9 +534,9 @@
     "semantic_hash": "8b8cf8b7e24925717a0f7eb2e0a505b7"
   },
   "server/app.ts": {
-    "mtime": 1794863159.6290233,
-    "seen": 1794864727.084857,
-    "ast_hash": "7d9d7bbece81507b766cda42058bfaa2",
+    "mtime": 1794867526.5503879,
+    "seen": 1794868442.973769,
+    "ast_hash": "3f443da3e15710af40596bf9e40d7017",
     "semantic_hash": ""
   },
   "server/assistant.ts": {
@@ -570,9 +570,9 @@
     "semantic_hash": "9fb54fb82c5b8eb59054c495fd628434"
   },
   "server/db.ts": {
-    "mtime": 1794830801.748093,
-    "seen": 1794832908.286619,
-    "ast_hash": "02885ddc31f8595d9c9465327a147eb1",
+    "mtime": 1794866734.3943849,
+    "seen": 1794868442.97382,
+    "ast_hash": "91ac8ae90ce2b5c1065365ca5ee1232f",
     "semantic_hash": ""
   },
   "server/dialogue.test.ts": {
@@ -1038,9 +1038,9 @@
     "semantic_hash": "1d696b042fec27f6d64467fb4d67bb96"
   },
   "src/App.tsx": {
-    "mtime": 1794837117.304539,
-    "seen": 1794837501.6693912,
-    "ast_hash": "c9ab8fea6122c98446c60fad3d100fc6",
+    "mtime": 1794868132.076091,
+    "seen": 1794868442.9747388,
+    "ast_hash": "ce741be74064b3c2d83c72150dc3b941",
     "semantic_hash": ""
   },
   "src/components/AssistantSettings.tsx": {
@@ -1050,9 +1050,9 @@
     "semantic_hash": ""
   },
   "src/components/AuthScreen.tsx": {
-    "mtime": 1794837095.7460852,
-    "seen": 1794837501.669415,
-    "ast_hash": "2b78a6a7c8a71814f2cd31674f4a2e46",
+    "mtime": 1794867802.5385265,
+    "seen": 1794868442.974763,
+    "ast_hash": "73b216396db156fd4570f79fffdbc9bd",
     "semantic_hash": ""
   },
   "src/components/BizAnalyticsView.tsx": {
@@ -1074,9 +1074,9 @@
     "semantic_hash": ""
   },
   "src/components/BizModuleView.tsx": {
-    "mtime": 1794864418.7115602,
-    "seen": 1794864727.08577,
-    "ast_hash": "e942c81ea45d41d67ea43c62b5cf8d23",
+    "mtime": 1794868220.7635465,
+    "seen": 1794868442.974797,
+    "ast_hash": "950f4ead5806ef1c38f2d28a37f79c5d",
     "semantic_hash": ""
   },
   "src/components/BizRecordModal.tsx": {
@@ -1086,9 +1086,9 @@
     "semantic_hash": ""
   },
   "src/components/BizSidebar.tsx": {
-    "mtime": 1794864686.1655283,
-    "seen": 1794864727.085771,
-    "ast_hash": "c64d3aba36c70d6f83788e01f4fde838",
+    "mtime": 1794868124.3452146,
+    "seen": 1794868442.9748092,
+    "ast_hash": "d6005e23a5713bf11196a74a30ea46fe",
     "semantic_hash": ""
   },
   "src/components/BizStatusBadge.tsx": {
@@ -1098,15 +1098,15 @@
     "semantic_hash": ""
   },
   "src/components/BizTeamView.tsx": {
-    "mtime": 1794826391.2877092,
-    "seen": 1794826779.246318,
-    "ast_hash": "cfcd46b19905355d04b92fe0767d5890",
+    "mtime": 1794868049.5622332,
+    "seen": 1794868442.9748201,
+    "ast_hash": "e914982ca34831928912dd1397897cef",
     "semantic_hash": ""
   },
   "src/components/BizTopBar.tsx": {
-    "mtime": 1794864700.7193103,
-    "seen": 1794864727.085789,
-    "ast_hash": "23fcca2819ea1cbe6560c462d36706d1",
+    "mtime": 1794868126.02143,
+    "seen": 1794868442.974821,
+    "ast_hash": "f22a87bf2380ac40d92b8ef2f0470959",
     "semantic_hash": ""
   },
   "src/components/CipherLogo.tsx": {
@@ -1164,9 +1164,9 @@
     "semantic_hash": "f4567a5832cdf3413797d8c17002b820"
   },
   "src/config/moduleRegistry.ts": {
-    "mtime": 1794831151.2833166,
-    "seen": 1794832908.2876632,
-    "ast_hash": "d6be29f3b98b2b0bb284d8c37a309422",
+    "mtime": 1794866735.9541075,
+    "seen": 1794868442.974954,
+    "ast_hash": "d03ca6787f9fb10493a24a4803961934",
     "semantic_hash": ""
   },
   "src/config/securityAssurance.ts": {
@@ -1689,6 +1689,36 @@
     "mtime": 1794864193.4690056,
     "seen": 1794864727.085987,
     "ast_hash": "7ce30ee77b008c6e7544a74593760a57",
+    "semantic_hash": ""
+  },
+  "server/authAndChannels.ts": {
+    "mtime": 1794867592.8584683,
+    "seen": 1794868442.973789,
+    "ast_hash": "64d9a0e29b3ea4b74d79f398d4630526",
+    "semantic_hash": ""
+  },
+  "server/authChannelsSpam.test.ts": {
+    "mtime": 1794868349.7848403,
+    "seen": 1794868442.97379,
+    "ast_hash": "04f0dee434d220327fd63b43fd374e05",
+    "semantic_hash": ""
+  },
+  "server/emailSpamGuard.ts": {
+    "mtime": 1794867288.0209837,
+    "seen": 1794868442.97385,
+    "ast_hash": "4b7ef0139e8a67110d0540db782c2fd9",
+    "semantic_hash": ""
+  },
+  "src/components/BizIntegrationsView.tsx": {
+    "mtime": 1794867949.3592217,
+    "seen": 1794868442.974797,
+    "ast_hash": "c8960b88b46366119c2c53826cc37bd9",
+    "semantic_hash": ""
+  },
+  "docs/OAUTH_AND_CHANNELS_SETUP.md": {
+    "mtime": 1794868404.6392431,
+    "seen": 1794868442.975331,
+    "ast_hash": "cbf395c4c3887b35562be742f91f4a19",
     "semantic_hash": ""
   }
 }
