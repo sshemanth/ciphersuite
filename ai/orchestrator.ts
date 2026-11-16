@@ -609,6 +609,7 @@ interface MlxChatResponse {
     message?: {
       role: string;
       content: string | null;
+      reasoning_content?: string | null;
       tool_calls?: Array<{
         id: string;
         type: 'function';
@@ -1120,13 +1121,16 @@ export async function processStatelessChat(
         available_tools_count: permittedTools.length,
         ephemeral_context_enforced: true,
       };
-    } else if (choiceMsg.content && choiceMsg.content.trim()) {
-      return {
-        answer: choiceMsg.content.trim(),
-        tool_calls_executed: [],
-        available_tools_count: permittedTools.length,
-        ephemeral_context_enforced: true,
-      };
+    } else {
+      const finalContent = (choiceMsg.content && choiceMsg.content.trim()) || (choiceMsg.reasoning_content && choiceMsg.reasoning_content.trim());
+      if (finalContent) {
+        return {
+          answer: finalContent,
+          tool_calls_executed: [],
+          available_tools_count: permittedTools.length,
+          ephemeral_context_enforced: true,
+        };
+      }
     }
   }
 
