@@ -20,3 +20,9 @@ secrets.decrypted.*
 
 # Private test/scanner evidence; publish only a reviewed redacted summary.
 .security-evidence/
+
+# Autonomous services build caches and local secret files
+.local-secrets/
+**/.next/
+**/tsconfig.tsbuildinfo
+graphify-out/cache/

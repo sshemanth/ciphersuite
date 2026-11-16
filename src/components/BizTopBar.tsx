@@ -120,14 +120,14 @@ export function BizTopBar({
         </button>
 
         <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm min-w-0">
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#F1F5F9] border border-[#E2E8F0] text-xs font-medium text-[#43474E] max-w-[160px] truncate">
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-800 max-w-[160px] truncate">
             <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse shrink-0" title="Active Tenant" />
             <span className="truncate">{company.name}</span>
           </span>
-          <span className="hidden sm:inline text-[#94A3B8]" aria-hidden="true">
+          <span className="hidden sm:inline text-slate-500 font-bold" aria-hidden="true">
             /
           </span>
-          <h1 className="font-display font-bold text-[#111C2C] text-[16px] sm:text-[18px] tracking-tight truncate">
+          <h1 className="font-display font-bold text-slate-900 text-[16px] sm:text-[18px] tracking-tight truncate">
             {viewTitle}
           </h1>
         </nav>
@@ -137,7 +137,7 @@ export function BizTopBar({
         {/* Global Tenant Search with Cmd+K hint */}
         <div className="relative hidden sm:block w-64 md:w-80">
           <Search
-            className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <label htmlFor="global-tenant-search" className="sr-only">
@@ -153,7 +153,7 @@ export function BizTopBar({
             }}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search records, accounts, invoices..."
-            className="w-full h-9 pl-9 pr-14 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white focus:bg-white text-xs text-[#111C2C] placeholder:text-[#94A3B8] transition-all focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
+            className="w-full h-9 pl-9 pr-14 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-900 placeholder:text-slate-500 transition-all focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
           />
           {searchTerm ? (
             <button
@@ -162,13 +162,13 @@ export function BizTopBar({
                 setSearchTerm('');
                 setSearchOpen(false);
               }}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#43474E] p-0.5"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 p-0.5"
               aria-label="Clear search"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           ) : (
-            <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-[#CBD5E1] bg-white text-[10px] font-mono text-[#64748B] shadow-2xs pointer-events-none">
+            <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-slate-300 bg-slate-50 text-[10px] font-mono font-semibold text-slate-700 shadow-2xs pointer-events-none">
               <span className="text-xs">⌘</span>K
             </kbd>
           )}
@@ -185,8 +185,8 @@ export function BizTopBar({
               </div>
               {searchResults.length === 0 ? (
                 <div className="p-5 text-center">
-                  <p className="text-xs text-[#64748B]">No records found matching "{searchTerm}"</p>
-                  <p className="text-[11px] text-[#94A3B8] mt-1">Try searching by client name, invoice ID, or SKU</p>
+                  <p className="text-xs font-semibold text-slate-700">No records found matching "{searchTerm}"</p>
+                  <p className="text-xs text-slate-600 mt-1">Try searching by client name, invoice ID, or SKU</p>
                 </div>
               ) : (
                 <div className="max-h-80 overflow-y-auto divide-y divide-[#E2E8F0]">
@@ -209,7 +209,7 @@ export function BizTopBar({
                           {item.moduleKey}
                         </span>
                       </div>
-                      <div className="font-mono text-[11px] text-[#5A6578] mt-0.5 truncate">
+                      <div className="font-mono text-xs text-slate-600 mt-0.5 truncate">
                         {item.subtitle}
                       </div>
                     </button>
@@ -234,7 +234,7 @@ export function BizTopBar({
           >
             <Bell className="w-4 h-4" aria-hidden="true" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#EA580C] text-white font-mono text-[10px] font-bold flex items-center justify-center tabular-nums shadow-xs animate-pulse">
+              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white font-mono text-[10px] font-bold flex items-center justify-center tabular-nums shadow-xs animate-pulse">
                 {unreadCount}
               </span>
             )}
@@ -248,7 +248,7 @@ export function BizTopBar({
                     Activity & Alerts
                   </span>
                   {unreadCount > 0 && (
-                    <span className="px-1.5 py-0.2 rounded-full bg-[#EA580C]/10 text-[#EA580C] text-[10px] font-bold">
+                    <span className="px-1.5 py-0.2 rounded-full bg-orange-100 text-[#EA580C] text-[10px] font-bold">
                       {unreadCount} new
                     </span>
                   )}
@@ -265,8 +265,8 @@ export function BizTopBar({
               <div className="max-h-80 overflow-y-auto divide-y divide-[#E2E8F0]">
                 {notifications.length === 0 ? (
                   <div className="p-8 text-center">
-                    <p className="text-xs font-medium text-[#43474E]">All caught up!</p>
-                    <p className="text-[11px] text-[#94A3B8] mt-1">No pending operational alerts</p>
+                    <p className="text-xs font-semibold text-slate-800">All caught up!</p>
+                    <p className="text-xs text-slate-600 mt-1">No pending operational alerts</p>
                   </div>
                 ) : (
                   notifications.map((item) => (
@@ -286,8 +286,8 @@ export function BizTopBar({
                           {item.moduleKey}
                         </span>
                       </div>
-                      <p className="text-xs text-[#43474E] mt-1 leading-snug">{item.message}</p>
-                      <span className="block font-mono text-[10px] text-[#94A3B8] mt-1.5">
+                      <p className="text-xs text-slate-700 mt-1 leading-snug">{item.message}</p>
+                      <span className="block font-mono text-[10px] text-slate-600 mt-1.5">
                         {item.createdAt}
                       </span>
                     </button>

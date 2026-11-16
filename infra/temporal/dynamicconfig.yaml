@@ -1,0 +1,10 @@
+# Local development values. Production uses a separately reviewed server configuration.
+limit.maxIDLength:
+  - value: 255
+    constraints: {}
+frontend.enableClientVersionCheck:
+  - value: true
+    constraints: {}
+system.forceSearchAttributesCacheRefreshOnRead:
+  - value: true
+    constraints: {}

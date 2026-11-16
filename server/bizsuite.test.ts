@@ -5,7 +5,7 @@ import { createApp, CreateAppOptions } from './app';
 import { openDatabase } from './db';
 import { seedDemoData } from './seed';
 import { computeInvoiceAmounts } from './domainServices';
-import { escapeCsvCell, hashSessionToken, isSafeSameOrigin } from './security';
+import { escapeCsvCell, hashSessionToken, isLoopbackHost, isLoopbackOrigin, isSafeSameOrigin } from './security';
 
 async function startTestServer(options?: CreateAppOptions) {
   const db = openDatabase(':memory:');
@@ -48,6 +48,15 @@ test('security helpers neutralize CSV formula injection and validate Origin CSRF
   assert.equal(isSafeSameOrigin('http://localhost:3000', 'localhost:3000'), true);
   assert.equal(isSafeSameOrigin('https://evil.example', 'localhost:3000'), false);
   assert.equal(isSafeSameOrigin(undefined, 'localhost:3000'), true);
+
+  assert.equal(isLoopbackOrigin('http://localhost:3000'), true);
+  assert.equal(isLoopbackOrigin('http://127.0.0.1:3100'), true);
+  assert.equal(isLoopbackOrigin('https://evil.example'), false);
+  assert.equal(isLoopbackOrigin(undefined), false);
+
+  assert.equal(isLoopbackHost('localhost:3000'), true);
+  assert.equal(isLoopbackHost('ciphersuite:3000'), true);
+  assert.equal(isLoopbackHost('evil.example'), false);
 });
 
 test('healthz endpoint reports connected database and sets security headers', async () => {

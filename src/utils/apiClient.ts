@@ -1,3 +1,15 @@
+export class ApiClientError<T = Record<string, unknown>> extends Error {
+  status: number;
+  data: T;
+
+  constructor(message: string, status: number, data: T) {
+    super(message);
+    this.name = 'ApiClientError';
+    this.status = status;
+    this.data = data;
+  }
+}
+
 export async function apiRequest<T>(
   url: string,
   options: RequestInit = {}
@@ -30,7 +42,7 @@ export async function apiRequest<T>(
       typeof data.error === 'string' && data.error
         ? data.error
         : `Request failed (${res.status})`;
-    throw new Error(message);
+    throw new ApiClientError(message, res.status, data);
   }
 
   return data as T;

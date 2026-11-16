@@ -13,6 +13,7 @@ interface BizModuleViewProps {
   moduleKey: ModuleKey;
   userRole: UserRole;
   onDataMutated: () => void;
+  initialEntityKey?: string;
 }
 
 interface TicketReply {
@@ -24,36 +25,36 @@ interface TicketReply {
 
 function formatCellValue(col: ColumnDefinition, raw: unknown) {
   if (raw === null || raw === undefined || raw === '') {
-    return <span className="text-[#94A3B8]">—</span>;
+    return <span className="text-slate-400 font-medium">—</span>;
   }
   switch (col.format) {
     case 'currency':
       return (
-        <span className="font-mono text-xs font-medium tabular-nums text-[#111C2C]">
+        <span className="font-mono text-xs font-semibold tabular-nums text-slate-900">
           {formatCurrency(Number(raw))}
         </span>
       );
     case 'number':
       return (
-        <span className="font-mono text-xs tabular-nums text-[#111C2C]">
+        <span className="font-mono text-xs tabular-nums text-slate-900 font-medium">
           {Number(raw).toLocaleString()}
         </span>
       );
     case 'mono':
     case 'date':
       return (
-        <span className="font-mono text-xs text-[#43474E] whitespace-nowrap">
+        <span className="font-mono text-xs text-slate-700 whitespace-nowrap font-medium">
           {String(raw)}
         </span>
       );
     case 'status':
       return <BizStatusBadge value={String(raw)} />;
     default:
-      return <span className="text-sm text-[#111C2C]">{String(raw)}</span>;
+      return <span className="text-sm text-slate-900 font-medium">{String(raw)}</span>;
   }
 }
 
-export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleViewProps) {
+export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntityKey }: BizModuleViewProps) {
   const mod = getModuleDefinition(moduleKey);
   const visual = DEPARTMENT_VISUALS[moduleKey];
   const canDelete = userRole === 'admin' || userRole === 'manager';
@@ -79,12 +80,12 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
   const [replyLoading, setReplyLoading] = useState(false);
 
   useEffect(() => {
-    const first = mod?.entities?.[0]?.key ?? '';
+    const first = mod?.entities?.find(entity=>entity.key===initialEntityKey)?.key ?? mod?.entities?.[0]?.key ?? '';
     setActiveEntityKey(first);
     setSearchQuery('');
     setNotice(null);
     setReplyTicket(null);
-  }, [moduleKey, mod]);
+  }, [moduleKey, mod, initialEntityKey]);
 
   const activeEntity: EntityDefinition | undefined =
     entities.find((e) => e.key === activeEntityKey) ?? entities[0];
@@ -232,15 +233,15 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
                   style={{ backgroundColor: visual.floorColor }}
                   aria-hidden="true"
                 />
-                <span className="font-mono text-[11px] text-[#5A6578]">
+                <span className="font-mono text-[11px] text-slate-700 font-bold uppercase tracking-wider">
                   Floor {visual.floorNumber} · {visual.shortName}
                 </span>
               </div>
             )}
-            <h1 className="font-display text-2xl sm:text-[30px] font-semibold leading-tight tracking-[-0.015em] text-[#111C2C] mt-0.5">
+            <h1 className="font-display text-2xl sm:text-[30px] font-bold leading-tight tracking-[-0.015em] text-slate-900 mt-0.5">
               {mod.label}
             </h1>
-            <p className="text-sm text-[#5A6578] mt-1">{mod.description}</p>
+            <p className="text-sm text-slate-700 font-medium mt-1">{mod.description}</p>
           </div>
         </div>
 
@@ -249,7 +250,7 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
             <>
               <a
                 href="/api/finance/accounting/export?format=xero"
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded border border-blue-200 bg-blue-50/50 hover:bg-blue-100/60 text-blue-900 text-xs font-semibold transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-blue-200 bg-blue-50/50 hover:bg-blue-100/60 text-blue-900 text-xs font-semibold transition-colors whitespace-nowrap shadow-2xs"
                 title="Australian Tax Invoice Ledger (Xero CSV format)"
               >
                 <Download className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
@@ -257,7 +258,7 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
               </a>
               <a
                 href="/api/finance/accounting/export?format=myob"
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded border border-purple-200 bg-purple-50/50 hover:bg-purple-100/60 text-purple-900 text-xs font-semibold transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-purple-200 bg-purple-50/50 hover:bg-purple-100/60 text-purple-900 text-xs font-semibold transition-colors whitespace-nowrap shadow-2xs"
                 title="Australian General Journal Ledger (MYOB JSON format)"
               >
                 <Download className="w-3.5 h-3.5 text-purple-700" aria-hidden="true" />
@@ -267,7 +268,7 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
           )}
           <a
             href={`/api/modules/${moduleKey}/${activeEntity.key}/export`}
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-[#0F2A4A] text-xs font-semibold transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold transition-colors whitespace-nowrap shadow-2xs"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Export CSV</span>
@@ -278,7 +279,7 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
               setEditingRecord(null);
               setModalOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded bg-[#0F2A4A] hover:bg-[#1B3E68] text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold transition-all whitespace-nowrap shrink-0 shadow-xs hover:shadow-md cursor-pointer"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>Add {activeEntity.singularLabel.toLowerCase()}</span>
@@ -315,7 +316,7 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
           <div
             role="tablist"
             aria-label={`${mod.label} views`}
-            className="flex flex-wrap items-center gap-1 p-1 bg-[#F1F5F9] rounded border border-[#E2E8F0]"
+            className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-300"
           >
             {entities.map((ent) => {
               const active = ent.key === activeEntity.key;
@@ -329,10 +330,10 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
                     setActiveEntityKey(ent.key);
                     setSearchQuery('');
                   }}
-                  className={`px-3 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap ${
+                  className={`px-3 py-1.5 text-xs rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                     active
-                      ? 'bg-white text-[#0F2A4A] shadow-xs'
-                      : 'text-[#5A6578] hover:text-[#111C2C]'
+                      ? 'bg-white text-slate-950 font-bold shadow-xs border border-slate-300'
+                      : 'text-slate-700 hover:text-slate-950 hover:bg-slate-200/60 font-semibold'
                   }`}
                 >
                   {ent.label}
@@ -341,14 +342,14 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
             })}
           </div>
         ) : (
-          <span className="font-mono text-xs font-semibold text-[#0F2A4A] bg-[#F1F5F9] px-2.5 py-1 rounded-md border border-[#E2E8F0]">
+          <span className="font-mono text-xs font-bold text-slate-900 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-300">
             {activeEntity.label} · {rows.length} {rows.length === 1 ? 'record' : 'records'}
           </span>
         )}
 
         <div className="relative w-full sm:w-72">
           <Search
-            className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <label htmlFor={`search-${moduleKey}`} className="sr-only">
@@ -360,13 +361,13 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={`Filter ${activeEntity.label.toLowerCase()}...`}
-            className="w-full h-9 pl-9 pr-8 rounded-lg border border-[#CBD5E1] bg-white text-xs text-[#111C2C] placeholder:text-[#94A3B8] transition-all focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
+            className="w-full h-9 pl-9 pr-8 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-900 placeholder:text-slate-500 transition-all focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#43474E] p-0.5"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 p-0.5"
               aria-label="Clear filter"
             >
               <X className="w-3.5 h-3.5" />
@@ -376,22 +377,22 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
       </div>
 
       {/* Data Table / Empty / Loading */}
-      <section className="ep-card overflow-hidden bg-white border border-[#CBD5E1] shadow-xs" aria-label={activeEntity.label}>
+      <section className="ep-card overflow-hidden bg-white border border-slate-300 shadow-xs" aria-label={activeEntity.label}>
         {loading ? (
           <div className="p-8 space-y-3">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-11 bg-[#F1F5F9] rounded-lg animate-pulse" />
+              <div key={i} className="h-11 bg-slate-100 rounded-lg animate-pulse" />
             ))}
           </div>
         ) : rows.length === 0 ? (
           <div className="py-16 px-6 text-center max-w-md mx-auto">
-            <div className="w-12 h-12 rounded-full bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center mx-auto mb-3">
+            <div className="w-12 h-12 rounded-full bg-sky-100 text-[#0284C7] flex items-center justify-center mx-auto mb-3">
               <Search className="w-6 h-6" />
             </div>
-            <h2 className="font-display text-lg font-bold text-[#0F2A4A]">
+            <h2 className="font-display text-lg font-bold text-slate-900">
               No {activeEntity.label.toLowerCase()} found
             </h2>
-            <p className="text-xs text-[#5A6578] mt-1.5 leading-relaxed">
+            <p className="text-xs text-slate-700 font-medium mt-1.5 leading-relaxed">
               {searchQuery
                 ? `No records match "${searchQuery}". Clear your search filter or add a new record.`
                 : `Get started by recording your first ${activeEntity.singularLabel.toLowerCase()} in this secure ledger.`}
@@ -405,7 +406,7 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
                   setModalOpen(true);
                 }
               }}
-              className="mt-4 inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1B3E68] text-white text-xs font-semibold shadow-xs hover:shadow-md transition-all cursor-pointer"
+              className="mt-4 inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-semibold shadow-xs hover:shadow-md transition-all cursor-pointer"
             >
               {searchQuery ? (
                 'Clear search filter'
@@ -422,31 +423,31 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
             {/* Desktop Table with Sticky Header */}
             <div className="hidden md:block overflow-x-auto max-h-[640px]">
               <table className="w-full text-left border-collapse">
-                <thead className="sticky top-0 z-10 bg-[#F8FAFC] shadow-2xs">
-                  <tr className="border-b border-[#CBD5E1]">
+                <thead className="sticky top-0 z-10 bg-slate-100 shadow-2xs">
+                  <tr className="border-b-2 border-slate-300">
                     {activeEntity.columns.map((col) => (
                       <th
                         key={col.key}
-                        className={`py-3 px-4 font-mono text-[11px] font-semibold text-[#0F2A4A] uppercase tracking-wider ${
+                        className={`py-3 px-4 font-mono text-[11px] font-bold text-slate-900 uppercase tracking-wider ${
                           col.align === 'right' ? 'text-right' : ''
                         }`}
                       >
                         {col.label}
                       </th>
                     ))}
-                    <th className="py-3 px-4 font-mono text-[11px] font-semibold text-[#0F2A4A] uppercase tracking-wider text-right">
+                    <th className="py-3 px-4 font-mono text-[11px] font-bold text-slate-900 uppercase tracking-wider text-right">
                       Actions
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0] bg-white">
+                <tbody className="divide-y divide-slate-200 bg-white">
                   {rows.map((row) => {
                     const rowId = String(row.id);
                     const isCandidate = moduleKey === 'recruitment' && activeEntity.key === 'candidates';
                     const isTicket = moduleKey === 'support' && activeEntity.key === 'tickets';
 
                     return (
-                      <tr key={rowId} className="min-h-[44px] hover:bg-[#F0F9FF]/60 transition-colors group">
+                      <tr key={rowId} className="min-h-[44px] hover:bg-blue-50/50 transition-colors group">
                         {activeEntity.columns.map((col) => (
                           <td
                             key={col.key}
@@ -462,7 +463,7 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
                                 type="button"
                                 onClick={() => handleMarkHired(row)}
                                 aria-label={`Mark ${row.full_name} Hired`}
-                                className="inline-flex items-center gap-1 h-8 px-2.5 rounded bg-[#186777] hover:bg-[#145563] text-white text-xs font-medium"
+                                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shadow-xs"
                               >
                                 <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>Mark hired</span>
@@ -473,7 +474,7 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
                                 type="button"
                                 onClick={() => openTicketReplies(row)}
                                 aria-label={`Replies for ${row.ticket_code}`}
-                                className="inline-flex items-center gap-1 h-8 px-2.5 rounded border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-xs font-medium text-[#0F2A4A]"
+                                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-800 shadow-2xs"
                               >
                                 <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>Replies</span>
@@ -487,7 +488,7 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
                                   setModalOpen(true);
                                 }}
                                 aria-label={`Edit ${row.title ?? row.full_name ?? row.name ?? row.invoice_number ?? row.sku ?? rowId}`}
-                                className="inline-flex items-center justify-center w-8 h-8 rounded border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-[#0F2A4A]"
+                                className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 hover:text-slate-950 shadow-2xs"
                               >
                                 <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                               </button>
@@ -497,7 +498,7 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
                                 type="button"
                                 onClick={() => handleDelete(rowId)}
                                 aria-label={`Delete ${row.title ?? row.full_name ?? row.name ?? row.invoice_number ?? row.sku ?? rowId}`}
-                                className="inline-flex items-center justify-center w-8 h-8 rounded border border-[#FECACA] bg-white hover:bg-[#FEE2E2] text-[#B91C1C]"
+                                className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-red-700 hover:text-red-900 shadow-2xs"
                               >
                                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                               </button>
@@ -512,7 +513,7 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
             </div>
 
             {/* Mobile Card Rows */}
-            <div className="md:hidden divide-y divide-[#E2E8F0]">
+            <div className="md:hidden divide-y divide-slate-200">
               {rows.map((row) => {
                 const rowId = String(row.id);
                 const primaryCol = activeEntity.columns[0];
@@ -520,9 +521,9 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
                 const isTicket = moduleKey === 'support' && activeEntity.key === 'tickets';
 
                 return (
-                  <div key={rowId} className="p-4 space-y-2.5">
+                  <div key={rowId} className="p-4 space-y-2.5 bg-white">
                     <div className="flex items-start justify-between gap-3">
-                      <div className="font-semibold text-sm text-[#111C2C]">
+                      <div className="font-bold text-sm text-slate-950">
                         {String(row[primaryCol.key] ?? rowId)}
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
@@ -530,7 +531,7 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
                           <button
                             type="button"
                             onClick={() => handleMarkHired(row)}
-                            className="h-8 px-2.5 rounded bg-[#186777] text-white text-xs font-medium"
+                            className="h-8 px-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold"
                           >
                             Hire
                           </button>
@@ -539,7 +540,7 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
                           <button
                             type="button"
                             onClick={() => openTicketReplies(row)}
-                            className="h-8 px-2.5 rounded border border-[#CBD5E1] bg-white text-xs font-medium text-[#0F2A4A]"
+                            className="h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800"
                           >
                             Replies
                           </button>
@@ -552,7 +553,7 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
                               setModalOpen(true);
                             }}
                             aria-label={`Edit record ${rowId}`}
-                            className="w-8 h-8 rounded border border-[#CBD5E1] flex items-center justify-center text-[#0F2A4A]"
+                            className="w-8 h-8 rounded-lg border border-slate-300 flex items-center justify-center text-slate-800"
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
@@ -562,7 +563,7 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
                     <div className="grid grid-cols-2 gap-2 text-xs">
                       {activeEntity.columns.slice(1).map((col) => (
                         <div key={col.key}>
-                          <span className="block font-mono text-[11px] text-[#5A6578]">
+                          <span className="block font-mono text-[11px] font-bold text-slate-700">
                             {col.label}
                           </span>
                           <div className="mt-0.5">{formatCellValue(col, row[col.key])}</div>
@@ -595,17 +596,17 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
           aria-labelledby="ticket-drawer-title"
         >
           <div
-            className="fixed inset-0 bg-[#0F2A4A]/40"
+            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
             onClick={() => setReplyTicket(null)}
             aria-hidden="true"
           />
-          <div className="relative z-10 w-full max-w-md bg-white h-full ep-modal flex flex-col">
-            <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-start justify-between gap-3">
+          <div className="relative z-10 w-full max-w-md bg-white h-full ep-modal flex flex-col shadow-2xl">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-3">
               <div>
-                <span className="font-mono text-xs font-semibold text-[#186777]">
+                <span className="font-mono text-xs font-bold text-sky-800">
                   {String(replyTicket.ticket_code)} · {String(replyTicket.customer_name)}
                 </span>
-                <h2 id="ticket-drawer-title" className="font-display text-lg font-semibold text-[#111C2C] mt-1">
+                <h2 id="ticket-drawer-title" className="font-display text-lg font-bold text-slate-900 mt-1">
                   {String(replyTicket.subject)}
                 </h2>
               </div>
@@ -613,7 +614,7 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
                 type="button"
                 onClick={() => setReplyTicket(null)}
                 aria-label="Close ticket thread"
-                className="p-1.5 rounded text-[#5A6578] hover:text-[#111C2C]"
+                className="p-1.5 rounded-lg text-slate-600 hover:text-slate-950 hover:bg-slate-100"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -621,23 +622,23 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
 
             <div className="flex-1 overflow-y-auto p-5 space-y-3">
               {replyLoading ? (
-                <div className="h-20 bg-[#F1F5F9] rounded animate-pulse" />
+                <div className="h-20 bg-slate-100 rounded-lg animate-pulse" />
               ) : replies.length === 0 ? (
-                <p className="text-xs text-[#5A6578]">No replies posted yet. Add the first update below.</p>
+                <p className="text-xs text-slate-700 font-medium">No replies posted yet. Add the first update below.</p>
               ) : (
                 replies.map((rep) => (
-                  <div key={rep.id} className="p-3.5 rounded border border-[#E2E8F0] bg-[#F8FAFC]">
+                  <div key={rep.id} className="p-3.5 rounded-lg border border-slate-200 bg-slate-50">
                     <div className="flex items-center justify-between text-xs mb-1">
-                      <span className="font-semibold text-[#0F2A4A]">{rep.author_name}</span>
-                      <span className="font-mono text-[11px] text-[#5A6578]">{rep.created_at}</span>
+                      <span className="font-bold text-slate-900">{rep.author_name}</span>
+                      <span className="font-mono text-[11px] text-slate-600 font-medium">{rep.created_at}</span>
                     </div>
-                    <p className="text-xs text-[#111C2C] leading-relaxed">{rep.body}</p>
+                    <p className="text-xs text-slate-900 leading-relaxed font-medium">{rep.body}</p>
                   </div>
                 ))
               )}
             </div>
 
-            <form onSubmit={submitTicketReply} className="p-4 border-t border-[#E2E8F0] space-y-2.5 bg-[#F8FAFC]">
+            <form onSubmit={submitTicketReply} className="p-4 border-t border-slate-200 space-y-2.5 bg-slate-50">
               <label htmlFor="ticket-reply-input" className="sr-only">
                 Reply message
               </label>
@@ -647,12 +648,12 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated }: BizModuleV
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
                 placeholder="Write an update"
-                className="w-full rounded border border-[#CBD5E1] bg-white p-2.5 text-sm text-[#111C2C] focus:outline-none focus:ring-2 focus:ring-[#1E6B7B]/30 focus:border-[#1E6B7B]"
+                className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
               />
               <div className="flex justify-end">
                 <button
                   type="submit"
-                  className="h-9 px-4 rounded bg-[#0F2A4A] hover:bg-[#1B3E68] text-white text-xs font-semibold"
+                  className="h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-semibold shadow-xs hover:shadow-md cursor-pointer"
                 >
                   Post reply
                 </button>

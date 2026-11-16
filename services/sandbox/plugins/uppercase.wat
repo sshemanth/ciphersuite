@@ -1,0 +1,21 @@
+(module
+  (import "extism:host/env" "input_length" (func $input_length (result i64)))
+  (import "extism:host/env" "input_load_u8" (func $input_load_u8 (param i64) (result i32)))
+  (import "extism:host/env" "alloc" (func $alloc (param i64) (result i64)))
+  (import "extism:host/env" "store_u8" (func $store_u8 (param i64 i32)))
+  (import "extism:host/env" "output_set" (func $output_set (param i64 i64)))
+  (func (export "transform") (result i32)
+    (local $length i64) (local $offset i64) (local $out i64) (local $byte i32)
+    (local.set $length (call $input_length))
+    (local.set $out (call $alloc (local.get $length)))
+    (block $done
+      (loop $next
+        (br_if $done (i64.ge_u (local.get $offset) (local.get $length)))
+        (local.set $byte (call $input_load_u8 (local.get $offset)))
+        (if (i32.and (i32.ge_u (local.get $byte) (i32.const 97)) (i32.le_u (local.get $byte) (i32.const 122)))
+          (then (local.set $byte (i32.sub (local.get $byte) (i32.const 32)))))
+        (call $store_u8 (i64.add (local.get $out) (local.get $offset)) (local.get $byte))
+        (local.set $offset (i64.add (local.get $offset) (i64.const 1)))
+        (br $next)))
+    (call $output_set (local.get $out) (local.get $length))
+    (i32.const 0)))

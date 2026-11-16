@@ -95,19 +95,19 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
             />
           </div>
           <div>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[#5A6578]">
-              <span className="font-mono text-[#186777] font-semibold">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-700 font-medium">
+              <span className="font-mono text-sky-800 font-bold">
                 <span className="capitalize">{user.role}</span> workspace
               </span>
               <span aria-hidden="true">·</span>
               <span>{company.industry}</span>
               <span aria-hidden="true">·</span>
-              <span className="tabular-nums">{permittedModules.length} floors</span>
+              <span className="tabular-nums font-semibold">{permittedModules.length} floors</span>
             </div>
-            <h1 className="font-display text-2xl sm:text-[30px] font-semibold leading-tight tracking-[-0.015em] text-[#111C2C] mt-1">
+            <h1 className="font-display text-2xl sm:text-[30px] font-bold leading-tight tracking-[-0.015em] text-slate-900 mt-1">
               {summary.companyName}
             </h1>
-            <p className="text-xs sm:text-sm text-[#5A6578] mt-1">
+            <p className="text-xs sm:text-sm text-slate-700 font-medium mt-1">
               {ROLE_DESCRIPTIONS[user.role]}
             </p>
           </div>
@@ -118,9 +118,9 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
             <button
               type="button"
               onClick={() => onNavigate('team')}
-              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-[#0F2A4A] text-xs font-semibold transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold transition-colors whitespace-nowrap shadow-2xs cursor-pointer"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-[#186777]" aria-hidden="true" />
+              <ShieldCheck className="w-3.5 h-3.5 text-sky-800" aria-hidden="true" />
               <span>Team &amp; audit log</span>
             </button>
           )}
@@ -128,7 +128,7 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
             <button
               type="button"
               onClick={() => onNavigate('assistant')}
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded bg-[#0F2A4A] hover:bg-[#1B3E68] text-white text-sm font-semibold transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold transition-all whitespace-nowrap shadow-xs hover:shadow-md cursor-pointer"
             >
               <span>Ask the assistant</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -146,19 +146,19 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
             className="ep-card-interactive p-5 text-left bg-white hover:border-[#0284C7] transition-all cursor-pointer group"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] font-semibold text-[#5A6578] uppercase tracking-wider">
+              <span className="font-mono text-[11px] font-bold text-slate-700 uppercase tracking-wider">
                 Pipeline Value
               </span>
               <span className="font-mono text-[11px] text-[#0369A1] bg-[#E0F2FE] px-2 py-0.5 rounded-full font-bold tabular-nums">
                 {kpis.openDealsCount ?? 0} deals
               </span>
             </div>
-            <p className="font-display text-[28px] font-bold text-[#111C2C] group-hover:text-[#0284C7] transition-colors tabular-nums mt-2">
+            <p className="font-display text-[28px] font-bold text-slate-900 group-hover:text-[#0284C7] transition-colors tabular-nums mt-2">
               {formatCurrency(kpis.pipelineValue ?? 0, true)}
             </p>
-            <div className="flex items-center justify-between text-xs text-[#5A6578] mt-2 font-mono tabular-nums border-t border-[#F1F5F9] pt-2">
+            <div className="flex items-center justify-between text-xs text-slate-700 font-medium mt-2 font-mono tabular-nums border-t border-slate-200 pt-2">
               <span>Won: {formatCurrency(kpis.wonDealsValue ?? 0, true)}</span>
-              <span className="text-[#10B981] font-semibold">▲ Active</span>
+              <span className="text-emerald-700 font-bold">▲ Active</span>
             </div>
           </button>
         )}
@@ -170,19 +170,19 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
             className="ep-card-interactive p-5 text-left bg-white hover:border-[#0284C7] transition-all cursor-pointer group"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] font-semibold text-[#5A6578] uppercase tracking-wider">
+              <span className="font-mono text-[11px] font-bold text-slate-700 uppercase tracking-wider">
                 Invoiced Ledger
               </span>
               <span className="font-mono text-[11px] text-[#C2410C] bg-[#FFEDD5] px-2 py-0.5 rounded-full font-bold tabular-nums">
                 {kpis.overdueInvoicesCount ?? 0} overdue
               </span>
             </div>
-            <p className="font-display text-[28px] font-bold text-[#111C2C] group-hover:text-[#0284C7] transition-colors tabular-nums mt-2">
+            <p className="font-display text-[28px] font-bold text-slate-900 group-hover:text-[#0284C7] transition-colors tabular-nums mt-2">
               {formatCurrency(kpis.invoicedTotal ?? 0, true)}
             </p>
-            <div className="flex items-center justify-between text-xs text-[#5A6578] mt-2 font-mono tabular-nums border-t border-[#F1F5F9] pt-2">
+            <div className="flex items-center justify-between text-xs text-slate-700 font-medium mt-2 font-mono tabular-nums border-t border-slate-200 pt-2">
               <span>Expenses: {formatCurrency(kpis.totalExpenses ?? 0, true)}</span>
-              <span className="text-[#0284C7] font-semibold">● Net-30</span>
+              <span className="text-[#0284C7] font-bold">● Net-30</span>
             </div>
           </button>
         )}
@@ -194,23 +194,23 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
             className="ep-card-interactive p-5 text-left bg-white hover:border-[#0284C7] transition-all cursor-pointer group"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] font-semibold text-[#5A6578] uppercase tracking-wider">
+              <span className="font-mono text-[11px] font-bold text-slate-700 uppercase tracking-wider">
                 Active Headcount
               </span>
-              <span className="font-mono text-[11px] text-[#5A6578] bg-[#F1F5F9] px-2 py-0.5 rounded-full font-bold tabular-nums">
+              <span className="font-mono text-[11px] text-slate-800 bg-slate-100 px-2 py-0.5 rounded-full font-bold tabular-nums">
                 {kpis.pendingLeaveRequests ?? 0} on leave
               </span>
             </div>
-            <p className="font-display text-[28px] font-bold text-[#111C2C] group-hover:text-[#0284C7] transition-colors tabular-nums mt-2">
+            <p className="font-display text-[28px] font-bold text-slate-900 group-hover:text-[#0284C7] transition-colors tabular-nums mt-2">
               {kpis.activeEmployees ?? 0}
             </p>
-            <div className="flex items-center justify-between text-xs text-[#5A6578] mt-2 font-mono tabular-nums border-t border-[#F1F5F9] pt-2 truncate">
+            <div className="flex items-center justify-between text-xs text-slate-700 font-medium mt-2 font-mono tabular-nums border-t border-slate-200 pt-2 truncate">
               <span>
                 {has('recruitment')
                   ? `${kpis.openPositionsCount ?? 0} roles · ${kpis.activeCandidatesCount ?? 0} candidates`
                   : 'Full Staff'}
               </span>
-              <span className="text-[#10B981] font-semibold">● Stable</span>
+              <span className="text-emerald-700 font-bold">● Stable</span>
             </div>
           </button>
         )}
@@ -222,21 +222,21 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
             className="ep-card-interactive p-5 text-left bg-white hover:border-[#0284C7] transition-all cursor-pointer group"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] font-semibold text-[#5A6578] uppercase tracking-wider">
+              <span className="font-mono text-[11px] font-bold text-slate-700 uppercase tracking-wider">
                 Tracked SKUs
               </span>
               <span className="font-mono text-[11px] text-[#C2410C] bg-[#FFEDD5] px-2 py-0.5 rounded-full font-bold tabular-nums">
                 {kpis.lowStockCount ?? 0} low stock
               </span>
             </div>
-            <p className="font-display text-[28px] font-bold text-[#111C2C] group-hover:text-[#0284C7] transition-colors tabular-nums mt-2">
+            <p className="font-display text-[28px] font-bold text-slate-900 group-hover:text-[#0284C7] transition-colors tabular-nums mt-2">
               {kpis.productCount ?? 0}
             </p>
-            <div className="flex items-center justify-between text-xs text-[#5A6578] mt-2 font-mono tabular-nums border-t border-[#F1F5F9] pt-2 truncate">
+            <div className="flex items-center justify-between text-xs text-slate-700 font-medium mt-2 font-mono tabular-nums border-t border-slate-200 pt-2 truncate">
               <span>
                 {has('support') ? `${kpis.openTicketsCount ?? 0} support tickets` : 'Active catalog'}
               </span>
-              <span className="text-[#F59E0B] font-semibold">● Monitored</span>
+              <span className="text-amber-700 font-bold">● Monitored</span>
             </div>
           </button>
         )}
@@ -248,17 +248,17 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
           <section className="lg:col-span-7 ep-card flex flex-col" aria-label="Deals by Stage">
             <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
               <div>
-                <h2 className="font-display text-lg font-semibold text-[#111C2C]">
+                <h2 className="font-display text-lg font-bold text-slate-900">
                   Deals by stage
                 </h2>
-                <p className="text-xs text-[#5A6578]">
+                <p className="text-xs text-slate-700 font-medium">
                   Open pipeline value by stage, with closed won highlighted
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigate('crm')}
-                className="text-xs font-medium text-[#186777] hover:text-[#0F2A4A]"
+                className="text-xs font-semibold text-sky-800 hover:text-sky-950"
               >
                 Open CRM
               </button>
@@ -270,8 +270,8 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
                   const y = 180 - t * 145;
                   return (
                     <g key={idx}>
-                      <line x1="60" y1={y} x2="585" y2={y} stroke="#E2E8F0" strokeDasharray={idx === 0 ? undefined : '3 3'} />
-                      <text x="50" y={y + 4} textAnchor="end" className="fill-[#5A6578] font-mono text-[11px]">
+                      <line x1="60" y1={y} x2="585" y2={y} stroke="#CBD5E1" strokeDasharray={idx === 0 ? undefined : '3 3'} />
+                      <text x="50" y={y + 4} textAnchor="end" className="fill-[#334155] font-mono text-[11px] font-semibold">
                         {formatCurrency(Math.round(maxStageVal * t), true)}
                       </text>
                     </g>
@@ -284,10 +284,10 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
                   // One accent: closed revenue. Open stages stay neutral.
                   const fill =
                     item.stage === 'Won'
-                      ? '#186777'
+                      ? '#0284C7'
                       : item.stage === 'Lost'
                       ? '#E2E8F0'
-                      : '#94A3B8';
+                      : '#38BDF8';
                   return (
                     <g key={item.stage}>
                       <rect
@@ -302,7 +302,7 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
                         x={x + 22}
                         y={180 - Math.max(h, 4) - 6}
                         textAnchor="middle"
-                        className="fill-[#111C2C] font-mono text-[11px] font-medium"
+                        className="fill-slate-900 font-mono text-[11px] font-bold"
                       >
                         {item.count > 0 ? formatCurrency(item.value, true) : ''}
                       </text>
@@ -310,7 +310,7 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
                         x={x + 22}
                         y="202"
                         textAnchor="middle"
-                        className="fill-[#5A6578] font-mono text-[11px]"
+                        className="fill-[#334155] font-mono text-[11px] font-bold"
                       >
                         {item.stage}
                       </text>
@@ -327,10 +327,10 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
           aria-label="Operational Thresholds"
         >
           <div className="px-5 py-4 border-b border-[#E2E8F0]">
-            <h2 className="font-display text-lg font-semibold text-[#111C2C]">
+            <h2 className="font-display text-lg font-bold text-slate-900">
               Needs attention
             </h2>
-            <p className="text-xs text-[#5A6578]">
+            <p className="text-xs text-slate-700 font-medium">
               Low stock and invoice status
             </p>
           </div>
@@ -339,28 +339,28 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
             {has('inventory') && (
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="font-mono text-[11px] text-[#5A6578]">
+                  <span className="font-mono text-[11px] text-slate-700 font-bold uppercase tracking-wider">
                     Low stock ({summary.lowStockItems.length})
                   </span>
                   <button
                     type="button"
                     onClick={() => onNavigate('inventory')}
-                    className="text-xs font-medium text-[#186777] hover:text-[#0F2A4A]"
+                    className="text-xs font-semibold text-sky-800 hover:text-sky-950"
                   >
                     Manage stock
                   </button>
                 </div>
                 {summary.lowStockItems.length === 0 ? (
-                  <p className="text-xs text-[#5A6578]">All inventory SKUs are above reorder levels.</p>
+                  <p className="text-xs text-slate-700 font-medium">All inventory SKUs are above reorder levels.</p>
                 ) : (
                   <div className="divide-y divide-[#E2E8F0] border border-[#E2E8F0] rounded">
                     {summary.lowStockItems.map((sku) => (
                       <div key={sku.id} className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs">
                         <div className="min-w-0 truncate">
-                          <span className="font-mono font-semibold text-[#0F2A4A]">{sku.sku}</span>
-                          <span className="text-[#43474E] ml-2">{sku.name}</span>
+                          <span className="font-mono font-bold text-slate-900">{sku.sku}</span>
+                          <span className="text-slate-700 font-medium ml-2">{sku.name}</span>
                         </div>
-                        <span className="font-mono font-semibold text-[#D97736] tabular-nums whitespace-nowrap shrink-0">
+                        <span className="font-mono font-bold text-orange-700 tabular-nums whitespace-nowrap shrink-0">
                           {sku.stock_qty} / {sku.reorder_level} min
                         </span>
                       </div>
@@ -373,27 +373,27 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
             {has('finance') && (
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="font-mono text-[11px] text-[#5A6578]">
+                  <span className="font-mono text-[11px] text-slate-700 font-bold uppercase tracking-wider">
                     Invoices by status
                   </span>
                   <button
                     type="button"
                     onClick={() => onNavigate('finance')}
-                    className="text-xs font-medium text-[#186777] hover:text-[#0F2A4A]"
+                    className="text-xs font-semibold text-sky-800 hover:text-sky-950"
                   >
                     View invoices
                   </button>
                 </div>
                 <div className="divide-y divide-[#E2E8F0] border border-[#E2E8F0] rounded">
                   {summary.invoiceBreakdown.length === 0 ? (
-                    <p className="p-3 text-xs text-[#5A6578]">No invoices recorded yet.</p>
+                    <p className="p-3 text-xs text-slate-700 font-medium">No invoices recorded yet.</p>
                   ) : (
                     summary.invoiceBreakdown.map((row) => (
                       <div key={row.status} className="px-3.5 py-2.5 flex items-center justify-between text-xs">
-                        <span className="font-mono text-[#111C2C]">
+                        <span className="font-mono font-semibold text-slate-900">
                           <span className="capitalize">{row.status}</span> ({row.count})
                         </span>
-                        <span className="font-mono font-semibold tabular-nums text-[#0F2A4A]">
+                        <span className="font-mono font-bold tabular-nums text-slate-900">
                           {formatCurrency(row.total)}
                         </span>
                       </div>
@@ -404,11 +404,11 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
             )}
 
             {!has('inventory') && !has('finance') && (
-              <div className="space-y-2 text-sm text-[#43474E]">
-                <p className="font-medium text-[#111C2C]">
+              <div className="space-y-2 text-sm text-slate-700">
+                <p className="font-bold text-slate-900">
                   Your departments
                 </p>
-                <p className="text-xs text-[#5A6578] leading-relaxed">
+                <p className="text-xs text-slate-700 font-medium leading-relaxed">
                   Your account is scoped strictly to {permittedModules.join(', ')}. Sensitive
                   financial ledgers, HR payroll, and procurement tables are isolated from your
                   session.
@@ -422,10 +422,10 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
       {/* Role-Permitted Operating Floors Quick Directory */}
       <section aria-label="Permitted Operating Floors" className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-semibold text-[#111C2C]">
+          <h2 className="font-display text-lg font-bold text-slate-900">
             Your floors
           </h2>
-          <span className="font-mono text-xs text-[#5A6578]">
+          <span className="font-mono text-xs font-bold text-slate-700">
             {jumpModules.length} accessible floors
           </span>
         </div>
@@ -439,9 +439,9 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
                 key={modKey}
                 type="button"
                 onClick={() => onNavigate(modKey)}
-                className="ep-card p-4 text-left hover:border-[#186777] transition-colors flex items-center gap-3.5 group"
+                className="ep-card p-4 text-left hover:border-[#186777] transition-colors flex items-center gap-3.5 group cursor-pointer bg-white"
               >
-                <div className="w-16 h-16 rounded border border-[#E2E8F0] bg-[#EDF2F7] p-1 shrink-0">
+                <div className="w-16 h-16 rounded-lg border border-slate-300 bg-slate-100 p-1 shrink-0">
                   <IsometricImage
                     src={spec.imagePath}
                     alt={spec.imageAlt}
@@ -457,14 +457,14 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
                       style={{ backgroundColor: spec.floorColor }}
                       aria-hidden="true"
                     />
-                    <span className="font-mono text-[11px] text-[#5A6578]">
+                    <span className="font-mono text-[11px] font-bold text-slate-700 uppercase tracking-wider">
                       Floor {spec.floorNumber}
                     </span>
                   </div>
-                  <div className="font-display text-sm font-semibold text-[#0F2A4A] group-hover:text-[#186777] truncate mt-0.5">
+                  <div className="font-display text-sm font-bold text-slate-900 group-hover:text-sky-800 truncate mt-0.5">
                     {spec.name}
                   </div>
-                  <p className="text-xs text-[#5A6578] truncate mt-0.5">{spec.tagline}</p>
+                  <p className="text-xs text-slate-700 font-medium truncate mt-0.5">{spec.tagline}</p>
                 </div>
               </button>
             );

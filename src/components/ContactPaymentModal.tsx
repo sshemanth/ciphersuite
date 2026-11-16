@@ -181,18 +181,18 @@ export function ContactPaymentModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#0F2A4A]/60 backdrop-blur-xs overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#F1F5F9]/60 backdrop-blur-xs overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label="Enterprise Consultation & Contact"
     >
       <div className="relative w-full max-w-4xl bg-white rounded-2xl shadow-2xl border border-[#CBD5E1] overflow-hidden my-auto max-h-[95vh] flex flex-col">
         {/* Top Accent Header */}
-        <div className="bg-[#0F2A4A] px-5 sm:px-8 py-4 flex items-center justify-between text-white border-b border-white/10 shrink-0">
+        <div className="bg-[#F1F5F9] px-5 sm:px-8 py-4 flex items-center justify-between text-slate-900 border-b border-white/10 shrink-0">
           <div className="flex items-center gap-3">
             <CipherLogo className="w-7 h-7" />
             <div>
-              <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
+              <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
                 <span>Enterprise Consultation &amp; Inquiry</span>
                 <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-[#10B981]/20 text-[#34D399] border border-[#34D399]/30 font-semibold uppercase">
                   Verified Contact
@@ -204,7 +204,7 @@ export function ContactPaymentModal({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-900 hover:text-slate-900 hover:bg-white/10 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -258,7 +258,7 @@ export function ContactPaymentModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex items-center gap-2 h-10 px-6 rounded-lg bg-[#0F2A4A] hover:bg-[#1B3E68] text-white text-xs sm:text-sm font-semibold transition-all shadow-md cursor-pointer"
+                className="inline-flex items-center gap-2 h-10 px-6 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs sm:text-sm font-semibold transition-all shadow-md cursor-pointer"
               >
                 <span>Done</span>
                 <ArrowRight className="w-4 h-4" />
@@ -491,7 +491,7 @@ export function ContactPaymentModal({
                     <button
                       type="submit"
                       disabled={loading || Object.keys(fieldErrors).length > 0}
-                      className="w-full h-11 rounded-lg bg-[#0F2A4A] hover:bg-[#1B3E68] disabled:opacity-50 text-white text-sm font-semibold transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full h-11 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] disabled:opacity-50 text-white text-sm font-semibold transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer"
                     >
                       {loading ? (
                         <span>Validating &amp; Submitting Request…</span>

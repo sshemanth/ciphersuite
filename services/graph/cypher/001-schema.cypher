@@ -1,0 +1,12 @@
+CREATE CONSTRAINT account_tenant_id IF NOT EXISTS FOR (n:Account) REQUIRE (n.tenantId, n.id) IS UNIQUE;
+CREATE CONSTRAINT contact_tenant_id IF NOT EXISTS FOR (n:Contact) REQUIRE (n.tenantId, n.id) IS UNIQUE;
+CREATE CONSTRAINT supplier_tenant_id IF NOT EXISTS FOR (n:Supplier) REQUIRE (n.tenantId, n.id) IS UNIQUE;
+CREATE CONSTRAINT invoice_tenant_id IF NOT EXISTS FOR (n:Invoice) REQUIRE (n.tenantId, n.id) IS UNIQUE;
+CREATE CONSTRAINT ticket_tenant_id IF NOT EXISTS FOR (n:Ticket) REQUIRE (n.tenantId, n.id) IS UNIQUE;
+CREATE CONSTRAINT employee_tenant_id IF NOT EXISTS FOR (n:Employee) REQUIRE (n.tenantId, n.id) IS UNIQUE;
+CREATE CONSTRAINT product_tenant_id IF NOT EXISTS FOR (n:Product) REQUIRE (n.tenantId, n.id) IS UNIQUE;
+CREATE CONSTRAINT deal_tenant_id IF NOT EXISTS FOR (n:Deal) REQUIRE (n.tenantId, n.id) IS UNIQUE;
+CREATE CONSTRAINT graph_mutation_tenant_request IF NOT EXISTS FOR (n:GraphMutation) REQUIRE (n.tenantId, n.requestId) IS UNIQUE;
+CREATE INDEX invoice_tenant_status IF NOT EXISTS FOR (n:Invoice) ON (n.tenantId, n.status);
+CREATE INDEX ticket_tenant_status IF NOT EXISTS FOR (n:Ticket) ON (n.tenantId, n.status);
+CREATE INDEX deal_tenant_status IF NOT EXISTS FOR (n:Deal) ON (n.tenantId, n.status);

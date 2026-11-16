@@ -1,0 +1,16 @@
+{
+  "name": "@ciphersuite/graph",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "migrate": "tsx src/migrate.ts",
+    "test": "node --import tsx --test test/*.test.ts",
+    "test:integration": "GRAPH_INTEGRATION=1 node --import tsx --test test/neo4j.integration.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": { "express": "4.21.2", "tsx": "4.21.0" },
+  "devDependencies": { "@types/express": "4.17.21", "@types/node": "22.14.0", "typescript": "7.0.2" },
+  "engines": { "node": ">=22.13" }
+}

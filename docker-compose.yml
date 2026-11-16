@@ -23,8 +23,14 @@ services:
       - HYPERSWITCH_ENV=${HYPERSWITCH_ENV:-sandbox}
       - DATABASE_PATH=/app/data/bizsuite.db
       - HYPERSWITCH_API_URL=http://hyperswitch-router:8080
+      - PLATFORM_SIGNING_KEY_FILE=/run/secrets/platform-signing-key
     volumes:
       - ./data:/app/data
+    ports:
+      - "127.0.0.1:3000:3000"
+    secrets:
+      - source: platform_signing_key
+        target: platform-signing-key
     read_only: true
     tmpfs:
       - /tmp:size=64m,mode=1777
@@ -38,7 +44,14 @@ services:
       retries: 3
       start_period: 10s
     networks:
-      - ciphersuite-network
+      autonomous-backplane:
+        aliases:
+          - ciphersuite
+          - ciphersuite-app
+      ciphersuite-network:
+        aliases:
+          - ciphersuite
+          - ciphersuite-app
 
   # ============================================================================
   # 2. Caddy Reverse Proxy & Automatic Let's Encrypt TLS/SSL
@@ -146,12 +159,324 @@ services:
     networks:
       - ciphersuite-network
 
+  # These services are opt-in. This profile is non-confidential local development.
+  # Supported enclave deployments are defined separately under infra/enclaves/.
+  web:
+    profiles: ["autonomous"]
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    image: ciphersuite-web:local
+    restart: unless-stopped
+    init: true
+    environment:
+      NODE_ENV: production
+      PORT: "3100"
+      HOSTNAME: 0.0.0.0
+      ERP_SERVICE_URL: http://ciphersuite:3000
+      ORCHESTRATOR_SERVICE_URL: http://orchestrator:4100
+      PLATFORM_SIGNING_KEY_FILE: /run/secrets/platform-signing-key
+    secrets:
+      - source: platform_signing_key
+        target: platform-signing-key
+    ports:
+      - "127.0.0.1:3100:3100"
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+      - /app/apps/web/.next/cache:size=128m,uid=1000,gid=1000,mode=0700
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      ciphersuite:
+        condition: service_healthy
+      orchestrator:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/api/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks: [autonomous-backplane]
+
+  orchestrator:
+    profiles: ["autonomous"]
+    build:
+      context: .
+      dockerfile: services/orchestrator/Dockerfile
+    image: ciphersuite-orchestrator:local
+    restart: unless-stopped
+    init: true
+    environment: &orchestrator-environment
+      NODE_ENV: production
+      ORCHESTRATOR_PORT: "4100"
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_NAMESPACE: default
+      TEMPORAL_TASK_QUEUE: ciphersuite-deal-close
+      ERP_SERVICE_URL: http://ciphersuite:3000
+      GRAPH_SERVICE_URL: http://graph:4101
+      SANDBOX_SERVICE_URL: http://sandbox:4102
+      PLATFORM_SIGNING_KEY_FILE: /run/secrets/platform-signing-key
+    secrets:
+      - source: platform_signing_key
+        target: platform-signing-key
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777,exec
+      - /home/node/.cache:size=64m,mode=0700,uid=1000,gid=1000,exec
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      temporal:
+        condition: service_healthy
+      graph:
+        condition: service_healthy
+      ciphersuite:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4100/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks: [autonomous-backplane]
+
+  orchestrator-worker:
+    profiles: ["autonomous"]
+    build:
+      context: .
+      dockerfile: services/orchestrator/Dockerfile
+    image: ciphersuite-orchestrator:local
+    command: ["npm", "run", "worker"]
+    restart: unless-stopped
+    init: true
+    environment:
+      <<: *orchestrator-environment
+      ORCHESTRATOR_WORKER_HEALTH_PORT: "4103"
+    secrets:
+      - source: platform_signing_key
+        target: platform-signing-key
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777,exec
+      - /home/node/.cache:size=64m,mode=0700,uid=1000,gid=1000,exec
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      temporal:
+        condition: service_healthy
+      graph:
+        condition: service_healthy
+      ciphersuite:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4103/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
+    networks: [autonomous-backplane]
+
+  sandbox:
+    profiles: ["autonomous"]
+    build:
+      context: .
+      dockerfile: services/sandbox/Dockerfile
+    image: ciphersuite-sandbox:local
+    restart: unless-stopped
+    init: true
+    environment:
+      NODE_ENV: production
+      SANDBOX_PORT: "4102"
+      PLATFORM_SIGNING_KEY_FILE: /run/secrets/platform-signing-key
+      SERVICE_AUTH_SECRET_FILE: /run/secrets/platform-signing-key
+      # Deliberate local-only setting. Production manifests require attestation.
+      SANDBOX_REQUIRE_ATTESTATION: "false"
+      SANDBOX_ALLOWED_HTTP_HOSTS: ""
+    secrets:
+      - source: platform_signing_key
+        target: platform-signing-key
+    read_only: true
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    mem_limit: 256m
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4102/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks: [autonomous-backplane]
+
+  graph:
+    profiles: ["autonomous"]
+    build:
+      context: .
+      dockerfile: services/graph/Dockerfile
+    image: ciphersuite-graph:local
+    restart: unless-stopped
+    init: true
+    environment:
+      NODE_ENV: production
+      GRAPH_PORT: "4101"
+      NEO4J_HTTP_URL: http://neo4j:7474
+      NEO4J_DATABASE: neo4j
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD_FILE: /run/secrets/neo4j-password
+      PLATFORM_SIGNING_KEY_FILE: /run/secrets/platform-signing-key
+    secrets:
+      - source: neo4j_password
+        target: neo4j-password
+      - source: platform_signing_key
+        target: platform-signing-key
+    read_only: true
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4101/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
+    networks: [autonomous-backplane]
+
+  neo4j:
+    profiles: ["autonomous"]
+    image: neo4j:5.26.21-community
+    user: "7474:7474"
+    restart: unless-stopped
+    environment:
+      NEO4J_AUTH_FILE: /run/secrets/neo4j-auth
+      NEO4J_server_memory_heap_initial__size: 256m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 256m
+      NEO4J_server_directories_logs: /logs
+    secrets:
+      - source: neo4j_auth
+        target: neo4j-auth
+      - source: neo4j_password
+        target: neo4j-password
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    tmpfs:
+      - /tmp:size=128m,uid=7474,gid=7474,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          cypher-shell -a bolt://127.0.0.1:7687 -u neo4j -p "$$(cat /run/secrets/neo4j-password)" 'RETURN 1;' >/dev/null
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    networks: [autonomous-backplane]
+
+  temporal-postgres:
+    profiles: ["autonomous"]
+    image: postgres:16.11-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: temporal
+      POSTGRES_DB: temporal
+      POSTGRES_PASSWORD_FILE: /run/secrets/temporal-postgres-password
+    secrets:
+      - source: temporal_postgres_password
+        target: temporal-postgres-password
+        mode: 0444
+    volumes:
+      - temporal_postgres_data:/var/lib/postgresql/data
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U temporal -d temporal"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks: [autonomous-backplane]
+
+  temporal:
+    profiles: ["autonomous"]
+    image: temporalio/auto-setup:1.29.1
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/opt/ciphersuite/start-temporal.sh"]
+    environment:
+      DB: postgres12
+      DB_PORT: "5432"
+      POSTGRES_USER: temporal
+      POSTGRES_SEEDS: temporal-postgres
+      TEMPORAL_POSTGRES_PASSWORD_FILE: /run/secrets/temporal-postgres-password
+      DYNAMIC_CONFIG_FILE_PATH: /etc/temporal/config/dynamicconfig/platform.yaml
+      DEFAULT_NAMESPACE: default
+      SKIP_ADD_CUSTOM_SEARCH_ATTRIBUTES: "true"
+    secrets:
+      - source: temporal_postgres_password
+        target: temporal-postgres-password
+        mode: 0444
+    volumes:
+      - ./infra/temporal/start.sh:/opt/ciphersuite/start-temporal.sh:ro
+      - ./infra/temporal/dynamicconfig.yaml:/etc/temporal/config/dynamicconfig/platform.yaml:ro
+    tmpfs: ["/tmp:size=128m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      temporal-postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "temporal", "operator", "cluster", "health", "--address", "temporal:7233"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 60s
+    networks: [autonomous-backplane]
+
+  temporal-ui:
+    profiles: ["debug", "autonomous"]
+    image: temporalio/ui:2.58.1
+    restart: unless-stopped
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_CORS_ORIGINS: http://127.0.0.1:8233
+    ports:
+      - "127.0.0.1:8233:8080"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      temporal:
+        condition: service_healthy
+    networks: [autonomous-backplane]
+
 volumes:
   caddy_data:
   caddy_config:
   hyperswitch_pg_data:
   hyperswitch_redis_data:
+  neo4j_data:
+  neo4j_logs:
+  temporal_postgres_data:
+
+secrets:
+  platform_signing_key:
+    file: ./.local-secrets/platform-signing-key
+  neo4j_password:
+    file: ./.local-secrets/neo4j-password
+  neo4j_auth:
+    file: ./.local-secrets/neo4j-auth
+  temporal_postgres_password:
+    file: ./.local-secrets/temporal-postgres-password
 
 networks:
+  autonomous-backplane:
+    driver: bridge
   ciphersuite-network:
     driver: bridge

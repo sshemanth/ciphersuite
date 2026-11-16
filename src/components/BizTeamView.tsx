@@ -139,10 +139,10 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl sm:text-[32px] font-semibold leading-tight tracking-[-0.015em] text-[#111C2C]">
+          <h1 className="font-display text-2xl sm:text-[32px] font-bold leading-tight tracking-[-0.015em] text-slate-900">
             Team &amp; access
           </h1>
-          <p className="text-sm text-[#5A6578] mt-1">
+          <p className="text-sm text-slate-700 font-medium mt-1">
             Assign roles (Admin, Manager, Staff), enforce per-user floor permissions, and inspect immutable audit events
           </p>
         </div>
@@ -150,7 +150,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
         <button
           type="button"
           onClick={handleRevokeAllSessions}
-          className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded border border-[#FECACA] bg-white hover:bg-[#FEE2E2] text-xs font-semibold text-[#991B1B] transition-colors whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-red-300 bg-white hover:bg-red-50 text-xs font-semibold text-red-700 transition-colors whitespace-nowrap shadow-2xs cursor-pointer"
         >
           <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Sign out all sessions</span>
@@ -158,14 +158,14 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
       </div>
 
       {/* Tab Switcher */}
-      <div className="flex items-center gap-1 p-1 bg-[#F1F5F9] rounded border border-[#E2E8F0] w-fit">
+      <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-300 w-fit">
         <button
           type="button"
           onClick={() => setTab('members')}
-          className={`px-4 py-1.5 text-xs font-semibold rounded transition-colors ${
+          className={`px-4 py-1.5 text-xs rounded-md transition-colors cursor-pointer ${
             tab === 'members'
-              ? 'bg-white text-[#0F2A4A] shadow-xs'
-              : 'text-[#5A6578] hover:text-[#111C2C]'
+              ? 'bg-white text-slate-950 font-bold shadow-xs border border-slate-300'
+              : 'text-slate-700 hover:text-slate-950 hover:bg-slate-200/60 font-semibold'
           }`}
         >
           Team Members ({members.length})
@@ -173,10 +173,10 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
         <button
           type="button"
           onClick={() => setTab('audit')}
-          className={`px-4 py-1.5 text-xs font-semibold rounded transition-colors ${
+          className={`px-4 py-1.5 text-xs rounded-md transition-colors cursor-pointer ${
             tab === 'audit'
-              ? 'bg-white text-[#0F2A4A] shadow-xs'
-              : 'text-[#5A6578] hover:text-[#111C2C]'
+              ? 'bg-white text-slate-950 font-bold shadow-xs border border-slate-300'
+              : 'text-slate-700 hover:text-slate-950 hover:bg-slate-200/60 font-semibold'
           }`}
         >
           Audit log
@@ -197,13 +197,13 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
       {tab === 'members' ? (
         <>
           {/* Invite New Team Member */}
-          <form onSubmit={handleInvite} className="ep-card p-5 space-y-4">
-            <h2 className="font-display text-base font-semibold text-[#111C2C]">
+          <form onSubmit={handleInvite} className="ep-card p-5 space-y-4 bg-white border border-slate-300 shadow-xs">
+            <h2 className="font-display text-base font-bold text-slate-900">
               Add a team member
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
-                <label htmlFor="team-name" className="block text-xs font-semibold text-[#111C2C] mb-1">
+                <label htmlFor="team-name" className="block text-xs font-bold text-slate-900 mb-1">
                   Full name
                 </label>
                 <input
@@ -212,11 +212,11 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Sora Takahashi"
-                  className="w-full h-9 px-3 rounded border border-[#CBD5E1] bg-white text-sm"
+                  className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-500 font-medium focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
                 />
               </div>
               <div>
-                <label htmlFor="team-email" className="block text-xs font-semibold text-[#111C2C] mb-1">
+                <label htmlFor="team-email" className="block text-xs font-bold text-slate-900 mb-1">
                   Work email
                 </label>
                 <input
@@ -225,11 +225,11 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="sora@company.com"
-                  className="w-full h-9 px-3 rounded border border-[#CBD5E1] bg-white text-sm"
+                  className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-500 font-medium focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
                 />
               </div>
               <div>
-                <label htmlFor="team-password" className="block text-xs font-semibold text-[#111C2C] mb-1">
+                <label htmlFor="team-password" className="block text-xs font-bold text-slate-900 mb-1">
                   Initial password
                 </label>
                 <input
@@ -238,18 +238,18 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Min 8 characters"
-                  className="w-full h-9 px-3 rounded border border-[#CBD5E1] bg-white text-sm"
+                  className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-500 font-medium focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
                 />
               </div>
               <div>
-                <label htmlFor="team-role" className="block text-xs font-semibold text-[#111C2C] mb-1">
+                <label htmlFor="team-role" className="block text-xs font-bold text-slate-900 mb-1">
                   Role
                 </label>
                 <select
                   id="team-role"
                   value={role}
                   onChange={(e) => setRole(e.target.value as UserRole)}
-                  className="w-full h-9 px-3 rounded border border-[#CBD5E1] bg-white text-sm"
+                  className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
                 >
                   <option value="staff">Staff</option>
                   <option value="manager">Manager</option>
@@ -259,7 +259,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
             </div>
 
             <div>
-              <span className="block font-mono text-[11px] text-[#5A6578] mb-2">
+              <span className="block font-mono text-xs font-bold text-slate-900 mb-2">
                 Departments
               </span>
               <div className="flex flex-wrap gap-2">
@@ -269,10 +269,10 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
                   return (
                     <label
                       key={key}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs cursor-pointer transition-colors ${
                         checked
-                          ? 'bg-[#F0F3FF] border-[#0F2A4A] text-[#0F2A4A] font-medium'
-                          : 'bg-white border-[#CBD5E1] text-[#5A6578]'
+                          ? 'bg-blue-50 border-blue-600 text-blue-900 font-bold'
+                          : 'bg-white border-slate-300 text-slate-700 hover:border-slate-400 font-medium'
                       }`}
                     >
                       <input
@@ -291,7 +291,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
             <div className="flex justify-end">
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 h-9 px-4 rounded bg-[#0F2A4A] hover:bg-[#1B3E68] text-white text-sm font-semibold"
+                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold shadow-xs hover:shadow-md cursor-pointer transition-all"
               >
                 <Plus className="w-4 h-4" aria-hidden="true" />
                 <span>Add team member</span>
@@ -304,18 +304,18 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
             {loading ? (
               <div className="p-6 h-24 bg-[#F1F5F9] animate-pulse" />
             ) : (
-              <div className="divide-y divide-[#E2E8F0]">
+              <div className="divide-y divide-slate-200">
                 {members.map((member) => (
-                  <div key={member.id} className="p-5 space-y-3">
+                  <div key={member.id} className="p-5 space-y-3 bg-white">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <div className="text-sm font-semibold text-[#111C2C]">
+                        <div className="text-sm font-bold text-slate-950">
                           {member.fullName}{' '}
                           {member.id === currentUserId && (
-                            <span className="font-mono text-[11px] text-[#186777] ml-1">(You)</span>
+                            <span className="font-mono text-[11px] text-sky-800 font-bold ml-1">(You)</span>
                           )}
                         </div>
-                        <div className="font-mono text-xs text-[#5A6578]">{member.email}</div>
+                        <div className="font-mono text-xs text-slate-600 font-medium">{member.email}</div>
                       </div>
 
                       <div className="flex items-center gap-2.5">
@@ -329,7 +329,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
                               member.allowedModules
                             )
                           }
-                          className="h-8 px-2.5 rounded border border-[#CBD5E1] bg-white text-xs font-medium text-[#0F2A4A]"
+                          className="h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-900 shadow-2xs"
                         >
                           <option value="admin">Admin</option>
                           <option value="manager">Manager</option>
@@ -340,7 +340,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
                             type="button"
                             onClick={() => handleDelete(member)}
                             aria-label={`Remove ${member.fullName}`}
-                            className="w-8 h-8 rounded border border-[#FECACA] flex items-center justify-center text-[#B91C1C] hover:bg-[#FEE2E2]"
+                            className="w-8 h-8 rounded-lg border border-red-200 flex items-center justify-center text-red-700 hover:bg-red-50 cursor-pointer shadow-2xs"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -363,10 +363,10 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
                               void handleUpdateAccess(member, member.role, next);
                             }}
                             aria-pressed={active}
-                            className={`px-2 py-0.5 rounded text-[11px] font-mono border transition-colors ${
+                            className={`px-2 py-0.5 rounded-md text-[11px] font-mono border transition-colors cursor-pointer ${
                               active
-                                ? 'bg-[#0F2A4A] border-[#0F2A4A] text-white'
-                                : 'bg-white border-[#CBD5E1] text-[#5A6578] hover:bg-[#F1F5F9]'
+                                ? 'bg-blue-50 border-blue-600 text-blue-900 font-bold'
+                                : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100 font-medium'
                             }`}
                           >
                             {label}
@@ -382,21 +382,21 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
         </>
       ) : (
         /* Audit log Tab */
-        <section className="ep-card overflow-hidden" aria-label="Audit log">
-          <div className="p-4 border-b border-[#E2E8F0] bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs font-medium text-[#0F2A4A]">
-              <ShieldAlert className="w-4 h-4 text-[#186777]" aria-hidden="true" />
+        <section className="ep-card overflow-hidden bg-white border border-slate-300 shadow-xs" aria-label="Audit log">
+          <div className="p-4 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+              <ShieldAlert className="w-4 h-4 text-sky-800" aria-hidden="true" />
               <span>Immutable Tenant Security &amp; Mutation Trail ({auditLogs.length})</span>
             </div>
             <div className="flex items-center gap-2">
-              <label htmlFor="audit-module-filter" className="text-xs text-[#5A6578]">
+              <label htmlFor="audit-module-filter" className="text-xs font-semibold text-slate-700">
                 Filter scope:
               </label>
               <select
                 id="audit-module-filter"
                 value={auditFilter}
                 onChange={(e) => setAuditFilter(e.target.value)}
-                className="h-8 px-2.5 rounded border border-[#CBD5E1] bg-white text-xs text-[#111C2C]"
+                className="h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-900"
               >
                 <option value="all">All modules &amp; sign-in</option>
                 <option value="security">Sign-in &amp; sessions</option>
@@ -412,38 +412,38 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
           </div>
 
           {auditLoading ? (
-            <div className="p-6 h-28 bg-[#F1F5F9] animate-pulse" />
+            <div className="p-6 h-28 bg-slate-100 animate-pulse" />
           ) : auditLogs.length === 0 ? (
-            <div className="p-8 text-center text-xs text-[#5A6578]">
+            <div className="p-8 text-center text-xs text-slate-700 font-medium">
               No audit events recorded for this filter yet.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#F8FAFC] border-b border-[#CBD5E1]">
-                    <th className="py-2.5 px-4 font-mono text-[11px] text-[#5A6578]">Timestamp</th>
-                    <th className="py-2.5 px-4 font-mono text-[11px] text-[#5A6578]">Actor</th>
-                    <th className="py-2.5 px-4 font-mono text-[11px] text-[#5A6578]">Action</th>
-                    <th className="py-2.5 px-4 font-mono text-[11px] text-[#5A6578]">Summary</th>
+                  <tr className="bg-slate-100 border-b-2 border-slate-300">
+                    <th className="py-2.5 px-4 font-mono text-[11px] font-bold text-slate-900 uppercase tracking-wider">Timestamp</th>
+                    <th className="py-2.5 px-4 font-mono text-[11px] font-bold text-slate-900 uppercase tracking-wider">Actor</th>
+                    <th className="py-2.5 px-4 font-mono text-[11px] font-bold text-slate-900 uppercase tracking-wider">Action</th>
+                    <th className="py-2.5 px-4 font-mono text-[11px] font-bold text-slate-900 uppercase tracking-wider">Summary</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0] text-xs">
+                <tbody className="divide-y divide-slate-200 text-xs">
                   {auditLogs.map((log) => (
-                    <tr key={log.id} className="hover:bg-[#F8FAFC]">
-                      <td className="py-2.5 px-4 font-mono text-[#5A6578] whitespace-nowrap tabular-nums">
+                    <tr key={log.id} className="hover:bg-slate-50">
+                      <td className="py-2.5 px-4 font-mono text-slate-700 whitespace-nowrap tabular-nums font-medium">
                         {log.created_at}
                       </td>
                       <td className="py-2.5 px-4 whitespace-nowrap">
-                        <span className="font-semibold text-[#111C2C]">{log.actor_name}</span>
-                        <span className="font-mono text-[11px] text-[#5A6578] ml-1.5">
+                        <span className="font-bold text-slate-950">{log.actor_name}</span>
+                        <span className="font-mono text-[11px] text-slate-600 font-semibold ml-1.5">
                           {log.actor_role}
                         </span>
                       </td>
-                      <td className="py-2.5 px-4 font-mono text-[#186777] whitespace-nowrap">
+                      <td className="py-2.5 px-4 font-mono text-blue-900 font-bold whitespace-nowrap">
                         {log.action}
                       </td>
-                      <td className="py-2.5 px-4 text-[#111C2C]">{log.summary}</td>
+                      <td className="py-2.5 px-4 text-slate-900 font-medium">{log.summary}</td>
                     </tr>
                   ))}
                 </tbody>
