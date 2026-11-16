@@ -33,6 +33,8 @@ export function BizTopBar({
   const viewTitle =
     activeView === 'team'
       ? 'Team & Access'
+      : activeView === 'integrations'
+      ? 'Integrations & Security'
       : activeView === 'verticals'
       ? (company.industryVertical === 'real_estate'
           ? 'Real Estate Hub'

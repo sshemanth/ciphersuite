@@ -52,6 +52,7 @@ export function initializeSchema(db: DatabaseSync): void {
       id TEXT PRIMARY KEY,
       company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
       email TEXT NOT NULL UNIQUE,
+      canonical_email TEXT NOT NULL DEFAULT '',
       password_hash TEXT NOT NULL,
       full_name TEXT NOT NULL,
       role TEXT NOT NULL CHECK (role IN (
@@ -96,6 +97,7 @@ export function initializeSchema(db: DatabaseSync): void {
         id TEXT PRIMARY KEY,
         company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
         email TEXT NOT NULL UNIQUE,
+        canonical_email TEXT NOT NULL DEFAULT '',
         password_hash TEXT NOT NULL,
         full_name TEXT NOT NULL,
         role TEXT NOT NULL CHECK (role IN (
@@ -111,7 +113,8 @@ export function initializeSchema(db: DatabaseSync): void {
         allowed_modules TEXT NOT NULL,
         created_at TEXT NOT NULL
       );
-      INSERT INTO users_migrated SELECT id, company_id, email, password_hash, full_name, role, allowed_modules, created_at FROM users;
+      INSERT INTO users_migrated (id, company_id, email, canonical_email, password_hash, full_name, role, allowed_modules, created_at)
+      SELECT id, company_id, email, lower(email), password_hash, full_name, role, allowed_modules, created_at FROM users;
       DROP TABLE users;
       ALTER TABLE users_migrated RENAME TO users;
       CREATE INDEX IF NOT EXISTS idx_users_company ON users(company_id);
@@ -119,6 +122,13 @@ export function initializeSchema(db: DatabaseSync): void {
       PRAGMA foreign_keys = ON;
     `);
   }
+
+  const userCols = db.prepare('PRAGMA table_info(users)').all() as Array<{ name: string }>;
+  if (!userCols.some((c) => c.name === 'canonical_email')) {
+    db.exec("ALTER TABLE users ADD COLUMN canonical_email TEXT NOT NULL DEFAULT '';");
+  }
+  db.exec("UPDATE users SET canonical_email = lower(email) WHERE canonical_email = '';");
+  db.exec('CREATE INDEX IF NOT EXISTS idx_users_canonical_email ON users(canonical_email);');
 
   // Safely upgrade legacy sessions table (plain token -> SHA-256 token_hash) if present on disk
   const sessionCols = db.prepare('PRAGMA table_info(sessions)').all() as Array<{ name: string }>;
@@ -398,17 +408,90 @@ export function initializeSchema(db: DatabaseSync): void {
     CREATE TABLE IF NOT EXISTS communications (
       id TEXT PRIMARY KEY,
       company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      tenant_id TEXT NOT NULL DEFAULT '',
       contact_id TEXT REFERENCES crm_contacts(id) ON DELETE SET NULL,
       deal_id TEXT REFERENCES crm_deals(id) ON DELETE SET NULL,
-      channel TEXT NOT NULL CHECK (channel IN ('email', 'sms', 'call', 'meeting')),
+      channel TEXT NOT NULL CHECK (channel IN ('email', 'whatsapp', 'sms', 'call', 'meeting')),
+      provider TEXT NOT NULL DEFAULT 'internal',
       direction TEXT NOT NULL CHECK (direction IN ('inbound', 'outbound')),
-      subject TEXT NOT NULL,
-      body TEXT NOT NULL,
-      sender TEXT NOT NULL,
-      recipient TEXT NOT NULL,
-      provider_message_id TEXT,
-      occurred_at TEXT NOT NULL,
+      external_message_id TEXT NOT NULL DEFAULT '',
+      thread_id TEXT NOT NULL DEFAULT '',
+      subject TEXT NOT NULL DEFAULT '',
+      body TEXT NOT NULL DEFAULT '',
+      body_text TEXT NOT NULL DEFAULT '',
+      body_html TEXT NOT NULL DEFAULT '',
+      sender TEXT NOT NULL DEFAULT '',
+      recipient TEXT NOT NULL DEFAULT '',
+      provider_message_id TEXT DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'received',
+      sent_at TEXT NOT NULL DEFAULT '',
+      occurred_at TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS identity_providers (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      provider TEXT NOT NULL CHECK (provider IN ('google', 'microsoft')),
+      provider_subject_id TEXT NOT NULL,
+      email TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      UNIQUE (provider, provider_subject_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS user_passkeys (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      credential_id TEXT NOT NULL UNIQUE,
+      public_key TEXT NOT NULL,
+      counter INTEGER NOT NULL DEFAULT 0,
+      transports TEXT NOT NULL DEFAULT '[]',
+      device_name TEXT NOT NULL DEFAULT 'Passkey',
+      created_at TEXT NOT NULL,
+      last_used_at TEXT NOT NULL DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS auth_challenges (
+      id TEXT PRIMARY KEY,
+      challenge TEXT NOT NULL UNIQUE,
+      flow_type TEXT NOT NULL CHECK (flow_type IN ('oauth_google', 'oauth_microsoft', 'webauthn_register', 'webauthn_login')),
+      code_verifier TEXT NOT NULL DEFAULT '',
+      nonce TEXT NOT NULL DEFAULT '',
+      user_id TEXT NOT NULL DEFAULT '',
+      metadata_json TEXT NOT NULL DEFAULT '{}',
+      expires_at TEXT NOT NULL,
       created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS integration_connections (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      provider TEXT NOT NULL CHECK (provider IN ('gmail', 'outlook', 'whatsapp')),
+      account_identifier TEXT NOT NULL,
+      encrypted_access_token TEXT NOT NULL,
+      encrypted_refresh_token TEXT NOT NULL DEFAULT '',
+      token_expires_at TEXT NOT NULL DEFAULT '',
+      webhook_subscription_id TEXT NOT NULL DEFAULT '',
+      webhook_secret TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'connected' CHECK (status IN ('connected', 'expired', 'disconnected', 'error')),
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      UNIQUE (tenant_id, provider, account_identifier)
+    );
+
+    CREATE TABLE IF NOT EXISTS tenant_spam_rules (
+      company_id TEXT PRIMARY KEY REFERENCES companies(id) ON DELETE CASCADE,
+      block_disposable INTEGER NOT NULL DEFAULT 1,
+      block_plus_aliases INTEGER NOT NULL DEFAULT 1,
+      require_mx_records INTEGER NOT NULL DEFAULT 1,
+      filter_bulk_headers INTEGER NOT NULL DEFAULT 1,
+      allowlist_domains TEXT NOT NULL DEFAULT '[]',
+      blocklist_domains TEXT NOT NULL DEFAULT '[]',
+      updated_at TEXT NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS time_entries (
@@ -760,5 +843,78 @@ export function initializeSchema(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_agentes_agents_company ON agentes_agents(company_id, status);
     CREATE INDEX IF NOT EXISTS idx_agentes_approvals_company ON agentes_approvals(company_id, status);
     CREATE INDEX IF NOT EXISTS idx_agentes_messages_company ON agentes_messages(company_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_idp_user ON identity_providers(user_id);
+    CREATE INDEX IF NOT EXISTS idx_idp_email ON identity_providers(lower(email));
+    CREATE INDEX IF NOT EXISTS idx_passkeys_user ON user_passkeys(user_id);
+    CREATE INDEX IF NOT EXISTS idx_integrations_tenant ON integration_connections(tenant_id, provider);
   `);
+
+  // Safely upgrade legacy communications table if missing 'whatsapp' in CHECK constraint or new omnichannel columns
+  const commsTableDef = db
+    .prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='communications'")
+    .get() as { sql?: string } | undefined;
+  if (commsTableDef?.sql && !commsTableDef.sql.includes("'whatsapp'")) {
+    db.exec(`
+      PRAGMA foreign_keys = OFF;
+      BEGIN;
+      CREATE TABLE communications_migrated (
+        id TEXT PRIMARY KEY,
+        company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+        tenant_id TEXT NOT NULL DEFAULT '',
+        contact_id TEXT REFERENCES crm_contacts(id) ON DELETE SET NULL,
+        deal_id TEXT REFERENCES crm_deals(id) ON DELETE SET NULL,
+        channel TEXT NOT NULL CHECK (channel IN ('email', 'whatsapp', 'sms', 'call', 'meeting')),
+        provider TEXT NOT NULL DEFAULT 'internal',
+        direction TEXT NOT NULL CHECK (direction IN ('inbound', 'outbound')),
+        external_message_id TEXT NOT NULL DEFAULT '',
+        thread_id TEXT NOT NULL DEFAULT '',
+        subject TEXT NOT NULL DEFAULT '',
+        body TEXT NOT NULL DEFAULT '',
+        body_text TEXT NOT NULL DEFAULT '',
+        body_html TEXT NOT NULL DEFAULT '',
+        sender TEXT NOT NULL DEFAULT '',
+        recipient TEXT NOT NULL DEFAULT '',
+        provider_message_id TEXT DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'received',
+        sent_at TEXT NOT NULL DEFAULT '',
+        occurred_at TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL DEFAULT ''
+      );
+      INSERT INTO communications_migrated (
+        id, company_id, tenant_id, contact_id, deal_id, channel, provider, direction,
+        external_message_id, subject, body, body_text, sender, recipient, provider_message_id,
+        status, sent_at, occurred_at, created_at
+      )
+      SELECT
+        id, company_id, company_id, contact_id, deal_id, channel, 'internal', direction,
+        COALESCE(provider_message_id, ''), subject, body, body, sender, recipient, COALESCE(provider_message_id, ''),
+        CASE WHEN direction = 'outbound' THEN 'sent' ELSE 'received' END, occurred_at, occurred_at, created_at
+      FROM communications;
+      DROP TABLE communications;
+      ALTER TABLE communications_migrated RENAME TO communications;
+      CREATE INDEX IF NOT EXISTS idx_comms_contact ON communications(company_id, contact_id);
+      COMMIT;
+      PRAGMA foreign_keys = ON;
+    `);
+  } else {
+    const commsCols = db.prepare('PRAGMA table_info(communications)').all() as Array<{ name: string }>;
+    const requiredCommsCols: Array<[string, string]> = [
+      ['tenant_id', "TEXT NOT NULL DEFAULT ''"],
+      ['provider', "TEXT NOT NULL DEFAULT 'internal'"],
+      ['external_message_id', "TEXT NOT NULL DEFAULT ''"],
+      ['thread_id', "TEXT NOT NULL DEFAULT ''"],
+      ['body_text', "TEXT NOT NULL DEFAULT ''"],
+      ['body_html', "TEXT NOT NULL DEFAULT ''"],
+      ['status', "TEXT NOT NULL DEFAULT 'received'"],
+      ['sent_at', "TEXT NOT NULL DEFAULT ''"],
+    ];
+    for (const [colName, colDef] of requiredCommsCols) {
+      if (!commsCols.some((c) => c.name === colName)) {
+        db.exec(`ALTER TABLE communications ADD COLUMN ${colName} ${colDef};`);
+      }
+    }
+  }
+  db.exec(
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_comms_external_dedup ON communications(company_id, provider, external_message_id) WHERE external_message_id != '';"
+  );
 }

@@ -76,6 +76,37 @@ import {
   TARGET_SCHEMAS,
   CleaningReport,
 } from './fileeImportService';
+import {
+  getTenantSpamRules,
+  isDisposableEmailDomain,
+  normalizeCanonicalEmail,
+  syncDisposableEmailDomains,
+  updateTenantSpamRules,
+  validateEmailGuard,
+  validateHoneypot,
+} from './emailSpamGuard';
+import {
+  HttpError,
+  IntegrationProvider,
+  OAuthProviderName,
+  beginOAuthFlow,
+  completeOAuthFlow,
+  createPasskeyLoginOptions,
+  createPasskeyRegistrationOptions,
+  deleteUserPasskey,
+  disconnectIntegrationConnection,
+  getContactTimeline,
+  getValidIntegrationAccessToken,
+  handleGmailWebhook,
+  handleOutlookWebhook,
+  handleWhatsappWebhook,
+  listIntegrationConnections,
+  listUserPasskeysAndProviders,
+  sendContactCommunication,
+  upsertIntegrationConnection,
+  verifyPasskeyLogin,
+  verifyPasskeyRegistration,
+} from './authAndChannels';
 
 export interface AuthenticatedContext {
   user: UserProfile;
@@ -93,6 +124,7 @@ declare global {
   namespace Express {
     interface Request {
       auth?: AuthenticatedContext;
+      rawBody?: Buffer;
     }
   }
 }
@@ -180,7 +212,16 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   app.use(compression());
   // Only behind a reverse proxy (nginx, a load balancer) should its X-Forwarded-For be believed.
   if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
-  app.use(express.json({ limit: '1mb' }));
+  app.use(
+    express.json({
+      limit: '1mb',
+      verify: (req: Request, _res, buf) => {
+        if (req.originalUrl?.startsWith('/api/webhooks/')) {
+          req.rawBody = Buffer.from(buf);
+        }
+      },
+    })
+  );
 
   // Baseline security headers for every response
   app.use((req, res, next) => {
@@ -208,6 +249,15 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   // Origin CSRF defense on mutating API calls
   app.use('/api', (req, res, next) => {
     if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+      // Server-to-server channel webhooks use cryptographic HMAC / subscription secrets rather than browser Origin headers
+      if (
+        req.path === '/webhooks/gmail' ||
+        req.path === '/webhooks/outlook' ||
+        req.path === '/webhooks/whatsapp'
+      ) {
+        next();
+        return;
+      }
       const origin = req.headers.origin;
       const isLoopback = origin ? isLoopbackOrigin(origin) && isLoopbackHost(req.headers.host) : false;
       // Never derive the expected origin from a caller-controlled forwarded host.
@@ -239,6 +289,10 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       }
     }
     if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
+      if (req.path === '/webhooks/outlook' && req.query.validationToken) {
+        next();
+        return;
+      }
       if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
         res.status(400).json({ error: 'A JSON object is required.' });
         return;
@@ -316,6 +370,11 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   });
 
   app.post('/api/contact', (req, res) => {
+    const hp = validateHoneypot(req.body);
+    if (!hp.ok) {
+      res.status(400).json({ error: hp.error });
+      return;
+    }
     const { name, email, companyName, phone, inquiryType, message } = req.body || {};
     if (!name || typeof name !== 'string' || name.trim().length < 2) {
       res.status(400).json({ error: 'Please enter your full name (minimum 2 characters).' });
@@ -323,6 +382,11 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     }
     if (!email || typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       res.status(400).json({ error: 'Please enter a valid business email address.' });
+      return;
+    }
+    const dispCheck = isDisposableEmailDomain(email.trim());
+    if (dispCheck.blocked) {
+      res.status(400).json({ error: dispCheck.reason });
       return;
     }
     if (phone && typeof phone === 'string' && phone.trim()) {
@@ -688,9 +752,14 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
   // --- Auth Routes ---
   app.get('/api/auth/config', (_req, res) => {
-    res.json({ sso: Boolean(process.env.OIDC_ISSUER && process.env.SSO_GATEWAY_SECRET),
+    res.json({
+      sso: Boolean(process.env.OIDC_ISSUER && process.env.SSO_GATEWAY_SECRET),
       passwordLogin: process.env.DISABLE_PASSWORD_LOGIN !== '1',
-      demo: process.env.NODE_ENV !== 'production' });
+      demo: process.env.NODE_ENV !== 'production',
+      googleOAuth: true,
+      microsoftOAuth: true,
+      passkeys: true,
+    });
   });
 
   app.get('/api/auth/sso', (req, res) => {
@@ -761,7 +830,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     });
   });
 
-  app.post('/api/auth/signup', (req, res) => {
+  app.post('/api/auth/signup', asyncRoute(async (req, res) => {
     if (process.env.DISABLE_PASSWORD_LOGIN === '1') {
       res.status(403).json({ error: 'Use your company identity provider.' }); return;
     }
@@ -770,6 +839,12 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     if (!rl.allowed) {
       res.setHeader('Retry-After', String(rl.retryAfterSec));
       res.status(429).json({ error: 'Too many signup attempts. Please wait a minute and retry.' });
+      return;
+    }
+
+    const hp = validateHoneypot(req.body);
+    if (!hp.ok) {
+      res.status(400).json({ error: hp.error });
       return;
     }
 
@@ -795,19 +870,25 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       res.status(400).json({ error: 'Enter a valid work email address.' });
       return;
     }
-    const normalizedEmail = email.trim().toLowerCase();
-    if (['test@test.com', 'admin@admin.com', 'asdf@asdf.com', 'fake@fake.com'].includes(normalizedEmail)) {
-      res.status(400).json({ error: 'Please enter an active business work email.' });
+    const emailGuard = await validateEmailGuard(db, email.trim(), {
+      rejectPlusAliases: false,
+      checkMx: true,
+    });
+    if (!emailGuard.valid) {
+      res.status(400).json({ error: emailGuard.reason || 'Enter a valid work email address.' });
       return;
     }
+    const normalizedEmail = emailGuard.normalizedEmail;
+    const canonicalEmail = emailGuard.canonicalEmail;
+
     const pwErr = validatePasswordStrength(password ?? '');
     if (pwErr) {
       res.status(400).json({ error: pwErr });
       return;
     }
     const existing = db
-      .prepare('SELECT id FROM users WHERE lower(email) = ?')
-      .get(normalizedEmail);
+      .prepare('SELECT id FROM users WHERE lower(email) = ? OR (canonical_email != \'\' AND canonical_email = ?)')
+      .get(normalizedEmail, canonicalEmail);
     if (existing) {
       res.status(409).json({ error: 'An account with this email already exists.' });
       return;
@@ -846,11 +927,12 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       );
 
       db.prepare(
-        'INSERT INTO users (id, company_id, email, password_hash, full_name, role, allowed_modules, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        'INSERT INTO users (id, company_id, email, canonical_email, password_hash, full_name, role, allowed_modules, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
       ).run(
         userId,
         companyId,
         normalizedEmail,
+        canonicalEmail,
         hashPassword(password!),
         fullName.trim(),
         'admin',
@@ -928,7 +1010,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       },
       unreadNotifications: 1,
     });
-  });
+  }));
 
   app.post('/api/auth/login', (req, res) => {
     if (process.env.DISABLE_PASSWORD_LOGIN === '1') {
@@ -1070,6 +1152,552 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     clearSessionCookie(req, res);
     res.json({ ok: true });
   });
+
+  // =========================================================================
+  // --- $0-Middleware OAuth 2.0 (PKCE), WebAuthn Passkeys, & Spam Guard ---
+  // =========================================================================
+
+  const getExpectedWebAuthnOrigins = (req: Request): string[] => {
+    const origins = new Set<string>([
+      'http://localhost:3000',
+      'http://127.0.0.1:3000',
+      'https://ciphersuite.software',
+    ]);
+    if (process.env.PUBLIC_ORIGIN) {
+      origins.add(process.env.PUBLIC_ORIGIN.replace(/\/+$/, ''));
+    }
+    const host = req.headers.host;
+    if (host) {
+      origins.add(`http://${host}`);
+      origins.add(`https://${host}`);
+    }
+    if (req.headers.origin) {
+      const orig = req.headers.origin;
+      if (isLoopbackOrigin(orig) || (host && isSafeSameOrigin(orig, host))) {
+        origins.add(orig.replace(/\/+$/, ''));
+      }
+    }
+    return Array.from(origins);
+  };
+
+  const getRpIdFromRequest = (req: Request): string => {
+    if (process.env.PUBLIC_ORIGIN) {
+      try {
+        return new URL(process.env.PUBLIC_ORIGIN).hostname;
+      } catch {
+        // fallback below
+      }
+    }
+    const host = (req.headers.host ?? 'localhost').split(':')[0] || 'localhost';
+    return host;
+  };
+
+  app.post('/api/auth/validate-email', asyncRoute(async (req, res) => {
+    const ip = getClientIp(req);
+    const rl = rateLimiter.consume(`validate-email:${ip}`, authRateLimit * 2, 60_000);
+    if (!rl.allowed) {
+      res.setHeader('Retry-After', String(rl.retryAfterSec));
+      res.status(429).json({ error: 'Too many validation requests. Please wait.' });
+      return;
+    }
+
+    const ctx = loadSession(req);
+    const email = String(req.body?.email ?? '').trim();
+    const result = await validateEmailGuard(db, email, {
+      companyId: ctx?.company.id,
+      rejectPlusAliases: Boolean(req.body?.rejectPlusAliases),
+      checkMx: req.body?.checkMx !== false,
+    });
+    res.json(result);
+  }));
+
+  const handleOAuthStart: RequestHandler = (req, res) => {
+    const ip = getClientIp(req);
+    const rl = rateLimiter.consume(`oauth-start:${ip}`, authRateLimit * 2, 60_000);
+    if (!rl.allowed) {
+      res.setHeader('Retry-After', String(rl.retryAfterSec));
+      res.status(429).json({ error: 'Too many OAuth requests.' });
+      return;
+    }
+
+    const provider = String(req.params.provider).toLowerCase() as OAuthProviderName;
+    const host = req.headers.host || 'localhost:3000';
+    const proto = req.secure || process.env.NODE_ENV === 'production' ? 'https' : 'http';
+    const defaultRedirect = `${proto}://${host}/api/auth/oauth/${provider}/callback`;
+    const redirectUri = String(
+      req.body?.redirectUri ?? req.query?.redirectUri ?? defaultRedirect
+    );
+
+    try {
+      const flow = beginOAuthFlow(db, provider, redirectUri);
+      res.json(flow);
+    } catch (err) {
+      const status = err instanceof HttpError ? err.statusCode : 400;
+      res.status(status).json({ error: (err as Error).message });
+    }
+  };
+
+  app.get('/api/auth/oauth/:provider/start', handleOAuthStart);
+  app.post('/api/auth/oauth/:provider/start', handleOAuthStart);
+
+  const handleOAuthCallback: RequestHandler = asyncRoute(async (req, res) => {
+    const ip = getClientIp(req);
+    const rl = rateLimiter.consume(`oauth-cb:${ip}`, authRateLimit * 2, 60_000);
+    if (!rl.allowed) {
+      res.setHeader('Retry-After', String(rl.retryAfterSec));
+      res.status(429).json({ error: 'Too many OAuth callback attempts.' });
+      return;
+    }
+
+    const provider = String(req.params.provider).toLowerCase() as OAuthProviderName;
+    const code = String(req.body?.code ?? req.query?.code ?? '');
+    const state = String(req.body?.state ?? req.query?.state ?? '');
+    const redirectUri = String(req.body?.redirectUri ?? req.query?.redirectUri ?? '');
+    const codeVerifier = typeof req.body?.codeVerifier === 'string' ? req.body.codeVerifier : undefined;
+    const mockProfile =
+      req.body?.mockProfile && typeof req.body.mockProfile === 'object'
+        ? req.body.mockProfile
+        : req.query?.email
+          ? {
+              email: String(req.query.email),
+              name: String(req.query.name ?? ''),
+              sub: req.query.sub ? String(req.query.sub) : undefined,
+            }
+          : undefined;
+
+    try {
+      const result = await completeOAuthFlow(db, provider, {
+        code,
+        state,
+        redirectUri,
+        codeVerifier,
+        mockProfile,
+      });
+
+      issueSession(req, res, result.user.id, result.company.id);
+
+      recordAuditLog(db, {
+        companyId: result.company.id,
+        actorUserId: result.user.id,
+        actorName: result.user.fullName,
+        actorRole: result.user.role,
+        action: 'oauth_login',
+        moduleKey: 'security',
+        targetId: result.user.id,
+        summary: `${result.user.fullName} signed in via ${provider} OAuth 2.0 (PKCE)`,
+        ipAddress: ip,
+      });
+
+      if (req.method === 'GET' && req.headers.accept?.includes('text/html')) {
+        res.redirect('/');
+        return;
+      }
+
+      res.json({
+        user: {
+          ...result.user,
+          allowedModules: gateLegacyModules(db, result.company.id, result.user.allowedModules),
+        },
+        company: result.company,
+        isNewUser: result.isNewUser,
+        linkedProvider: result.linkedProvider,
+        unreadNotifications: result.unreadNotifications,
+      });
+    } catch (err) {
+      const status = err instanceof HttpError ? err.statusCode : 400;
+      res.status(status).json({ error: (err as Error).message });
+    }
+  });
+
+  app.get('/api/auth/oauth/:provider/callback', handleOAuthCallback);
+  app.post('/api/auth/oauth/:provider/callback', handleOAuthCallback);
+
+  app.post('/api/auth/passkeys/register/options', requireAuth, (req, res) => {
+    try {
+      const rpId = getRpIdFromRequest(req);
+      const origins = getExpectedWebAuthnOrigins(req);
+      const deviceName = String(req.body?.deviceName ?? 'Passkey').trim() || 'Passkey';
+      const options = createPasskeyRegistrationOptions(
+        db,
+        req.auth!.user,
+        rpId,
+        origins[0],
+        deviceName
+      );
+      res.json(options);
+    } catch (err) {
+      const status = err instanceof HttpError ? err.statusCode : 400;
+      res.status(status).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/auth/passkeys/register/verify', requireAuth, (req, res) => {
+    try {
+      const expectedOrigins = getExpectedWebAuthnOrigins(req);
+      const passkey = verifyPasskeyRegistration(
+        db,
+        req.auth!.user,
+        req.body ?? {},
+        expectedOrigins
+      );
+      recordAuditLog(db, {
+        companyId: req.auth!.company.id,
+        actorUserId: req.auth!.user.id,
+        actorName: req.auth!.user.fullName,
+        actorRole: req.auth!.user.role,
+        action: 'passkey_registered',
+        moduleKey: 'security',
+        targetId: passkey.id,
+        summary: `Registered WebAuthn passkey "${passkey.deviceName}"`,
+        ipAddress: getClientIp(req),
+      });
+      res.status(201).json({ ok: true, passkey });
+    } catch (err) {
+      const status = err instanceof HttpError ? err.statusCode : 400;
+      res.status(status).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/auth/passkeys/login/options', (req, res) => {
+    const ip = getClientIp(req);
+    const rl = rateLimiter.consume(`passkey-opt:${ip}`, authRateLimit * 2, 60_000);
+    if (!rl.allowed) {
+      res.setHeader('Retry-After', String(rl.retryAfterSec));
+      res.status(429).json({ error: 'Too many passkey requests.' });
+      return;
+    }
+
+    try {
+      const rpId = getRpIdFromRequest(req);
+      const email = typeof req.body?.email === 'string' ? req.body.email : undefined;
+      const options = createPasskeyLoginOptions(db, email, rpId);
+      res.json(options);
+    } catch (err) {
+      const status = err instanceof HttpError ? err.statusCode : 400;
+      res.status(status).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/auth/passkeys/login/verify', (req, res) => {
+    const ip = getClientIp(req);
+    const rl = rateLimiter.consume(`passkey-verify:${ip}`, authRateLimit * 2, 60_000);
+    if (!rl.allowed) {
+      res.setHeader('Retry-After', String(rl.retryAfterSec));
+      res.status(429).json({ error: 'Too many passkey sign-in attempts.' });
+      return;
+    }
+
+    try {
+      const expectedOrigins = getExpectedWebAuthnOrigins(req);
+      const result = verifyPasskeyLogin(db, req.body ?? {}, expectedOrigins);
+
+      issueSession(req, res, result.user.id, result.company.id);
+
+      recordAuditLog(db, {
+        companyId: result.company.id,
+        actorUserId: result.user.id,
+        actorName: result.user.fullName,
+        actorRole: result.user.role,
+        action: 'passkey_login',
+        moduleKey: 'security',
+        targetId: result.passkeyId,
+        summary: `${result.user.fullName} signed in with WebAuthn passkey`,
+        ipAddress: ip,
+      });
+
+      res.json({
+        user: {
+          ...result.user,
+          allowedModules: gateLegacyModules(db, result.company.id, result.user.allowedModules),
+        },
+        company: result.company,
+        unreadNotifications: result.unreadNotifications,
+      });
+    } catch (err) {
+      const status = err instanceof HttpError ? err.statusCode : 400;
+      res.status(status).json({ error: (err as Error).message });
+    }
+  });
+
+  app.get('/api/auth/passkeys', requireAuth, (req, res) => {
+    const data = listUserPasskeysAndProviders(db, req.auth!.user.id, req.auth!.company.id);
+    res.json(data);
+  });
+
+  app.delete('/api/auth/passkeys/:id', requireAuth, (req, res) => {
+    const passkeyId = String(req.params.id);
+    const deleted = deleteUserPasskey(db, req.auth!.user.id, req.auth!.company.id, passkeyId);
+    if (!deleted) {
+      res.status(404).json({ error: 'Passkey not found.' });
+      return;
+    }
+    recordAuditLog(db, {
+      companyId: req.auth!.company.id,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'passkey_revoked',
+      moduleKey: 'security',
+      targetId: passkeyId,
+      summary: `Revoked passkey ${passkeyId}`,
+      ipAddress: getClientIp(req),
+    });
+    res.json({ ok: true });
+  });
+
+  // --- External Channel Connectors & Spam Guard Rules ---
+  app.get('/api/integrations', requireAuth, (req, res) => {
+    const connections = listIntegrationConnections(db, req.auth!.company.id);
+    const spamRules = getTenantSpamRules(db, req.auth!.company.id);
+    res.json({ connections, spamRules });
+  });
+
+  app.post('/api/integrations/:provider/connect', requireAuth, (req, res) => {
+    if (!isInternalRole(req.auth!.user.role)) {
+      res.status(403).json({ error: 'Internal role required to connect workspace channels.' });
+      return;
+    }
+    try {
+      const provider = String(req.params.provider).toLowerCase() as IntegrationProvider;
+      const connection = upsertIntegrationConnection(db, req.auth!, {
+        provider,
+        accountIdentifier: String(req.body?.accountIdentifier ?? req.body?.email ?? req.body?.phone ?? ''),
+        accessToken: typeof req.body?.accessToken === 'string' ? req.body.accessToken : undefined,
+        refreshToken: typeof req.body?.refreshToken === 'string' ? req.body.refreshToken : undefined,
+        expiresInSeconds:
+          typeof req.body?.expiresInSeconds === 'number' ? req.body.expiresInSeconds : undefined,
+        webhookSecret: typeof req.body?.webhookSecret === 'string' ? req.body.webhookSecret : undefined,
+        webhookSubscriptionId:
+          typeof req.body?.webhookSubscriptionId === 'string'
+            ? req.body.webhookSubscriptionId
+            : undefined,
+      });
+
+      recordAuditLog(db, {
+        companyId: req.auth!.company.id,
+        actorUserId: req.auth!.user.id,
+        actorName: req.auth!.user.fullName,
+        actorRole: req.auth!.user.role,
+        action: 'integration_connected',
+        moduleKey: 'crm',
+        targetId: String(connection.id),
+        summary: `Connected ${provider} channel (${connection.accountIdentifier})`,
+        ipAddress: getClientIp(req),
+      });
+
+      res.status(201).json({ ok: true, connection });
+    } catch (err) {
+      const status = err instanceof HttpError ? err.statusCode : 400;
+      res.status(status).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/integrations/:id/refresh', requireAuth, asyncRoute(async (req, res) => {
+    if (!isInternalRole(req.auth!.user.role)) {
+      res.status(403).json({ error: 'Internal role required.' });
+      return;
+    }
+    try {
+      const result = await getValidIntegrationAccessToken(
+        db,
+        String(req.params.id),
+        req.auth!.company.id
+      );
+      res.json({
+        ok: true,
+        refreshed: result.refreshed,
+        tokenExpiresAt: result.tokenExpiresAt,
+        provider: result.provider,
+        accountIdentifier: result.accountIdentifier,
+      });
+    } catch (err) {
+      const status = err instanceof HttpError ? err.statusCode : 400;
+      res.status(status).json({ error: (err as Error).message });
+    }
+  }));
+
+  app.delete('/api/integrations/:id', requireAuth, (req, res) => {
+    if (!isInternalRole(req.auth!.user.role)) {
+      res.status(403).json({ error: 'Internal role required.' });
+      return;
+    }
+    const id = String(req.params.id);
+    const removed = disconnectIntegrationConnection(db, req.auth!.company.id, id);
+    if (!removed) {
+      res.status(404).json({ error: 'Integration connection not found.' });
+      return;
+    }
+    recordAuditLog(db, {
+      companyId: req.auth!.company.id,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'integration_disconnected',
+      moduleKey: 'crm',
+      targetId: id,
+      summary: `Disconnected external channel integration ${id}`,
+      ipAddress: getClientIp(req),
+    });
+    res.json({ ok: true });
+  });
+
+  app.get('/api/spam-rules', requireAuth, (req, res) => {
+    const rules = getTenantSpamRules(db, req.auth!.company.id);
+    res.json({ rules });
+  });
+
+  app.put('/api/spam-rules', requireAuth, requireManagerOrAdmin, (req, res) => {
+    const updated = updateTenantSpamRules(db, req.auth!.company.id, {
+      blockDisposable:
+        typeof req.body?.blockDisposable === 'boolean' ? req.body.blockDisposable : undefined,
+      blockPlusAliases:
+        typeof req.body?.blockPlusAliases === 'boolean' ? req.body.blockPlusAliases : undefined,
+      requireMxRecords:
+        typeof req.body?.requireMxRecords === 'boolean' ? req.body.requireMxRecords : undefined,
+      filterBulkHeaders:
+        typeof req.body?.filterBulkHeaders === 'boolean' ? req.body.filterBulkHeaders : undefined,
+      allowlistDomains: Array.isArray(req.body?.allowlistDomains)
+        ? req.body.allowlistDomains
+        : undefined,
+      blocklistDomains: Array.isArray(req.body?.blocklistDomains)
+        ? req.body.blocklistDomains
+        : undefined,
+    });
+    recordAuditLog(db, {
+      companyId: req.auth!.company.id,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'spam_rules_updated',
+      moduleKey: 'security',
+      targetId: req.auth!.company.id,
+      summary: `Updated tenant email & spam guard rules (allowlist: ${updated.allowlistDomains.length}, blocklist: ${updated.blocklistDomains.length})`,
+      ipAddress: getClientIp(req),
+    });
+    res.json({ ok: true, rules: updated });
+  });
+
+  app.post('/api/spam-rules/sync-disposable', requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
+    const syncInfo = await syncDisposableEmailDomains();
+    res.json({ ok: true, ...syncInfo });
+  }));
+
+  // --- Inbound Webhooks (Gmail Pub/Sub, Microsoft Graph Outlook, Meta WhatsApp Cloud API) ---
+  app.post('/api/webhooks/gmail', (req, res) => {
+    const rl = rateLimiter.consume(`wh:gmail:${getClientIp(req)}`, 120, 60_000);
+    if (!rl.allowed) {
+      res.status(429).json({ error: 'Webhook rate limit exceeded.' });
+      return;
+    }
+    try {
+      const result = handleGmailWebhook(db, req.body ?? {});
+      res.json(result);
+    } catch (err) {
+      const status = err instanceof HttpError ? err.statusCode : 400;
+      res.status(status).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/webhooks/outlook', (req, res) => {
+    const rl = rateLimiter.consume(`wh:outlook:${getClientIp(req)}`, 120, 60_000);
+    if (!rl.allowed) {
+      res.status(429).json({ error: 'Webhook rate limit exceeded.' });
+      return;
+    }
+    try {
+      const result = handleOutlookWebhook(
+        db,
+        (req.query ?? {}) as Record<string, unknown>,
+        (req.body ?? {}) as Record<string, unknown>
+      );
+      if (result.isValidationHandshake && result.validationToken !== undefined) {
+        res.status(200).type('text/plain').send(result.validationToken);
+        return;
+      }
+      res.status(202).json(result);
+    } catch (err) {
+      const status = err instanceof HttpError ? err.statusCode : 400;
+      res.status(status).json({ error: (err as Error).message });
+    }
+  });
+
+  app.get('/api/webhooks/whatsapp', (req, res) => {
+    const mode = String(req.query['hub.mode'] ?? '');
+    const token = String(req.query['hub.verify_token'] ?? '');
+    const challenge = String(req.query['hub.challenge'] ?? '');
+    const expectedToken = process.env.WHATSAPP_VERIFY_TOKEN || 'ciphersuite-whatsapp-verify-token';
+
+    if (mode === 'subscribe' && token === expectedToken) {
+      res.status(200).type('text/plain').send(challenge);
+      return;
+    }
+    res.status(403).json({ error: 'WhatsApp webhook verification failed.' });
+  });
+
+  app.post('/api/webhooks/whatsapp', (req, res) => {
+    const rl = rateLimiter.consume(`wh:whatsapp:${getClientIp(req)}`, 120, 60_000);
+    if (!rl.allowed) {
+      res.status(429).json({ error: 'Webhook rate limit exceeded.' });
+      return;
+    }
+    try {
+      const sigHeader =
+        typeof req.headers['x-hub-signature-256'] === 'string'
+          ? req.headers['x-hub-signature-256']
+          : undefined;
+      const result = handleWhatsappWebhook(db, req.body ?? {}, {
+        rawBody: req.rawBody ?? JSON.stringify(req.body ?? {}),
+        signatureHeader: sigHeader,
+      });
+      res.json(result);
+    } catch (err) {
+      const status = err instanceof HttpError ? err.statusCode : 400;
+      res.status(status).json({ error: (err as Error).message });
+    }
+  });
+
+  // --- Omnichannel CRM Contact Timeline & Quick Reply ---
+  app.get('/api/crm/contacts/:id/timeline', requireAuth, requireModule('crm'), (req, res) => {
+    try {
+      const data = getContactTimeline(db, req.auth!.company.id, String(req.params.id));
+      res.json(data);
+    } catch (err) {
+      const status = err instanceof HttpError ? err.statusCode : 400;
+      res.status(status).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post(
+    '/api/crm/contacts/:id/send',
+    requireAuth,
+    requireModule('crm'),
+    asyncRoute(async (req, res) => {
+      try {
+        const result = await sendContactCommunication(
+          db,
+          req.auth!,
+          String(req.params.id),
+          req.body ?? {}
+        );
+        recordAuditLog(db, {
+          companyId: req.auth!.company.id,
+          actorUserId: req.auth!.user.id,
+          actorName: req.auth!.user.fullName,
+          actorRole: req.auth!.user.role,
+          action: 'communication_sent',
+          moduleKey: 'crm',
+          entityKey: 'communications',
+          targetId: String(result.communication.id),
+          summary: `Sent ${result.communication.channel} message via ${result.communication.provider} to ${result.communication.recipient}`,
+          ipAddress: getClientIp(req),
+        });
+        res.status(201).json(result);
+      } catch (err) {
+        const status = err instanceof HttpError ? err.statusCode : 400;
+        res.status(status).json({ error: (err as Error).message });
+      }
+    })
+  );
 
   // --- Analytics, Search & Assistant ---
   app.get('/api/analytics', requireAuth, requireModule('analytics'), (req, res) => {
@@ -4148,13 +4776,19 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     res.json({ rows: filtered.reverse(), extraOptions });
   });
 
-  app.post('/api/modules/:moduleKey/:entityKey', requireAuth, (req, res) => {
+  app.post('/api/modules/:moduleKey/:entityKey', requireAuth, asyncRoute(async (req, res) => {
     const resolved = resolveEntity(req, res);
     if (!resolved) return;
     const { moduleKey, entityKey, entityDef, tableName } = resolved;
 
     const companyId = req.auth!.company.id;
     const payload = (req.body ?? {}) as Record<string, unknown>;
+
+    const hp = validateHoneypot(payload);
+    if (!hp.ok) {
+      res.status(400).json({ error: hp.error });
+      return;
+    }
 
     for (const field of entityDef.fields) {
       if (field.required) {
@@ -4163,6 +4797,17 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
           res.status(400).json({ error: `${field.label} is required.` });
           return;
         }
+      }
+    }
+
+    if (moduleKey === 'crm' && entityKey === 'contacts' && payload.email) {
+      const emailGuard = await validateEmailGuard(db, String(payload.email), {
+        companyId,
+        rejectPlusAliases: false,
+      });
+      if (!emailGuard.valid) {
+        res.status(400).json({ error: emailGuard.reason || 'Invalid contact email address.' });
+        return;
       }
     }
 
@@ -4226,6 +4871,13 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       record.created_at = new Date().toISOString().slice(0, 10);
     }
 
+    if (moduleKey === 'crm' && entityKey === 'communications') {
+      record.tenant_id = companyId;
+      record.body_text = String(record.body ?? '');
+      record.sent_at = String(record.occurred_at ?? new Date().toISOString());
+      record.created_at = new Date().toISOString();
+    }
+
     const columns = Object.keys(record);
     const placeholders = columns.map(() => '?').join(', ');
     const values = columns.map((c) => record[c] as string | number | null);
@@ -4283,7 +4935,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       .prepare(`SELECT * FROM ${tableName} WHERE id = ? AND company_id = ?`)
       .get(id, companyId);
     res.status(201).json({ row: created });
-  });
+  }));
 
   app.put('/api/modules/:moduleKey/:entityKey/:id', requireAuth, (req, res) => {
     const resolved = resolveEntity(req, res);

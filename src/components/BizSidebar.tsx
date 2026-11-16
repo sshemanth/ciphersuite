@@ -21,7 +21,7 @@ import { Company, ModuleKey, UserProfile, UserRole } from '../types/bizsuite';
 import { getCurrencySymbol } from '../utils/format';
 import { CipherLogo } from './CipherLogo';
 
-export type WorkspaceView = ModuleKey | 'team' | 'verticals';
+export type WorkspaceView = ModuleKey | 'team' | 'verticals' | 'integrations';
 
 export const isExternalRole = (role: UserRole) =>
   ['broker', 'buyer', 'site_engineer', 'vendor_subcontractor', 'architect_consultant'].includes(role);
@@ -268,7 +268,8 @@ export function BizSidebar({
             {groups.map((group) => {
               const items = permittedModules.filter((m) => m.group === group.id);
               const showTeamLink = group.id === 'governance' && user.role === 'admin' && user.allowedModules.includes('automation');
-              if (items.length === 0 && !showTeamLink) return null;
+              const showIntegrationsLink = group.id === 'governance' && !isExternalRole(user.role);
+              if (items.length === 0 && !showTeamLink && !showIntegrationsLink) return null;
 
               return (
                 <div key={group.id} className="space-y-1">
@@ -311,6 +312,35 @@ export function BizSidebar({
                       </button>
                     );
                   })}
+
+                  {showIntegrationsLink && (
+                    <button
+                      type="button"
+                      onClick={() => handleNav('integrations')}
+                      aria-current={activeView === 'integrations' ? 'page' : undefined}
+                      title={isCollapsed ? 'Integrations & Security' : undefined}
+                      className={`w-full flex items-center gap-3 rounded-lg px-3 h-9 text-[13px] font-medium transition-all relative ${
+                        isCollapsed ? 'justify-center px-0' : ''
+                      } ${
+                        activeView === 'integrations'
+                          ? 'bg-[#0F2A4A] text-white font-semibold shadow-xs'
+                          : 'text-slate-700 hover:bg-slate-200/80 hover:text-slate-950 font-medium'
+                      }`}
+                    >
+                      {activeView === 'integrations' && !isCollapsed && (
+                        <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-sky-400" />
+                      )}
+                      <ShieldCheck
+                        className={`w-4 h-4 shrink-0 transition-transform ${
+                          activeView === 'integrations' ? 'text-sky-300 scale-105' : 'text-slate-600'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      {!isCollapsed && (
+                        <span className="whitespace-nowrap truncate">Integrations &amp; Security</span>
+                      )}
+                    </button>
+                  )}
 
                   {showTeamLink && (
                     <button

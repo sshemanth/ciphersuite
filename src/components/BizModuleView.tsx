@@ -1,4 +1,4 @@
-import { ChevronDown, Download, MessageSquare, Pencil, Plus, Search, Sparkles, Trash2, Upload, UserPlus, X } from 'lucide-react';
+import { ChevronDown, Download, Mail, MessageSquare, Pencil, Plus, Search, Send, Sparkles, Trash2, Upload, UserPlus, X } from 'lucide-react';
 import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { DEPARTMENT_VISUALS } from '../config/departmentVisuals';
 import { getModuleDefinition } from '../config/moduleRegistry';
@@ -24,6 +24,21 @@ interface TicketReply {
   author_name: string;
   body: string;
   created_at: string;
+}
+
+interface ContactCommunicationItem {
+  id: string;
+  channel: 'email' | 'whatsapp' | 'sms' | 'call' | 'meeting';
+  provider: string;
+  direction: 'inbound' | 'outbound';
+  externalMessageId: string;
+  subject: string;
+  body: string;
+  sender: string;
+  recipient: string;
+  status: string;
+  sentAt: string;
+  occurredAt: string;
 }
 
 function formatCellValue(col: ColumnDefinition, raw: unknown) {
@@ -103,12 +118,23 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntit
   const [replyText, setReplyText] = useState('');
   const [replyLoading, setReplyLoading] = useState(false);
 
+  // CRM Contact Unified Omnichannel Timeline & Quick-Reply drawer state
+  const [timelineContact, setTimelineContact] = useState<Record<string, unknown> | null>(null);
+  const [contactTimeline, setContactTimeline] = useState<ContactCommunicationItem[]>([]);
+  const [timelineLoading, setTimelineLoading] = useState(false);
+  const [replyChannel, setReplyChannel] = useState<'email' | 'whatsapp'>('email');
+  const [replyProvider, setReplyProvider] = useState<'gmail' | 'outlook'>('gmail');
+  const [replySubject, setReplySubject] = useState('');
+  const [replyMessageBody, setReplyMessageBody] = useState('');
+  const [sendingCommunication, setSendingCommunication] = useState(false);
+
   useEffect(() => {
     const first = mod?.entities?.find(entity=>entity.key===initialEntityKey)?.key ?? mod?.entities?.[0]?.key ?? '';
     setActiveEntityKey(first);
     setSearchQuery('');
     setNotice(null);
     setReplyTicket(null);
+    setTimelineContact(null);
   }, [moduleKey, mod, initialEntityKey]);
 
   const activeEntity: EntityDefinition | undefined =
@@ -228,6 +254,57 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntit
       setReplyText('');
     } catch (err) {
       setError((err as Error).message);
+    }
+  };
+
+  const openContactTimeline = async (contact: Record<string, unknown>) => {
+    setTimelineContact(contact);
+    setTimelineLoading(true);
+    setReplySubject(`Follow-up with ${String(contact.full_name ?? '')}`);
+    setReplyMessageBody('');
+    setError(null);
+    try {
+      const res = await apiRequest<{
+        contact: Record<string, unknown>;
+        timeline: ContactCommunicationItem[];
+      }>(`/api/crm/contacts/${contact.id}/timeline`);
+      setContactTimeline(res.timeline);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setTimelineLoading(false);
+    }
+  };
+
+  const submitContactCommunication = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!timelineContact || !replyMessageBody.trim()) return;
+    setSendingCommunication(true);
+    setError(null);
+    try {
+      const providerToUse = replyChannel === 'whatsapp' ? 'whatsapp' : replyProvider;
+      const res = await apiRequest<{
+        ok: boolean;
+        communication: ContactCommunicationItem;
+      }>(`/api/crm/contacts/${timelineContact.id}/send`, {
+        method: 'POST',
+        body: JSON.stringify({
+          channel: replyChannel,
+          provider: providerToUse,
+          subject: replyChannel === 'email' ? replySubject.trim() : undefined,
+          body: replyMessageBody.trim(),
+        }),
+      });
+      setContactTimeline((prev) => [res.communication, ...prev]);
+      setReplyMessageBody('');
+      setNotice(
+        `Sent ${replyChannel === 'whatsapp' ? 'WhatsApp' : replyProvider.toUpperCase()} message to ${String(timelineContact.full_name)}`
+      );
+      onDataMutated();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setSendingCommunication(false);
     }
   };
 
@@ -803,6 +880,7 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntit
                     const rowId = String(row.id);
                     const isCandidate = moduleKey === 'recruitment' && activeEntity.key === 'candidates';
                     const isTicket = moduleKey === 'support' && activeEntity.key === 'tickets';
+                    const isCrmContact = moduleKey === 'crm' && activeEntity.key === 'contacts';
 
                     return (
                       <tr key={rowId} className="min-h-[44px] hover:bg-blue-50/50 transition-colors group">
@@ -816,6 +894,17 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntit
                         ))}
                         <td className="py-3 px-4 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5">
+                            {isCrmContact && (
+                              <button
+                                type="button"
+                                onClick={() => void openContactTimeline(row)}
+                                aria-label={`Timeline & Reply for ${row.full_name}`}
+                                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-sky-300 bg-sky-50/80 hover:bg-sky-100 text-xs font-semibold text-sky-900 shadow-2xs cursor-pointer"
+                              >
+                                <MessageSquare className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                                <span>Timeline &amp; Reply</span>
+                              </button>
+                            )}
                             {isCandidate && row.stage !== 'Hired' && (
                               <button
                                 type="button"
@@ -877,6 +966,7 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntit
                 const primaryCol = activeEntity.columns[0];
                 const isCandidate = moduleKey === 'recruitment' && activeEntity.key === 'candidates';
                 const isTicket = moduleKey === 'support' && activeEntity.key === 'tickets';
+                const isCrmContact = moduleKey === 'crm' && activeEntity.key === 'contacts';
 
                 return (
                   <div key={rowId} className="p-4 space-y-2.5 bg-white">
@@ -885,6 +975,15 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntit
                         {String(row[primaryCol.key] ?? rowId)}
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
+                        {isCrmContact && (
+                          <button
+                            type="button"
+                            onClick={() => void openContactTimeline(row)}
+                            className="h-8 px-2.5 rounded-lg border border-sky-300 bg-sky-50 text-xs font-semibold text-sky-900"
+                          >
+                            Timeline &amp; Reply
+                          </button>
+                        )}
                         {isCandidate && row.stage !== 'Hired' && (
                           <button
                             type="button"
@@ -1027,6 +1126,210 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntit
                   className="h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-semibold shadow-xs hover:shadow-md cursor-pointer"
                 >
                   Post reply
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* CRM Contact Unified Communication Timeline & Quick-Reply Drawer */}
+      {timelineContact && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="contact-timeline-drawer-title"
+        >
+          <div
+            className="fixed inset-0 bg-slate-900/35 backdrop-blur-xs"
+            onClick={() => setTimelineContact(null)}
+            aria-hidden="true"
+          />
+          <div className="relative z-10 w-full max-w-lg bg-white h-full ep-modal flex flex-col shadow-2xl border-l border-slate-300">
+            <div className="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-start justify-between gap-3">
+              <div>
+                <span className="font-mono text-[11px] font-bold text-[#0284C7] uppercase tracking-wider">
+                  Unified Communication Timeline · {String(timelineContact.account_name ?? '')}
+                </span>
+                <h2
+                  id="contact-timeline-drawer-title"
+                  className="font-display text-lg font-bold text-slate-900 mt-0.5"
+                >
+                  {String(timelineContact.full_name ?? '')}
+                </h2>
+                <div className="flex flex-wrap items-center gap-3 mt-1 font-mono text-xs text-slate-600 font-medium">
+                  <span>{String(timelineContact.email ?? '')}</span>
+                  {timelineContact.phone ? <span>· {String(timelineContact.phone)}</span> : null}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTimelineContact(null)}
+                aria-label="Close contact timeline"
+                className="p-1.5 rounded-lg text-slate-600 hover:text-slate-950 hover:bg-slate-200/70 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-3 bg-white">
+              {timelineLoading ? (
+                <div className="space-y-3">
+                  <div className="h-20 bg-slate-100 rounded-lg animate-pulse" />
+                  <div className="h-20 bg-slate-100 rounded-lg animate-pulse" />
+                </div>
+              ) : contactTimeline.length === 0 ? (
+                <div className="p-6 text-center rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-700 font-medium">
+                  No Email or WhatsApp messages recorded for this contact yet. Send the first quick reply below.
+                </div>
+              ) : (
+                contactTimeline.map((item) => {
+                  const isWhatsapp = item.channel === 'whatsapp';
+                  const isInbound = item.direction === 'inbound';
+                  const channelLabel = isWhatsapp
+                    ? 'WHATSAPP'
+                    : `EMAIL · ${(item.provider || 'GMAIL').toUpperCase()}`;
+                  return (
+                    <div
+                      key={item.id}
+                      className={`p-3.5 rounded-xl border space-y-1.5 ${
+                        isInbound
+                          ? 'bg-slate-50 border-slate-200'
+                          : 'bg-sky-50/50 border-sky-200'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`px-2 py-0.5 rounded font-bold border ${
+                              isWhatsapp
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                : 'bg-sky-50 text-sky-800 border-sky-200'
+                            }`}
+                          >
+                            {channelLabel}
+                          </span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded font-semibold ${
+                              isInbound
+                                ? 'bg-slate-200/80 text-slate-800'
+                                : 'bg-[#0F2A4A] text-white'
+                            }`}
+                          >
+                            {isInbound ? 'Inbound' : 'Outbound'}
+                          </span>
+                          <span className="text-slate-500 uppercase">{item.status}</span>
+                        </div>
+                        <span className="text-slate-600">
+                          {String(item.sentAt || item.occurredAt || '').slice(0, 16).replace('T', ' ')}
+                        </span>
+                      </div>
+
+                      {item.subject && (
+                        <div className="text-xs font-bold text-slate-900">{item.subject}</div>
+                      )}
+                      <p className="text-xs text-slate-800 leading-relaxed whitespace-pre-wrap font-medium">
+                        {item.body}
+                      </p>
+                      <div className="text-[11px] font-mono text-slate-500 pt-1">
+                        {item.sender} → {item.recipient}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Quick-Reply Composer */}
+            <form
+              onSubmit={submitContactCommunication}
+              className="p-4 border-t border-slate-200 bg-slate-50 space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1 p-1 bg-white rounded-lg border border-slate-300">
+                  <button
+                    type="button"
+                    onClick={() => setReplyChannel('email')}
+                    className={`px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1 cursor-pointer ${
+                      replyChannel === 'email'
+                        ? 'bg-[#0F2A4A] text-white'
+                        : 'text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    <Mail className="w-3 h-3" />
+                    <span>Email (Gmail / Outlook)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setReplyChannel('whatsapp')}
+                    className={`px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1 cursor-pointer ${
+                      replyChannel === 'whatsapp'
+                        ? 'bg-emerald-700 text-white'
+                        : 'text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    <MessageSquare className="w-3 h-3" />
+                    <span>WhatsApp (E.164)</span>
+                  </button>
+                </div>
+
+                {replyChannel === 'email' && (
+                  <select
+                    aria-label="Email provider"
+                    value={replyProvider}
+                    onChange={(e) => setReplyProvider(e.target.value as 'gmail' | 'outlook')}
+                    className="h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-900"
+                  >
+                    <option value="gmail">Gmail API</option>
+                    <option value="outlook">Microsoft Graph Outlook</option>
+                  </select>
+                )}
+              </div>
+
+              {replyChannel === 'email' && (
+                <div>
+                  <label htmlFor="contact-reply-subject" className="sr-only">
+                    Email Subject
+                  </label>
+                  <input
+                    id="contact-reply-subject"
+                    type="text"
+                    value={replySubject}
+                    onChange={(e) => setReplySubject(e.target.value)}
+                    placeholder="Subject line..."
+                    className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="contact-reply-body" className="sr-only">
+                  Message body
+                </label>
+                <textarea
+                  id="contact-reply-body"
+                  rows={3}
+                  required
+                  value={replyMessageBody}
+                  onChange={(e) => setReplyMessageBody(e.target.value)}
+                  placeholder={
+                    replyChannel === 'whatsapp'
+                      ? `Send WhatsApp message to ${String(timelineContact.phone || timelineContact.full_name)}...`
+                      : `Write email to ${String(timelineContact.email)}...`
+                  }
+                  className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-xs sm:text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
+                />
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={sendingCommunication || !replyMessageBody.trim()}
+                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] disabled:opacity-50 text-white text-xs font-semibold shadow-xs cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>{sendingCommunication ? 'Sending…' : 'Send Message'}</span>
                 </button>
               </div>
             </form>

@@ -122,7 +122,7 @@ export const MODULE_REGISTRY: ModuleDefinition[] = [
           { key: 'occurred_at', label: 'Date', format: 'date' },
         ],
         fields: [
-          { key: 'channel', label: 'Channel', type: 'select', required: true, options: ['email', 'call', 'meeting', 'sms'], defaultValue: 'email' },
+          { key: 'channel', label: 'Channel', type: 'select', required: true, options: ['email', 'whatsapp', 'call', 'meeting', 'sms'], defaultValue: 'email' },
           { key: 'direction', label: 'Direction', type: 'select', required: true, options: ['inbound', 'outbound'], defaultValue: 'inbound' },
           { key: 'subject', label: 'Subject / Title', type: 'text', required: true, placeholder: 'e.g., Contract terms review' },
           { key: 'sender', label: 'Sender', type: 'text', required: true, placeholder: 'client@company.com' },
