@@ -36,6 +36,7 @@ export interface Company {
   slug: string;
   industry: string;
   industryVertical?: IndustryVertical;
+  currency?: string;
   terminologyMap?: Record<string, string>;
   customFieldsSchema?: Record<string, CustomFieldDef[]>;
   createdAt: string;

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { MODULE_REGISTRY } from '../config/moduleRegistry';
 import { Company, ModuleKey, UserProfile, UserRole } from '../types/bizsuite';
+import { getCurrencySymbol } from '../utils/format';
 import { CipherLogo } from './CipherLogo';
 
 export type WorkspaceView = ModuleKey | 'team' | 'verticals';
@@ -88,6 +89,13 @@ export function BizSidebar({
     .slice(0, 2)
     .toUpperCase();
 
+  const verticalNavLabel =
+    company.industryVertical === 'real_estate'
+      ? 'Real Estate Hub'
+      : company.industryVertical === 'construction'
+      ? 'Construction Hub'
+      : 'Smart Scanner & AI Team';
+
   const handleNav = (view: WorkspaceView) => {
     onSelectView(view);
     onCloseMobile();
@@ -114,7 +122,7 @@ export function BizSidebar({
                   {company.name}
                 </span>
                 <span
-                  className={`inline-block mt-0.5 px-1.5 py-0.2 text-[10px] font-mono font-bold rounded ${
+                  className={`inline-block mt-0.5 px-1.5 py-0.5 text-[10px] font-mono font-bold rounded ${
                     company.industryVertical === 'real_estate'
                       ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                       : company.industryVertical === 'construction'
@@ -127,6 +135,7 @@ export function BizSidebar({
                     : company.industryVertical === 'construction'
                     ? 'Construction Suite'
                     : 'General ERP'}
+                  {` · ${company.currency || 'USD'} (${getCurrencySymbol(company.currency)})`}
                 </span>
               </div>
             )}
@@ -172,7 +181,7 @@ export function BizSidebar({
                 type="button"
                 onClick={() => handleNav('verticals')}
                 aria-current={activeView === 'verticals' ? 'page' : undefined}
-                title={isCollapsed ? 'Industry Verticals & Portals' : undefined}
+                title={isCollapsed ? verticalNavLabel : undefined}
                 className={`w-full flex items-center gap-3 rounded-lg px-3 h-9 text-[13px] font-medium transition-all relative ${
                   isCollapsed ? 'justify-center px-0' : ''
                 } ${
@@ -191,7 +200,7 @@ export function BizSidebar({
                   aria-hidden="true"
                 />
                 {!isCollapsed && (
-                  <span className="whitespace-nowrap truncate">Industry Verticals &amp; Portals</span>
+                  <span className="whitespace-nowrap truncate">{verticalNavLabel}</span>
                 )}
               </button>
             </div>
@@ -212,7 +221,7 @@ export function BizSidebar({
                 type="button"
                 onClick={() => handleNav('verticals')}
                 aria-current={activeView === 'verticals' ? 'page' : undefined}
-                title={isCollapsed ? 'Industry Verticals & Portals' : undefined}
+                title={isCollapsed ? verticalNavLabel : undefined}
                 className={`w-full flex items-center gap-3 rounded-lg px-3 h-9 text-[13px] font-medium transition-all relative ${
                   isCollapsed ? 'justify-center px-0' : ''
                 } ${
@@ -231,7 +240,7 @@ export function BizSidebar({
                   aria-hidden="true"
                 />
                 {!isCollapsed && (
-                  <span className="whitespace-nowrap truncate">Industry Verticals &amp; Portals</span>
+                  <span className="whitespace-nowrap truncate">{verticalNavLabel}</span>
                 )}
               </button>
             </div>

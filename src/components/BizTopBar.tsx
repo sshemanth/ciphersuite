@@ -34,7 +34,11 @@ export function BizTopBar({
     activeView === 'team'
       ? 'Team & Access'
       : activeView === 'verticals'
-      ? 'Industry Verticals & Portals'
+      ? (company.industryVertical === 'real_estate'
+          ? 'Real Estate Hub'
+          : company.industryVertical === 'construction'
+          ? 'Construction Hub'
+          : 'Smart Scanner & AI Team')
       : getModuleDefinition(activeView as ModuleKey)?.label ?? 'Workspace';
 
   // Global keyboard shortcut for search (⌘K / Ctrl+K) and Escape
@@ -122,9 +126,10 @@ export function BizTopBar({
         </button>
 
         <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm min-w-0">
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-800 max-w-[160px] truncate">
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-800 max-w-[220px] truncate">
             <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse shrink-0" title="Active Tenant" />
             <span className="truncate">{company.name}</span>
+            <span className="text-[10px] font-mono text-slate-500 font-bold shrink-0">({company.currency || 'USD'})</span>
           </span>
           <span className="hidden sm:inline text-slate-500 font-bold" aria-hidden="true">
             /

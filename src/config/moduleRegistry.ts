@@ -79,7 +79,7 @@ export const MODULE_REGISTRY: ModuleDefinition[] = [
           { key: 'title', label: 'Deal title', type: 'text', required: true, placeholder: 'e.g., EMEA Fleet Telemetry Rollout' },
           { key: 'account_name', label: 'Account name', type: 'text', required: true, placeholder: 'e.g., Nordics Freight AB' },
           { key: 'owner_name', label: 'Deal owner', type: 'text', required: true, placeholder: 'e.g., Jordan Reed' },
-          { key: 'value', label: 'Contract value (USD)', type: 'number', required: true, placeholder: '125000' },
+          { key: 'value', label: 'Contract value', type: 'number', required: true, placeholder: '125000' },
           { key: 'stage', label: 'Pipeline stage', type: 'select', required: true, options: ['Lead', 'Qualified', 'Proposal', 'Negotiation', 'Won', 'Lost'], defaultValue: 'Qualified' },
           { key: 'close_date', label: 'Target close date', type: 'date', required: true, defaultValue: '2026-12-15' },
         ],
@@ -159,7 +159,7 @@ export const MODULE_REGISTRY: ModuleDefinition[] = [
         fields: [
           { key: 'invoice_number', label: 'Invoice number', type: 'text', required: true, placeholder: 'INV-2026-109' },
           { key: 'client_name', label: 'Client organization', type: 'text', required: true },
-          { key: 'net_amount', label: 'Net amount (USD)', type: 'number', required: true },
+          { key: 'net_amount', label: 'Net amount', type: 'number', required: true },
           { key: 'tax_rate_pct', label: 'Tax rate (%)', type: 'number', required: true, defaultValue: 8 },
           { key: 'due_date', label: 'Due date', type: 'date', required: true, defaultValue: '2026-12-01' },
           { key: 'status', label: 'Status', type: 'select', required: true, options: ['draft', 'sent', 'paid', 'overdue'], defaultValue: 'sent' },
@@ -182,7 +182,7 @@ export const MODULE_REGISTRY: ModuleDefinition[] = [
         fields: [
           { key: 'description', label: 'Description', type: 'text', required: true },
           { key: 'category', label: 'Category', type: 'select', required: true, options: ['Cloud & Infrastructure', 'Travel & Logistics', 'Software Licenses', 'Facilities', 'Professional Services'], defaultValue: 'Cloud & Infrastructure' },
-          { key: 'amount', label: 'Amount (USD)', type: 'number', required: true },
+          { key: 'amount', label: 'Amount', type: 'number', required: true },
           { key: 'expense_date', label: 'Expense date', type: 'date', required: true, defaultValue: '2026-11-13' },
           { key: 'status', label: 'Status', type: 'select', required: true, options: ['pending', 'approved', 'reimbursed'], defaultValue: 'pending' },
         ],
@@ -216,7 +216,7 @@ export const MODULE_REGISTRY: ModuleDefinition[] = [
           { key: 'email', label: 'Work email', type: 'email', required: true },
           { key: 'role_title', label: 'Role title', type: 'text', required: true },
           { key: 'department_name', label: 'Department', type: 'text', required: true },
-          { key: 'salary', label: 'Annual compensation (USD)', type: 'number', required: true },
+          { key: 'salary', label: 'Annual compensation', type: 'number', required: true },
           { key: 'hired_date', label: 'Hire date', type: 'date', required: true, defaultValue: '2026-11-13' },
           { key: 'status', label: 'Status', type: 'select', required: true, options: ['active', 'on_leave'], defaultValue: 'active' },
         ],
@@ -236,7 +236,7 @@ export const MODULE_REGISTRY: ModuleDefinition[] = [
         fields: [
           { key: 'name', label: 'Department name', type: 'text', required: true },
           { key: 'lead_name', label: 'Department lead', type: 'text', required: true },
-          { key: 'budget_allocation', label: 'Budget allocation (USD)', type: 'number', required: true },
+          { key: 'budget_allocation', label: 'Budget allocation', type: 'number', required: true },
         ],
       },
       {
@@ -291,7 +291,7 @@ export const MODULE_REGISTRY: ModuleDefinition[] = [
           { key: 'category', label: 'Category', type: 'text', required: true },
           { key: 'stock_qty', label: 'Current stock qty', type: 'number', required: true },
           { key: 'reorder_level', label: 'Reorder threshold', type: 'number', required: true },
-          { key: 'unit_price', label: 'Unit price (USD)', type: 'number', required: true },
+          { key: 'unit_price', label: 'Unit price', type: 'number', required: true },
         ],
       },
       {
@@ -348,7 +348,7 @@ export const MODULE_REGISTRY: ModuleDefinition[] = [
         fields: [
           { key: 'po_number', label: 'PO number', type: 'text', required: true, placeholder: 'PO-2026-412' },
           { key: 'supplier_name', label: 'Supplier name', type: 'text', required: true },
-          { key: 'total_amount', label: 'Total amount (USD)', type: 'number', required: true },
+          { key: 'total_amount', label: 'Total amount', type: 'number', required: true },
           { key: 'expected_date', label: 'Expected delivery date', type: 'date', required: true },
           { key: 'status', label: 'Status', type: 'select', required: true, options: ['ordered', 'received', 'cancelled'], defaultValue: 'ordered' },
         ],
@@ -426,7 +426,7 @@ export const MODULE_REGISTRY: ModuleDefinition[] = [
           { key: 'user_name', label: 'Team member name', type: 'text', required: true },
           { key: 'description', label: 'Work description', type: 'text', required: true, placeholder: 'e.g., API gateway and rate limiter' },
           { key: 'hours', label: 'Hours logged', type: 'number', required: true, defaultValue: 4 },
-          { key: 'hourly_rate', label: 'Hourly rate (USD)', type: 'number', required: true, defaultValue: 150 },
+          { key: 'hourly_rate', label: 'Hourly rate', type: 'number', required: true, defaultValue: 150 },
           { key: 'entry_date', label: 'Entry date', type: 'date', required: true, defaultValue: '2026-11-15' },
         ],
       },

@@ -24,6 +24,7 @@ import {
 import React, { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { Company, UserProfile } from '../types/bizsuite';
 import { apiRequest } from '../utils/apiClient';
+import { formatCurrency, getCurrencySymbol } from '../utils/format';
 
 export interface AgentesAgent {
   id: string;
@@ -440,16 +441,15 @@ export function AgentesMcpHubView({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="font-display text-lg font-bold text-slate-900">
-                  Agentes-Chat &amp; Scoped MCP Hub
+                  Team &amp; AI Copilot Chat
                 </h2>
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-indigo-100 text-indigo-950 border border-indigo-300">
                   <ShieldCheck className="w-3.5 h-3.5 text-indigo-700" />
-                  <span>Scoped MCP Bridge · HITL Financial Guardrails · Zero Cross-Tenant Leakage</span>
+                  <span>AI Work Assistants · Human Approval Required for Sensitive Changes · Private to Your Company</span>
                 </span>
               </div>
               <p className="text-xs text-slate-600 mt-0.5">
-                Autonomous collaboration hub where scoped AI personas interact with project teams and invoke permitted domain Model Context Protocol (MCP) tools.
-                Destructive inventory and financial writes are strictly gated behind Human-in-the-Loop review.
+                Collaborate with AI copilot helpers to query records and run business tasks. Critical financial or inventory updates always require human confirmation before execution.
               </p>
             </div>
           </div>
@@ -469,7 +469,7 @@ export function AgentesMcpHubView({
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2 border-t border-slate-200">
           <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Active Scoped Agents
+              Active AI Assistants
             </span>
             <div className="text-base font-bold text-slate-900 mt-0.5">
               {agents.filter((a) => a.status === 'active').length} / {agents.length}
@@ -477,7 +477,7 @@ export function AgentesMcpHubView({
           </div>
           <div className="p-3 bg-amber-50 rounded-lg border border-amber-200">
             <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800">
-              Pending HITL Approvals
+              Pending Approvals
             </span>
             <div className="text-base font-bold text-amber-900 mt-0.5">
               {pendingApprovalsCount} Action{pendingApprovalsCount === 1 ? '' : 's'}
@@ -488,13 +488,13 @@ export function AgentesMcpHubView({
               Total Month Budget
             </span>
             <div className="text-base font-bold text-slate-900 mt-0.5">
-              ${agents.reduce((acc, a) => acc + (a.spent_usd || 0), 0).toFixed(2)} / $
-              {agents.reduce((acc, a) => acc + (a.monthly_budget_usd || 0), 0).toFixed(2)} USD
+              {formatCurrency(agents.reduce((acc, a) => acc + (a.spent_usd || 0), 0), false, company.currency)} /{' '}
+              {formatCurrency(agents.reduce((acc, a) => acc + (a.monthly_budget_usd || 0), 0), false, company.currency)}
             </div>
           </div>
           <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Permitted MCP Tools
+              Permitted Tools
             </span>
             <div className="text-base font-bold text-slate-900 mt-0.5">
               {tools.length} Tools Available
@@ -514,7 +514,7 @@ export function AgentesMcpHubView({
               <div className="flex items-center gap-2">
                 <Bot className="w-4 h-4 text-indigo-700" />
                 <h3 className="font-display text-sm font-bold text-slate-900 uppercase tracking-wider">
-                  Scoped AI Personas ({agents.length})
+                  AI Assistants ({agents.length})
                 </h3>
               </div>
 
@@ -587,13 +587,13 @@ export function AgentesMcpHubView({
                       )}
                     </div>
 
-                    {/* Owner & HITL Status */}
+                    {/* Owner & Approval Status */}
                     <div className="flex items-center justify-between text-[11px] text-slate-500">
                       <span>Owner: {agent.owner_name}</span>
                       {agent.require_hitl_approval === 1 && (
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-900 bg-amber-100 px-1.5 py-0.5 rounded border border-amber-300">
                           <ShieldAlert className="w-2.5 h-2.5 text-amber-700" />
-                          <span>HITL Gate Active</span>
+                          <span>Approval Required for Writes</span>
                         </span>
                       )}
                     </div>
@@ -603,7 +603,8 @@ export function AgentesMcpHubView({
                       <div className="flex items-center justify-between text-[10px] font-mono">
                         <span className="text-slate-600">Monthly Budget</span>
                         <span className="font-bold text-slate-900">
-                          ${(agent.spent_usd || 0).toFixed(2)} / ${agent.monthly_budget_usd.toFixed(2)} USD ({pctSpent}%)
+                          {formatCurrency(agent.spent_usd || 0, false, company.currency)} /{' '}
+                          {formatCurrency(agent.monthly_budget_usd, false, company.currency)} ({pctSpent}%)
                         </span>
                       </div>
                       <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
@@ -676,7 +677,7 @@ export function AgentesMcpHubView({
               <div className="flex items-center gap-2">
                 <Terminal className="w-4 h-4 text-blue-900" />
                 <h3 className="font-display text-sm font-bold text-slate-900 uppercase tracking-wider">
-                  Run Scoped Agent MCP Tool
+                  Ask AI Helper to Run a Task
                 </h3>
               </div>
               <span className="text-[11px] font-mono text-slate-500">
@@ -716,14 +717,14 @@ export function AgentesMcpHubView({
                   >
                     {agentPermittedTools.map((t) => (
                       <option key={t.name} value={t.name}>
-                        {t.name} {t.requiresHitl ? '[HITL Write]' : '[Read-Only]'}
+                        {t.name} {t.requiresHitl ? '[Approval Required]' : '[Read Only]'}
                       </option>
                     ))}
                   </select>
                 </div>
               </div>
 
-              {/* Tool Description & HITL Indicator */}
+              {/* Tool Description & Approval Indicator */}
               {selectedToolName && (
                 <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-between text-xs">
                   <span className="text-slate-600 font-medium">
@@ -731,7 +732,7 @@ export function AgentesMcpHubView({
                   </span>
                   {tools.find((t) => t.name === selectedToolName)?.requiresHitl ? (
                     <span className="shrink-0 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
-                      HITL Intercepted
+                      Approval Required
                     </span>
                   ) : (
                     <span className="shrink-0 px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-900 border border-blue-300">
@@ -946,7 +947,7 @@ export function AgentesMcpHubView({
               <div className="flex items-center gap-2">
                 <ShieldAlert className="w-4 h-4 text-amber-600" />
                 <h3 className="font-display text-sm font-bold text-slate-900 uppercase tracking-wider">
-                  HITL Approvals ({pendingApprovalsCount})
+                  Pending Approvals ({pendingApprovalsCount})
                 </h3>
               </div>
 
@@ -1147,7 +1148,7 @@ export function AgentesMcpHubView({
 
               <div>
                 <label htmlFor="agent-budget" className="block text-xs font-bold text-slate-900 mb-1">
-                  Monthly Budget Cap (USD)
+                  Monthly Budget Cap ({getCurrencySymbol(company.currency).trim()})
                 </label>
                 <input
                   id="agent-budget"
@@ -1170,7 +1171,7 @@ export function AgentesMcpHubView({
                   className="w-4 h-4 rounded border-slate-300 text-blue-900 focus:ring-blue-900 cursor-pointer"
                 />
                 <label htmlFor="agent-hitl-req" className="text-xs font-bold text-slate-900 cursor-pointer">
-                  Enforce Human-in-the-Loop (HITL) Write Interception Gate
+                  Require Human Approval before Money or Stock Changes
                 </label>
               </div>
 

@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   Briefcase,
   Building2,
+  HardHat,
   Layers,
   ShieldCheck,
   CheckCircle2,
@@ -15,6 +16,7 @@ import { FormEvent, useEffect, useState, useMemo } from 'react';
 import { OVERVIEW_VISUALS } from '../config/departmentVisuals';
 import { Company, UserProfile } from '../types/bizsuite';
 import { apiRequest } from '../utils/apiClient';
+import { WORLD_CURRENCIES } from '../utils/format';
 import { CipherLogo } from './CipherLogo';
 import { IsometricImage } from './IsometricImage';
 
@@ -43,6 +45,8 @@ export function AuthScreen({
   const [password, setPassword] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [industry, setIndustry] = useState('Enterprise Operations');
+  const [industryVertical, setIndustryVertical] = useState<'general' | 'real_estate' | 'construction'>('general');
+  const [currency, setCurrency] = useState<string>('USD');
   const [fullName, setFullName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -206,6 +210,8 @@ export function AuthScreen({
           body: JSON.stringify({
             companyName: companyName.trim(),
             industry: industry.trim() || 'Enterprise Operations',
+            industryVertical,
+            currency,
             fullName: fullName.trim(),
             email: email.trim(),
             password,
@@ -376,6 +382,107 @@ export function AuthScreen({
           <form hidden={!authConfig.passwordLogin} onSubmit={handleSubmit} noValidate className="space-y-4">
             {mode === 'signup' && (
               <>
+                {/* 1. Select Your Business Category */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-bold text-slate-900">
+                      1. Select Your Business Category <span className="text-red-500">*</span>
+                    </label>
+                    <span className="text-[11px] font-medium text-slate-500">Tailors tabs and workflows</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIndustryVertical('general');
+                        setIndustry('Enterprise Operations');
+                      }}
+                      className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                        industryVertical === 'general'
+                          ? 'border-sky-500 bg-sky-50/70 ring-2 ring-sky-500/20 shadow-xs'
+                          : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <span className="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center">
+                            <Layers className="w-4 h-4" />
+                          </span>
+                          {industryVertical === 'general' && (
+                            <span className="w-4 h-4 rounded-full bg-sky-600 text-white flex items-center justify-center">
+                              <Check className="w-2.5 h-2.5 stroke-[3]" />
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs font-bold text-slate-900">General Business &amp; Services</div>
+                        <div className="text-[11px] text-slate-500 mt-1 leading-snug">
+                          Sales, Invoicing, Inventory, HR &amp; Support
+                        </div>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIndustryVertical('real_estate');
+                        setIndustry('Real Estate & Property Development');
+                      }}
+                      className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                        industryVertical === 'real_estate'
+                          ? 'border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-500/20 shadow-xs'
+                          : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <span className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                            <Building2 className="w-4 h-4" />
+                          </span>
+                          {industryVertical === 'real_estate' && (
+                            <span className="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center">
+                              <Check className="w-2.5 h-2.5 stroke-[3]" />
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs font-bold text-slate-900">Real Estate &amp; Property</div>
+                        <div className="text-[11px] text-slate-500 mt-1 leading-snug">
+                          Towers, Units, Broker Leads &amp; Buyer Payments
+                        </div>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIndustryVertical('construction');
+                        setIndustry('Civil Engineering & Construction');
+                      }}
+                      className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                        industryVertical === 'construction'
+                          ? 'border-amber-500 bg-amber-50/70 ring-2 ring-amber-500/20 shadow-xs'
+                          : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <span className="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+                            <HardHat className="w-4 h-4" />
+                          </span>
+                          {industryVertical === 'construction' && (
+                            <span className="w-4 h-4 rounded-full bg-amber-600 text-white flex items-center justify-center">
+                              <Check className="w-2.5 h-2.5 stroke-[3]" />
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs font-bold text-slate-900">Construction &amp; Civil</div>
+                        <div className="text-[11px] text-slate-500 mt-1 leading-snug">
+                          BOQ, Site Daily Progress, Contractor Bills &amp; Drawings
+                        </div>
+                      </div>
+                    </button>
+                  </div>
+                </div>
+
                 <div>
                   <label htmlFor="auth-company" className="block text-xs font-bold text-slate-900 mb-1">
                     Company Name <span className="text-red-500">*</span>
@@ -430,23 +537,43 @@ export function AuthScreen({
                   </div>
 
                   <div>
-                    <label htmlFor="auth-industry" className="block text-xs font-bold text-slate-900 mb-1">
-                      Industry Sector
+                    <label htmlFor="auth-currency" className="block text-xs font-bold text-slate-900 mb-1">
+                      Operating Currency (Worldwide) <span className="text-red-500">*</span>
                     </label>
                     <select
-                      id="auth-industry"
-                      value={industry}
-                      onChange={(e) => setIndustry(e.target.value)}
+                      id="auth-currency"
+                      value={currency}
+                      onChange={(e) => setCurrency(e.target.value)}
                       className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm text-slate-900 font-medium transition-all focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7] cursor-pointer"
                     >
-                      <option value="Enterprise Operations">Enterprise Operations</option>
-                      <option value="Supply Chain & Logistics">Supply Chain &amp; Logistics</option>
-                      <option value="Financial Services & Trading">Financial Services &amp; Trading</option>
-                      <option value="Healthcare & Life Sciences">Healthcare &amp; Life Sciences</option>
-                      <option value="Manufacturing & Hardware">Manufacturing &amp; Hardware</option>
-                      <option value="Software & Cloud Infrastructure">Software &amp; Cloud Infrastructure</option>
+                      {WORLD_CURRENCIES.map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.label}
+                        </option>
+                      ))}
                     </select>
                   </div>
+                </div>
+
+                <div>
+                  <label htmlFor="auth-industry" className="block text-xs font-bold text-slate-900 mb-1">
+                    Industry Sector
+                  </label>
+                  <select
+                    id="auth-industry"
+                    value={industry}
+                    onChange={(e) => setIndustry(e.target.value)}
+                    className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm text-slate-900 font-medium transition-all focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7] cursor-pointer"
+                  >
+                    <option value="Enterprise Operations">Enterprise Operations</option>
+                    <option value="Real Estate & Property Development">Real Estate &amp; Property Development</option>
+                    <option value="Civil Engineering & Construction">Civil Engineering &amp; Construction</option>
+                    <option value="Supply Chain & Logistics">Supply Chain &amp; Logistics</option>
+                    <option value="Financial Services & Trading">Financial Services &amp; Trading</option>
+                    <option value="Healthcare & Life Sciences">Healthcare &amp; Life Sciences</option>
+                    <option value="Manufacturing & Hardware">Manufacturing &amp; Hardware</option>
+                    <option value="Software & Cloud Infrastructure">Software &amp; Cloud Infrastructure</option>
+                  </select>
                 </div>
               </>
             )}

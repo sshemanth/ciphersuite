@@ -20,6 +20,7 @@ import { EnterpriseLoader } from './components/EnterpriseLoader';
 import { LandingPage } from './components/LandingPage';
 import { Company, ModuleKey, UserProfile } from './types/bizsuite';
 import { apiRequest } from './utils/apiClient';
+import { setActiveCurrency } from './utils/format';
 
 interface AuthSession {
   user: UserProfile;
@@ -133,6 +134,10 @@ function BusinessApp() {
   useEffect(() => {
     void refreshMe();
   }, [refreshMe]);
+
+  useEffect(() => {
+    setActiveCurrency(session?.company.currency || 'USD');
+  }, [session?.company.currency]);
 
   const handleAuthenticated = (payload: AuthSession) => {
     setSession(payload);
