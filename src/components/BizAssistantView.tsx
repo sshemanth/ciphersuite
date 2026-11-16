@@ -97,12 +97,22 @@ const ENTITY_NAMES: Record<string, string> = {
   candidates: 'Candidate',
 };
 
+const FRIENDLY_NODE_LABELS: Record<string, string> = {
+  INTENT_ROUTER: '1. Understood Request',
+  RBAC_GATE: '2. Access Verified',
+  SLOT_VALIDATOR: '3. Details Checked',
+  HITL_CHECKPOINT: '4. Approval Gate',
+  DETERMINISTIC_EXECUTOR: '5. Saved & Verified',
+  FREE_MODEL_SYNTHESIS: 'AI Answer',
+};
+
 const id = () => crypto.randomUUID();
 
 export function BizAssistantView({ companyName, allowedModules, userRole, onOpenRecords }: Props) {
   const [question, setQuestion] = useState('');
   const [configuration, setConfiguration] = useState<AssistantConfiguration | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [showAdvancedControls, setShowAdvancedControls] = useState(false);
   const [loading, setLoading] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [error, setError] = useState('');
@@ -523,44 +533,65 @@ export function BizAssistantView({ companyName, allowedModules, userRole, onOpen
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      {/* 1. Header Bar: Apex Precision Enterprise Style */}
+      {/* 1. Header Bar: Clean, Plain-English, Uncluttered */}
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-300 pb-4">
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="font-display text-2xl font-bold tracking-tight text-[#0F2A4A]">
               AI Assistant
             </h1>
-            <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-bold tracking-wide text-slate-800 border border-slate-300">
+            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] font-bold text-slate-800 border border-slate-300">
               <Cpu size={12} className="text-[#0284C7]" />
               LIVE BUSINESS TOOLS
             </span>
-            <span className="hidden sm:inline-flex items-center gap-1 rounded bg-emerald-100 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-900 border border-emerald-300">
+            <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 font-mono text-[11px] font-bold text-emerald-900 border border-emerald-300">
               <ShieldCheck size={12} className="text-emerald-700" />
               PERMISSION CHECKED
             </span>
           </div>
-          <p className="mt-1 text-sm font-medium text-slate-700">
-            Unified command interface for {companyName}. Autonomous tool execution with live RBAC gates and cryptographic receipts.
-          </p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-3">
+            <p className="text-sm font-medium text-slate-700">
+              Plain-English autonomous helper for {companyName}. Speaks everyday language and always asks first before editing records.
+            </p>
+            {/* Always visible summary badge */}
+            <div className="inline-flex items-center gap-2 rounded-full bg-slate-100 border border-slate-300 px-3 py-0.5 text-xs font-semibold shadow-2xs">
+              <span className="text-emerald-700 flex items-center gap-1">
+                <ShieldCheck size={12} />
+                <span>{hitlMode === 'strict' ? 'Approval Safety Net: ON' : 'Approval: Deletes Only'}</span>
+              </span>
+              <span className="text-slate-400">·</span>
+              <span className="text-sky-800 font-mono text-[11px] font-bold">
+                {preferredEngine === 'deterministic'
+                  ? '🔒 $0 Strict Deterministic'
+                  : preferredEngine === 'ollama'
+                    ? '🦙 $0 Local Ollama'
+                    : preferredEngine === 'gemini'
+                      ? '✨ $0 Gemini Free'
+                      : '⚡ $0 Instant Engine'}
+              </span>
+            </div>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        {/* Action Buttons */}
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => void send('Summarize my business and generate an executive briefing')}
             disabled={loading || seeding}
-            className="flex items-center gap-1.5 rounded border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-900 shadow-2xs hover:bg-blue-100 disabled:opacity-50 transition-all cursor-pointer"
-            title="Generate cross-departmental executive briefing"
+            className="flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-900 shadow-2xs hover:bg-blue-100 disabled:opacity-50 transition-all cursor-pointer"
+            title="Generate cross-departmental executive summary"
           >
             <BarChart3 size={14} className="text-[#0284C7]" />
-            Executive Briefing
+            <span>Executive Summary</span>
           </button>
+
           {userRole === 'admin' && (
             <button
               type="button"
               onClick={handleSeedDemoData}
               disabled={loading || seeding}
-              className="flex items-center gap-1.5 rounded border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-950 shadow-2xs hover:bg-emerald-100 disabled:opacity-50 transition-all cursor-pointer"
+              className="flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-950 shadow-2xs hover:bg-emerald-100 disabled:opacity-50 transition-all cursor-pointer"
               title="Populate realistic demo records across all business modules"
             >
               {seeding ? (
@@ -568,146 +599,178 @@ export function BizAssistantView({ companyName, allowedModules, userRole, onOpen
               ) : (
                 <Database size={14} className="text-emerald-700" />
               )}
-              {seeding ? 'Seeding...' : 'Load Demo Data'}
+              <span>{seeding ? 'Seeding…' : 'Load Sample Data'}</span>
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => setShowAdvancedControls((prev) => !prev)}
+            aria-expanded={showAdvancedControls}
+            className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold shadow-2xs transition-all cursor-pointer ${
+              showAdvancedControls
+                ? 'border-sky-400 bg-sky-50 text-sky-950 ring-2 ring-sky-300/30'
+                : 'border-slate-300 bg-white text-slate-800 hover:border-slate-400 hover:bg-slate-50'
+            }`}
+            title="Configure AI Engine, Human-in-the-Loop approval gate, and developer exports"
+          >
+            <Settings size={14} className="text-[#0284C7]" />
+            <span>⚙️ AI Engine &amp; Approval Settings</span>
+          </button>
+
           <button
             type="button"
             onClick={reset}
             disabled={loading}
-            className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 shadow-2xs hover:border-slate-400 hover:bg-slate-50 active:bg-slate-100 disabled:opacity-50 transition-all cursor-pointer"
+            className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 shadow-2xs hover:border-slate-400 hover:bg-slate-50 active:bg-slate-100 disabled:opacity-50 transition-all cursor-pointer"
           >
             <Plus size={14} className="text-[#0284C7]" />
-            New conversation
+            <span>New Chat</span>
           </button>
-          {userRole === 'admin' && (
-            <button
-              type="button"
-              aria-label="Company settings"
-              disabled={loading || !configuration}
-              onClick={() => setSettingsOpen(true)}
-              className="flex items-center gap-1 rounded border border-slate-300 bg-white p-2 text-slate-700 shadow-2xs hover:border-slate-400 hover:text-slate-950 disabled:opacity-50 transition-all cursor-pointer"
-              title="Configure AI Assistant Business Settings"
-            >
-              <Settings size={16} />
-            </button>
-          )}
         </div>
       </header>
 
-      {/* 2. Deterministic AI Pipeline Architecture & HITL Control Bar */}
-      <div className="rounded-xl border border-slate-300 bg-white p-3.5 shadow-xs space-y-3">
-        {/* Top: 5-Step Visual Architecture Flow */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F2A4A]">
-            <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="font-mono uppercase tracking-wider text-[11px] text-slate-600">Deterministic Pipeline:</span>
-            <span className="text-emerald-800 bg-emerald-100 border border-emerald-300 px-1.5 py-0.5 rounded text-[11px] font-mono font-bold">$0 Guaranteed Cost</span>
+      {/* 2. Collapsible Advanced Controls Panel */}
+      {showAdvancedControls && (
+        <div className="rounded-xl border border-sky-200 bg-gradient-to-b from-sky-50/60 to-white p-4 shadow-sm space-y-4 animate-in fade-in slide-in-from-top-1 duration-200">
+          <div className="flex items-center justify-between border-b border-sky-100 pb-2.5">
+            <div className="flex items-center gap-2">
+              <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
+              <h3 className="font-display text-sm font-bold text-[#0F2A4A]">
+                AI Engine &amp; Approval Safeguards
+              </h3>
+              <span className="text-[11px] font-mono font-bold text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-full">
+                $0 Guaranteed Cost
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowAdvancedControls(false)}
+              className="text-slate-400 hover:text-slate-600 rounded p-1 cursor-pointer"
+              aria-label="Close settings panel"
+            >
+              <X size={15} />
+            </button>
           </div>
 
-          <div className="hidden lg:flex items-center gap-1.5 text-[11px] font-mono font-semibold text-slate-700">
-            <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-900">1. Intent Router (&lt;5ms)</span>
-            <span className="text-slate-400">→</span>
-            <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-900">2. RBAC &amp; Tenant Gate</span>
-            <span className="text-slate-400">→</span>
-            <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-900">3. Slot Validator</span>
-            <span className="text-slate-400">→</span>
-            <span className="px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-950 font-bold">4. Mandatory Approval Checkpoint</span>
-            <span className="text-slate-400">→</span>
-            <span className="px-2 py-0.5 rounded bg-emerald-100 border border-emerald-300 text-emerald-950 font-bold">5. Verified Execution</span>
+          {/* 5-Step Architecture Flow */}
+          <div className="rounded-lg border border-slate-200 bg-white p-3 space-y-1.5">
+            <span className="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-600">
+              Deterministic 5-Stage Architecture Flow:
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono font-semibold text-slate-700">
+              <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-900">
+                1. Intent Router (&lt;5ms)
+              </span>
+              <span className="text-slate-400">→</span>
+              <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-900">
+                2. Access Verified (RBAC)
+              </span>
+              <span className="text-slate-400">→</span>
+              <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-900">
+                3. Details Checked (Slot Validator)
+              </span>
+              <span className="text-slate-400">→</span>
+              <span className="px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-950 font-bold">
+                4. Approval Gate (Human in the Loop)
+              </span>
+              <span className="text-slate-400">→</span>
+              <span className="px-2 py-0.5 rounded bg-emerald-100 border border-emerald-300 text-emerald-950 font-bold">
+                5. Saved &amp; Verified Receipt
+              </span>
+            </div>
           </div>
-        </div>
 
-        {/* Mobile / Tablet View for 5-Step Flow */}
-        <div className="flex lg:hidden overflow-x-auto pb-1 gap-1.5 text-[11px] font-mono font-semibold text-slate-700">
-          <span className="whitespace-nowrap px-2 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-900">1. Intent Router (&lt;5ms)</span>
-          <span className="text-slate-400 self-center">→</span>
-          <span className="whitespace-nowrap px-2 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-900">2. RBAC &amp; Tenant Gate</span>
-          <span className="text-slate-400 self-center">→</span>
-          <span className="whitespace-nowrap px-2 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-900">3. Slot Validator</span>
-          <span className="text-slate-400 self-center">→</span>
-          <span className="whitespace-nowrap px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-950 font-bold">4. Mandatory Approval Checkpoint</span>
-          <span className="text-slate-400 self-center">→</span>
-          <span className="whitespace-nowrap px-2 py-0.5 rounded bg-emerald-100 border border-emerald-300 text-emerald-950 font-bold">5. Verified Execution</span>
-        </div>
+          {/* Interactive Controls Row */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            {/* Left: Engine Selector & Safety Net Toggle */}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="engine-select" className="text-xs font-bold text-slate-700 font-mono">
+                  ENGINE:
+                </label>
+                <select
+                  id="engine-select"
+                  value={preferredEngine}
+                  onChange={(e) => setPreferredEngine(e.target.value as 'auto' | 'deterministic' | 'ollama' | 'gemini')}
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 shadow-2xs hover:border-slate-400 focus:border-[#0284C7] focus:outline-none cursor-pointer"
+                >
+                  <option value="auto">⚡ Auto ($0 Deterministic + Free Models)</option>
+                  <option value="deterministic">🔒 Strict Deterministic Only (0 LLM Calls, &lt;10ms)</option>
+                  <option value="ollama">🦙 Local Ollama (127.0.0.1:11434 · $0)</option>
+                  <option value="gemini">✨ Google AI Studio Free Tier (Gemini Flash · $0)</option>
+                </select>
+              </div>
 
-        {/* Interactive Controls Row */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
-          {/* Left: Engine Selector & Safety Net Toggle */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1.5">
-              <label htmlFor="engine-select" className="text-xs font-bold text-slate-700 font-mono">
-                ENGINE:
-              </label>
-              <select
-                id="engine-select"
-                value={preferredEngine}
-                onChange={(e) => setPreferredEngine(e.target.value as 'auto' | 'deterministic' | 'ollama' | 'gemini')}
-                className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 shadow-2xs hover:border-slate-400 focus:border-[#0284C7] focus:outline-none cursor-pointer"
+              <button
+                type="button"
+                onClick={() => setHitlMode((prev) => (prev === 'strict' ? 'destructive_only' : 'strict'))}
+                className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all shadow-2xs cursor-pointer ${
+                  hitlMode === 'strict'
+                    ? 'border-emerald-300 bg-emerald-50 text-emerald-950 hover:bg-emerald-100'
+                    : 'border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100'
+                }`}
+                title="Toggle Human-in-the-Loop approval gate policy"
               >
-                <option value="auto">⚡ Auto ($0 Deterministic + Ollama / Gemini Free)</option>
-                <option value="deterministic">🔒 Strict Deterministic Only (0 LLM Calls, &lt;10ms)</option>
-                <option value="ollama">🦙 Local Ollama (127.0.0.1:11434 · $0)</option>
-                <option value="gemini">✨ Google AI Studio Free Tier (Gemini Flash · $0)</option>
-              </select>
+                {hitlMode === 'strict' ? (
+                  <>
+                    <ShieldCheck size={14} className="text-emerald-700" />
+                    <span>🛡️ Pause Before Every Write (Active)</span>
+                  </>
+                ) : (
+                  <>
+                    <ShieldAlert size={14} className="text-amber-700" />
+                    <span>⚠️ Pause on Deletes Only</span>
+                  </>
+                )}
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setHitlMode((prev) => (prev === 'strict' ? 'destructive_only' : 'strict'))}
-              className={`flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs font-bold transition-all shadow-2xs cursor-pointer ${
-                hitlMode === 'strict'
-                  ? 'border-emerald-300 bg-emerald-50 text-emerald-950 hover:bg-emerald-100'
-                  : 'border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100'
-              }`}
-              title="Toggle Human-in-the-Loop approval gate policy"
-            >
-              {hitlMode === 'strict' ? (
-                <>
-                  <ShieldCheck size={13} className="text-emerald-700" />
-                  <span>🛡️ Mandatory Approval Gate: ON (Pause Before Every Write)</span>
-                </>
-              ) : (
-                <>
-                  <ShieldAlert size={13} className="text-amber-700" />
-                  <span>⚠️ Approval on Deletes Only</span>
-                </>
+            {/* Right: Exporters & Setup Guide */}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleDownloadExport('langgraph')}
+                className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 shadow-2xs hover:bg-slate-50 hover:border-slate-400 transition-all cursor-pointer"
+                title="Download standalone Python LangGraph state graph script"
+              >
+                <FileCode size={14} className="text-indigo-600" />
+                <span>Export LangGraph (.py)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleDownloadExport('n8n')}
+                className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 shadow-2xs hover:bg-slate-50 hover:border-slate-400 transition-all cursor-pointer"
+                title="Download n8n ready-to-import workflow JSON"
+              >
+                <Workflow size={14} className="text-orange-600" />
+                <span>Export n8n (.json)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSetupGuideOpen(true)}
+                className="flex items-center gap-1.5 rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-950 shadow-2xs hover:bg-sky-100 transition-all cursor-pointer"
+                title="View $0 setup instructions for local Ollama, Google AI Studio free tier, or LangGraph/n8n"
+              >
+                <Sparkles size={14} className="text-sky-700" />
+                <span>$0 Setup Guide</span>
+              </button>
+              {userRole === 'admin' && (
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(true)}
+                  disabled={loading || !configuration}
+                  className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 shadow-2xs hover:border-slate-400 hover:text-slate-950 disabled:opacity-50 transition-all cursor-pointer"
+                  title="Configure AI Assistant Business Model Settings"
+                >
+                  <Settings size={14} />
+                  <span>Business Model Config</span>
+                </button>
               )}
-            </button>
-          </div>
-
-          {/* Right: 1-Click Pipeline Exporters & Setup Guide */}
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void handleDownloadExport('langgraph')}
-              className="flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-800 shadow-2xs hover:bg-slate-50 hover:border-slate-400 transition-all cursor-pointer"
-              title="Download standalone Python LangGraph state graph script"
-            >
-              <FileCode size={13} className="text-indigo-600" />
-              <span>Export LangGraph (.py)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleDownloadExport('n8n')}
-              className="flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-800 shadow-2xs hover:bg-slate-50 hover:border-slate-400 transition-all cursor-pointer"
-              title="Download n8n ready-to-import workflow JSON"
-            >
-              <Workflow size={13} className="text-orange-600" />
-              <span>Export n8n Flowchart (.json)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSetupGuideOpen(true)}
-              className="flex items-center gap-1 rounded border border-sky-300 bg-sky-50 px-2.5 py-1 text-xs font-bold text-sky-950 shadow-2xs hover:bg-sky-100 transition-all cursor-pointer"
-              title="View $0 setup instructions for local Ollama, Google AI Studio free tier, or LangGraph/n8n"
-            >
-              <Sparkles size={13} className="text-sky-700" />
-              <span>$0 Ollama &amp; Gemini Setup</span>
-            </button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* 2. Unconfigured Company Notice */}
       {configuration && !configuration.settings && (
@@ -823,7 +886,7 @@ export function BizAssistantView({ companyName, allowedModules, userRole, onOpen
                               className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[10px] ${badgeColor}`}
                             >
                               <span>{statusIcon}</span>
-                              <span className="font-semibold">{step.node}</span>
+                              <span className="font-semibold">{FRIENDLY_NODE_LABELS[step.node] || step.node}</span>
                               <span className="text-[9px] opacity-75">({step.durationMs}ms)</span>
                             </div>
                           );
