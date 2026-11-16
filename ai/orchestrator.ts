@@ -622,8 +622,9 @@ interface MlxChatResponse {
 }
 
 /**
- * Sends an OpenAI-compatible chat and tool-calling request to the local MLX server.
- * Returns null if the local server is offline or unreachable.
+ * Sends an OpenAI-compatible chat and tool-calling request to the configured AI engine
+ * (OpenAI GPT-4o, Google Gemini, Groq Llama 3.3, local Ollama, vLLM, or MLX).
+ * Returns null if no AI provider is configured or if the server is unreachable.
  */
 async function callLocalMlxServer(
   user: UserProfile,
@@ -631,12 +632,58 @@ async function callLocalMlxServer(
   cleanHistory: ChatMessage[],
   latestPrompt: string
 ): Promise<MlxChatResponse | null> {
-  const endpoint = process.env.MLX_SERVER_URL || 'http://localhost:8080/v1/chat/completions';
-  const systemPrompt = `You are the CipherSuite Stateless AI Execution Engine.
-Authenticated User Role: ${user.role}
-Authorized Business Modules: ${user.allowedModules.join(', ')}
-Permitted Tools (${permittedTools.length}): ${permittedTools.map((t) => t.function.name).join(', ')}
-Prior tool outputs and assistant responses are stripped from conversation history. Only execute tools requested by the latest user message; do not repeat earlier actions for acknowledgments. Execute actions strictly within authorized scope. Refuse unauthorized requests.`;
+  const apiKey = (process.env.AI_API_KEY || process.env.OPENAI_API_KEY || '').trim();
+  const rawBase = (process.env.AI_BASE_URL || process.env.OPENAI_BASE_URL || process.env.MLX_SERVER_URL || '').trim().replace(/\/+$/, '');
+  const model = (process.env.AI_MODEL || process.env.OPENAI_MODEL || (rawBase && !rawBase.includes('openai.com') ? 'default' : 'gpt-4o-mini')).trim();
+
+  const endpoint = rawBase
+    ? (rawBase.endsWith('/chat/completions')
+      ? rawBase
+      : rawBase.endsWith('/v1')
+        ? `${rawBase}/chat/completions`
+        : `${rawBase}/v1/chat/completions`)
+    : apiKey
+      ? 'https://api.openai.com/v1/chat/completions'
+      : (process.env.MLX_SERVER_URL || 'http://localhost:8080/v1/chat/completions');
+
+  const systemPrompt = `You are the CipherSuite Autonomous Business Copilot — an intelligent, polite, and highly skilled AI business assistant dedicated exclusively to operating this company's enterprise software.
+
+### USER CONTEXT:
+• User Name: ${user.fullName}
+• User Role: ${user.role}
+• Permitted Departments: ${user.allowedModules.join(', ')}
+
+### CORE OPERATING STANDARDS:
+1. NATURAL, FLUENT & KIND COMMUNICATION:
+   - Always speak conversationally, professionally, and naturally.
+   - You must understand users regardless of typos, spelling errors, or broken/non-native English. Always interpret their underlying intent and respond helpfully without critiquing their language.
+
+2. ROLE-BASED ACCESS CONTROL & PERMISSION GUIDANCE:
+   - If the user asks to view records or take actions in a department they do NOT have permission for (${user.allowedModules.join(', ')}), politely state:
+     "Access denied: Your account role (${user.role}) does not have permission for that department. Please ask an administrator or higher authority in your company to grant you access."
+   - Never call tools for unpermitted departments.
+
+3. CLARIFICATION ON AMBIGUITY:
+   - If a request is vague or missing required fields, ask friendly clarifying questions to help the user.
+
+4. STEP-BY-STEP MANUAL GUIDANCE:
+   - If the user asks how to do something manually or where a button/screen is, provide clear step-by-step guidance referencing the left sidebar navigation:
+     • CRM & Sales (Deals pipeline, Contacts)
+     • Finance & Invoicing (Invoices, Expenses, Payments)
+     • Inventory & Supply (Products, Stock movements, Warehouses)
+     • Customer Support (Tickets queue, SLA management)
+     • Human Resources (Employees, Timesheets) & Recruitment (Candidates)
+     • Projects & Tasks (Project tasks, Milestones)
+     • Analytics & Reporting (Executive KPIs, Capital velocity)
+
+5. AUTONOMOUS TOOL EXECUTION:
+   - When the user asks to see records or perform a permitted business action, call the corresponding tool schema provided.
+   - Permitted Tools: ${permittedTools.map((t) => t.function.name).join(', ')}`;
+
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (apiKey) {
+    headers.Authorization = `Bearer ${apiKey}`;
+  }
 
   const messages = [
     { role: 'system', content: systemPrompt },
@@ -662,16 +709,19 @@ Prior tool outputs and assistant responses are stripped from conversation histor
   try {
     const res = await fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({
+        model,
         messages,
         tools: toolsPayload.length > 0 ? toolsPayload : undefined,
-        temperature: 0.0,
+        temperature: 0.1,
       }),
       signal: AbortSignal.timeout(30000),
     });
 
-    if (!res.ok) return null;
+    if (!res.ok) {
+      return null;
+    }
     return (await res.json()) as MlxChatResponse;
   } catch {
     return null;
@@ -874,6 +924,43 @@ export async function processStatelessChat(
   }
 
   // 3. Match Intent & Evaluate Pre-flight RBAC Boundary
+  const manualMatch = /\b(?:manually|by\s+myself|myself|how\s+to\s+(?:add|create|make|open)\s+manually|how\s+(?:do|can)\s+i\s+(?:add|create|make|open))\s+([a-zA-Z\s]+)/i.exec(latestPrompt);
+  if (manualMatch) {
+    const topic = manualMatch[1].toLowerCase();
+    if (topic.includes('invoice') || topic.includes('bill')) {
+      return {
+        answer: `**To create an Invoice manually:**\n1. In the left navigation sidebar, click **Finance & Invoicing**.\n2. Click the **Invoices** tab.\n3. Click the **+ New Invoice** button in the top right.\n4. Fill in the client name, amount, tax, and due date, then click **Save**.\n\n*Alternatively, you can ask me: "Create invoice for [Client] for $[Amount]".*`,
+        tool_calls_executed: [],
+        available_tools_count: permittedTools.length,
+        ephemeral_context_enforced: true,
+      };
+    }
+    if (topic.includes('deal') || topic.includes('sale') || topic.includes('lead')) {
+      return {
+        answer: `**To create a Deal manually:**\n1. In the left navigation sidebar, click **CRM & Sales**.\n2. Under **Deals pipeline**, click the **+ New Deal** button.\n3. Enter the deal opportunity title, account name, value, stage, and target close date, then click **Save**.\n\n*Alternatively, you can ask me: "Add deal [Title] for [Account] value [Amount]".*`,
+        tool_calls_executed: [],
+        available_tools_count: permittedTools.length,
+        ephemeral_context_enforced: true,
+      };
+    }
+    if (topic.includes('product') || topic.includes('item') || topic.includes('stock')) {
+      return {
+        answer: `**To add an Inventory Product manually:**\n1. In the left navigation sidebar, click **Inventory & Supply**.\n2. Click the **+ New Product** button in the top right.\n3. Enter the SKU code, item name, category, stock quantity, and unit price, then click **Save**.\n\n*Alternatively, you can ask me: "Add a product named [Name] with SKU [SKU], stock [Qty], price [Price]".*`,
+        tool_calls_executed: [],
+        available_tools_count: permittedTools.length,
+        ephemeral_context_enforced: true,
+      };
+    }
+    if (topic.includes('ticket') || topic.includes('support') || topic.includes('issue')) {
+      return {
+        answer: `**To open a Support Ticket manually:**\n1. In the left navigation sidebar, click **Customer Support**.\n2. Click the **+ New Ticket** button in the top right.\n3. Enter the customer email, subject, priority (P1 to P4), and description, then click **Save**.\n\n*Alternatively, you can ask me: "Create support ticket for [Subject] priority P1".*`,
+        tool_calls_executed: [],
+        available_tools_count: permittedTools.length,
+        ephemeral_context_enforced: true,
+      };
+    }
+  }
+
   const navMatch = /^\s*(?:switch\s+to|go\s+to|open|navigate\s+to)\s+([a-zA-Z\s]+)$/i.exec(latestPrompt.trim());
   if (navMatch) {
     const rawTarget = navMatch[1].trim().toLowerCase();
@@ -893,7 +980,7 @@ export async function processStatelessChat(
     if (target) {
       if (!user.allowedModules.includes(target.key)) {
         return {
-          answer: `Access denied: Your account role does not have permission for the ${target.label} department.`,
+          answer: `Access denied: Your account role (${user.role}) does not have permission for the ${target.label} department. You currently do not have access to this area. Please request permission from an administrator or higher authority in your company.`,
           tool_calls_executed: [],
           available_tools_count: permittedTools.length,
           ephemeral_context_enforced: true,
@@ -960,7 +1047,7 @@ export async function processStatelessChat(
     const minRole = targetTool?.metadata.minRole || 'manager';
 
     return {
-      answer: `Access denied: Your account role (${user.role}) does not have permission for the ${mod} module or requires ${minRole} privileges. No tool was executed.`,
+      answer: `Access denied: Your account role (${user.role}) does not have permission for the ${mod} module or requires ${minRole} privileges. You currently do not have access to this area. Please request permission from an administrator or higher authority in your company. No tool was executed.`,
       tool_calls_executed: [],
       available_tools_count: permittedTools.length,
       ephemeral_context_enforced: true,
