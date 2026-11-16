@@ -324,6 +324,11 @@ test('company signup provisions isolated company workspace, CSV export, and assi
     });
     assert.equal(csvRes.status, 200);
     assert.ok((csvRes.headers.get('content-type') ?? '').includes('text/csv'));
+    const communicationCsv = await fetch(`${baseUrl}/api/modules/crm/communications/export`, {
+      headers: { Cookie: cookie },
+    });
+    assert.equal(communicationCsv.status, 200);
+    assert.ok((await communicationCsv.text()).split('\r\n', 1)[0].includes('body'));
 
     const aiRes = await fetch(`${baseUrl}/api/assistant/ask`, {
       method: 'POST',
