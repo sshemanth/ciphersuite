@@ -241,7 +241,7 @@ export function LandingPage({
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600" />
                   </span>
                   <span className="font-mono text-[11px] font-bold text-[#0369A1] tracking-wider uppercase">
-                    Unified Enterprise Operating System · Live
+                    The Autonomous Operating System for Business · Live
                   </span>
                 </div>
 
@@ -249,11 +249,11 @@ export function LandingPage({
                   className="font-display font-bold tracking-[-0.035em] leading-[1.08] text-slate-950 [text-wrap:balance]"
                   style={{ fontSize: 'clamp(2.35rem, 4.2vw, 3.6rem)' }}
                 >
-                  One Unified Architecture. Complete Operational Synergy.
+                  Tell Your AI What to Do. Watch Your Business Run.
                 </h1>
 
                 <p className="text-base sm:text-lg text-slate-700 font-medium leading-relaxed mt-5 max-w-xl">
-                  Eliminate SaaS sprawl. Consolidate CRM, financial ledgers, HR capital, supply chain inventory, and cross-departmental automation into an enterprise platform with cryptographically enforced tenant isolation.
+                  Eliminate SaaS sprawl. Consolidate CRM, financial ledgers, HR capital, supply chain inventory, and cross-departmental automation into an enterprise platform with cryptographically sealed execution proofs.
                 </p>
 
                 {/* Primary Action Buttons */}

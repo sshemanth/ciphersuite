@@ -1,4 +1,4 @@
-import { LogOut, Plus, ShieldAlert, Trash2 } from 'lucide-react';
+import { Download, LogOut, Plus, ShieldAlert, Trash2 } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { ALL_MODULE_KEYS, MODULE_REGISTRY } from '../config/moduleRegistry';
 import { AuditLogItem, ModuleKey, UserProfile, UserRole } from '../types/bizsuite';
@@ -54,6 +54,30 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
       setAuditLoading(false);
     }
   }, [auditFilter]);
+
+  const handleExportAuditLogs = async () => {
+    try {
+      const response = await fetch(`/api/audit-logs/export?module=${encodeURIComponent(auditFilter)}`, {
+        headers: {
+          Accept: 'text/csv',
+        },
+      });
+      if (!response.ok) {
+        throw new Error('Failed to export audit logs');
+      }
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ciphersuite-audit-ledger-${auditFilter}-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
 
   useEffect(() => {
     void loadMembers();
@@ -408,6 +432,15 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
                 <option value="recruitment">Recruitment</option>
                 <option value="automation">Automation</option>
               </select>
+              <button
+                type="button"
+                onClick={handleExportAuditLogs}
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-900 shadow-2xs hover:bg-slate-50 hover:border-slate-400 active:bg-slate-100 transition-all cursor-pointer"
+                title="Download cryptographically sealed CSV audit ledger"
+              >
+                <Download size={13} className="text-[#0284C7]" />
+                Export Ledger (CSV)
+              </button>
             </div>
           </div>
 

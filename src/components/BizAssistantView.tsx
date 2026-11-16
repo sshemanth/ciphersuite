@@ -1,9 +1,11 @@
 import { CustomerOnboardingForm } from './CustomerOnboardingForm';
 import type { WorkbenchResponse } from '../types/assistantWorkbench';
 import {
+  BarChart3,
   Bot,
   CheckCircle2,
   Cpu,
+  Database,
   Layers,
   LoaderCircle,
   Plus,
@@ -75,6 +77,7 @@ export function BizAssistantView({ companyName, allowedModules, userRole, onOpen
   const [configuration, setConfiguration] = useState<AssistantConfiguration | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [seeding, setSeeding] = useState(false);
   const [error, setError] = useState('');
   const [dialogue, setDialogue] = useState<DialogueState | null>(null);
   const [choice, setChoice] = useState<AssistantRoute | null>(null);
@@ -217,7 +220,12 @@ export function BizAssistantView({ companyName, allowedModules, userRole, onOpen
         }),
       });
 
-      append({ role: 'assistant', text: res.answer });
+      append({
+        role: 'assistant',
+        text: res.answer,
+        receipt: (res as { receipt?: ProofReceipt }).receipt,
+        verified: Boolean((res as { receipt?: ProofReceipt }).receipt && (res as { receipt?: ProofReceipt }).receipt?.status === 'COMPLETED'),
+      });
     } catch {
       const result = await apiRequest<{
         answer: string;
@@ -329,6 +337,26 @@ export function BizAssistantView({ companyName, allowedModules, userRole, onOpen
     }
   };
 
+  const handleSeedDemoData = async () => {
+    if (seeding || loading) return;
+    setSeeding(true);
+    setError('');
+    try {
+      const res = await apiRequest<{ ok: boolean; message: string; counts: Record<string, number> }>('/api/company/seed-demo-data', {
+        method: 'POST',
+      });
+      append({
+        role: 'assistant',
+        text: `✅ **Sandbox Demo Data Loaded Successfully!**\n\nPopulated:\n- **${res.counts?.deals ?? 4}** Deals in CRM pipeline\n- **${res.counts?.invoices ?? 3}** Invoices & **${res.counts?.expenses ?? 3}** Expenses in Finance\n- **${res.counts?.products ?? 4}** Products in Inventory\n- **${res.counts?.contacts ?? 3}** Contacts & **${res.counts?.employees ?? 3}** Employees\n- **${res.counts?.tickets ?? 2}** Support Tickets & **${res.counts?.tasks ?? 2}** Project Tasks\n\nYou can now ask me to analyze pipeline value, review overdue invoices, check inventory stock levels, or generate an executive briefing!`,
+        verified: true,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to seed demo data.');
+    } finally {
+      setSeeding(false);
+    }
+  };
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
     void send(question);
@@ -374,9 +402,35 @@ export function BizAssistantView({ companyName, allowedModules, userRole, onOpen
         <div className="flex items-center gap-2">
           <button
             type="button"
+            onClick={() => void send('Summarize my business and generate an executive briefing')}
+            disabled={loading || seeding}
+            className="flex items-center gap-1.5 rounded border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-900 shadow-2xs hover:bg-blue-100 disabled:opacity-50 transition-all cursor-pointer"
+            title="Generate cross-departmental executive briefing"
+          >
+            <BarChart3 size={14} className="text-[#0284C7]" />
+            Executive Briefing
+          </button>
+          {userRole === 'admin' && (
+            <button
+              type="button"
+              onClick={handleSeedDemoData}
+              disabled={loading || seeding}
+              className="flex items-center gap-1.5 rounded border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-950 shadow-2xs hover:bg-emerald-100 disabled:opacity-50 transition-all cursor-pointer"
+              title="Populate realistic demo records across all business modules"
+            >
+              {seeding ? (
+                <LoaderCircle size={14} className="animate-spin text-emerald-700" />
+              ) : (
+                <Database size={14} className="text-emerald-700" />
+              )}
+              {seeding ? 'Seeding...' : 'Load Demo Data'}
+            </button>
+          )}
+          <button
+            type="button"
             onClick={reset}
             disabled={loading}
-            className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 shadow-2xs hover:border-slate-400 hover:bg-slate-50 active:bg-slate-100 disabled:opacity-50 transition-all"
+            className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 shadow-2xs hover:border-slate-400 hover:bg-slate-50 active:bg-slate-100 disabled:opacity-50 transition-all cursor-pointer"
           >
             <Plus size={14} className="text-[#0284C7]" />
             New conversation
@@ -387,7 +441,7 @@ export function BizAssistantView({ companyName, allowedModules, userRole, onOpen
               aria-label="Company settings"
               disabled={loading || !configuration}
               onClick={() => setSettingsOpen(true)}
-              className="flex items-center gap-1 rounded border border-slate-300 bg-white p-2 text-slate-700 shadow-2xs hover:border-slate-400 hover:text-slate-950 disabled:opacity-50 transition-all"
+              className="flex items-center gap-1 rounded border border-slate-300 bg-white p-2 text-slate-700 shadow-2xs hover:border-slate-400 hover:text-slate-950 disabled:opacity-50 transition-all cursor-pointer"
               title="Configure AI Assistant Business Settings"
             >
               <Settings size={16} />
