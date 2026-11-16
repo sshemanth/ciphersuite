@@ -125,13 +125,15 @@ export function BizTopBar({
           <Menu className="w-5 h-5" />
         </button>
 
-        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm min-w-0">
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-800 max-w-[220px] truncate">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse shrink-0" title="Active Tenant" />
-            <span className="truncate">{company.name}</span>
-            <span className="text-[10px] font-mono text-slate-500 font-bold shrink-0">({company.currency || 'USD'})</span>
-          </span>
-          <span className="hidden sm:inline text-slate-500 font-bold" aria-hidden="true">
+        <nav aria-label="Breadcrumb" className="flex items-center gap-2.5 text-sm min-w-0">
+          <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200/90 text-xs font-semibold text-slate-800 max-w-[240px] shadow-2xs">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-emerald-100 shrink-0" title="Active Tenant" />
+            <span className="truncate font-display font-medium text-slate-900">{company.name}</span>
+            <span className="text-[10px] font-mono text-slate-500 font-bold px-1 py-0.2 rounded bg-white border border-slate-200 shrink-0">
+              {company.currency || 'USD'}
+            </span>
+          </div>
+          <span className="hidden sm:inline text-slate-400 font-medium select-none" aria-hidden="true">
             /
           </span>
           <h1 className="font-display font-bold text-slate-900 text-[16px] sm:text-[18px] tracking-tight truncate">

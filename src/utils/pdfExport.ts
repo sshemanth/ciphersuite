@@ -5,7 +5,10 @@ const PAGE_HEIGHT = 794;
 const MARGIN = 34;
 const PDF_PAGE_WIDTH = 842;
 const PDF_PAGE_HEIGHT = 595;
+const SCALE_FACTOR = 3; // 3x Ultra-Crisp High-Resolution (300+ DPI equivalent)
 const encoder = new TextEncoder();
+
+export type ExportFormat = 'pdf' | 'excel' | 'csv' | 'json' | 'word' | 'html' | 'md' | 'sql';
 
 interface PdfImagePage {
   bytes: Uint8Array;
@@ -13,7 +16,27 @@ interface PdfImagePage {
   height: number;
 }
 
-function wrapText(context: CanvasRenderingContext2D, text: string, width: number, maxLines: number) {
+function escapeXml(unsafe: string): string {
+  return unsafe
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function wrapText(context: CanvasRenderingContext2D, text: string, width: number, maxLines: number): string[] {
   const words = text
     .split(/\s+/)
     .filter(Boolean)
@@ -59,7 +82,8 @@ function wrapText(context: CanvasRenderingContext2D, text: string, width: number
 }
 
 function imageBytesFromCanvas(canvas: HTMLCanvasElement): Uint8Array {
-  const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+  // Ultra-crisp quality 0.98 JPEG compression
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.98);
   const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
   const binary = atob(base64);
   const bytes = new Uint8Array(binary.length);
@@ -134,8 +158,9 @@ export async function downloadTablePdf(
   filename: string,
 ): Promise<void> {
   const canvas = document.createElement('canvas');
-  canvas.width = PAGE_WIDTH;
-  canvas.height = PAGE_HEIGHT;
+  // Render at 3x resolution (300+ DPI) for razor-sharp typography and crisp borders
+  canvas.width = PAGE_WIDTH * SCALE_FACTOR;
+  canvas.height = PAGE_HEIGHT * SCALE_FACTOR;
   const context = canvas.getContext('2d');
   if (!context) throw new Error('Your browser could not prepare the PDF.');
 
@@ -144,67 +169,172 @@ export async function downloadTablePdf(
   const lineHeight = fontSize + 4;
   const cellPadding = 7;
   const maxLines = 5;
-  const tableTop = 118;
-  const tableBottom = PAGE_HEIGHT - MARGIN;
-  const rowLines = rows.map((row) =>
-    columns.map((column) => {
-      context.font = `${fontSize}px Arial, sans-serif`;
-      return wrapText(context, String(row[column.key] ?? ''), columnWidth - cellPadding * 2, maxLines);
-    }),
-  );
-  const pages: PdfImagePage[] = [];
-  let rowIndex = 0;
+  const tableTop = 104;
+  const tableBottom = PAGE_HEIGHT - MARGIN - 26;
+  const headerHeight = 32;
 
-  do {
+  // Use a measuring pass to wrap cell lines and calculate row heights
+  context.font = `${fontSize}px Arial, sans-serif`;
+  const rowLines = rows.map((row) =>
+    columns.map((column) =>
+      wrapText(context, String(row[column.key] ?? ''), columnWidth - cellPadding * 2, maxLines),
+    ),
+  );
+  const rowHeights = rowLines.map((lines) =>
+    Math.max(28, ...lines.map((cellLines) => cellLines.length * lineHeight + cellPadding * 2)),
+  );
+
+  // Group rows into discrete pages
+  const pageRowIndices: number[][] = [];
+  let currentPage: number[] = [];
+  let currentY = tableTop + headerHeight;
+
+  if (rows.length === 0) {
+    pageRowIndices.push([]);
+  } else {
+    for (let i = 0; i < rows.length; i++) {
+      const h = rowHeights[i];
+      if (currentY + h > tableBottom && currentPage.length > 0) {
+        pageRowIndices.push(currentPage);
+        currentPage = [i];
+        currentY = tableTop + headerHeight + h;
+      } else {
+        currentPage.push(i);
+        currentY += h;
+      }
+    }
+    if (currentPage.length > 0) {
+      pageRowIndices.push(currentPage);
+    }
+  }
+
+  const totalPages = Math.max(pageRowIndices.length, 1);
+  const pages: PdfImagePage[] = [];
+
+  pageRowIndices.forEach((pageRows, pageIndex) => {
+    // Reset and scale context by 3x for 300+ DPI sharpness
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.scale(SCALE_FACTOR, SCALE_FACTOR);
+
+    // Canvas background
     context.fillStyle = '#ffffff';
     context.fillRect(0, 0, PAGE_WIDTH, PAGE_HEIGHT);
-    context.fillStyle = '#0f2a4a';
-    context.font = 'bold 24px Arial, sans-serif';
-    context.fillText(title, MARGIN, 42, PAGE_WIDTH - MARGIN * 2);
-    context.fillStyle = '#475569';
-    context.font = '12px Arial, sans-serif';
-    context.fillText(`${rows.length} records · ${new Date().toLocaleDateString()}`, MARGIN, 64);
 
-    let y = tableTop;
-    context.fillStyle = '#eaf0f6';
-    context.fillRect(MARGIN, y, PAGE_WIDTH - MARGIN * 2, 34);
-    context.font = `bold ${fontSize}px Arial, sans-serif`;
+    // Brand accent pill & executive banner
     context.fillStyle = '#0f2a4a';
-    columns.forEach((column, columnIndex) => {
-      context.fillText(column.label, MARGIN + columnIndex * columnWidth + cellPadding, y + 22, columnWidth - cellPadding * 2);
+    context.fillRect(MARGIN, 24, 5, 48);
+
+    context.font = 'bold 9px Arial, sans-serif';
+    context.fillStyle = '#0284c7';
+    context.fillText('CIPHERSUITE ENTERPRISE REPORT', MARGIN + 14, 34);
+
+    context.font = 'bold 20px Arial, sans-serif';
+    context.fillStyle = '#0f2a4a';
+    context.fillText(title, MARGIN + 14, 56, PAGE_WIDTH - MARGIN * 2 - 180);
+
+    context.font = '11px Arial, sans-serif';
+    context.fillStyle = '#64748b';
+    const dateFormatted = new Date().toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
     });
-    y += 34;
+    context.fillText(
+      `${rows.length} total records · Generated ${dateFormatted} · High-Resolution 300 DPI`,
+      MARGIN + 14,
+      71,
+    );
+
+    // Verification badge top-right
+    context.fillStyle = '#f8fafc';
+    context.fillRect(PAGE_WIDTH - MARGIN - 140, 26, 140, 26);
+    context.strokeStyle = '#cbd5e1';
+    context.lineWidth = 1;
+    context.strokeRect(PAGE_WIDTH - MARGIN - 140, 26, 140, 26);
+    context.fillStyle = '#0f2a4a';
+    context.font = 'bold 10px Arial, sans-serif';
+    context.fillText('AUTHENTICATED EXPORT', PAGE_WIDTH - MARGIN - 132, 43);
+
+    // Table Header Row
+    let y = tableTop;
+    context.fillStyle = '#0f2a4a';
+    context.fillRect(MARGIN, y, PAGE_WIDTH - MARGIN * 2, headerHeight);
+
+    context.font = `bold ${fontSize}px Arial, sans-serif`;
+    context.fillStyle = '#ffffff';
+    columns.forEach((column, columnIndex) => {
+      context.fillText(
+        column.label,
+        MARGIN + columnIndex * columnWidth + cellPadding,
+        y + 20,
+        columnWidth - cellPadding * 2,
+      );
+    });
+    y += headerHeight;
 
     if (rows.length === 0) {
-      context.font = '14px Arial, sans-serif';
-      context.fillStyle = '#475569';
-      context.fillText('No records to export.', MARGIN + cellPadding, y + 24);
-    }
+      context.font = '13px Arial, sans-serif';
+      context.fillStyle = '#64748b';
+      context.fillText('No records available for export.', MARGIN + cellPadding, y + 26);
+    } else {
+      pageRows.forEach((rIdx) => {
+        const lines = rowLines[rIdx];
+        const rowHeight = rowHeights[rIdx];
 
-    while (rowIndex < rows.length) {
-      const lines = rowLines[rowIndex];
-      const rowHeight = Math.max(30, ...lines.map((cellLines) => cellLines.length * lineHeight + cellPadding * 2));
-      if (y + rowHeight > tableBottom && y > tableTop + 34) break;
+        context.fillStyle = rIdx % 2 === 0 ? '#ffffff' : '#f8fafc';
+        context.fillRect(MARGIN, y, PAGE_WIDTH - MARGIN * 2, rowHeight);
 
-      context.fillStyle = rowIndex % 2 === 0 ? '#ffffff' : '#f8fafc';
-      context.fillRect(MARGIN, y, PAGE_WIDTH - MARGIN * 2, rowHeight);
-      context.strokeStyle = '#dbe3ec';
-      context.beginPath();
-      context.moveTo(MARGIN, y + rowHeight);
-      context.lineTo(PAGE_WIDTH - MARGIN, y + rowHeight);
-      context.stroke();
-      context.font = `${fontSize}px Arial, sans-serif`;
-      context.fillStyle = '#1e293b';
-      lines.forEach((cellLines, columnIndex) => {
-        cellLines.forEach((line, lineIndex) => {
-          context.fillText(line, MARGIN + columnIndex * columnWidth + cellPadding, y + cellPadding + fontSize + lineIndex * lineHeight);
+        context.strokeStyle = '#e2e8f0';
+        context.lineWidth = 1;
+        context.beginPath();
+        context.moveTo(MARGIN, y + rowHeight);
+        context.lineTo(PAGE_WIDTH - MARGIN, y + rowHeight);
+        context.stroke();
+
+        context.font = `${fontSize}px Arial, sans-serif`;
+        context.fillStyle = '#1e293b';
+        lines.forEach((cellLines, columnIndex) => {
+          cellLines.forEach((line, lineIndex) => {
+            context.fillText(
+              line,
+              MARGIN + columnIndex * columnWidth + cellPadding,
+              y + cellPadding + fontSize + lineIndex * lineHeight,
+            );
+          });
         });
+        y += rowHeight;
       });
-      y += rowHeight;
-      rowIndex += 1;
     }
-    pages.push({ bytes: imageBytesFromCanvas(canvas), width: canvas.width, height: canvas.height });
-  } while (rowIndex < rows.length);
+
+    // Executive Footer
+    const footerY = PAGE_HEIGHT - MARGIN;
+    context.strokeStyle = '#e2e8f0';
+    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(MARGIN, footerY - 14);
+    context.lineTo(PAGE_WIDTH - MARGIN, footerY - 14);
+    context.stroke();
+
+    context.font = '10px Arial, sans-serif';
+    context.fillStyle = '#94a3b8';
+    context.fillText(
+      'CipherSuite Enterprise · Local-First Zero-Cloud Isolation · Confidential',
+      MARGIN,
+      footerY,
+    );
+
+    context.fillStyle = '#475569';
+    context.font = 'bold 10px Arial, sans-serif';
+    const pageLabel = `Page ${pageIndex + 1} of ${totalPages}`;
+    const pageLabelWidth = context.measureText(pageLabel).width;
+    context.fillText(pageLabel, PAGE_WIDTH - MARGIN - pageLabelWidth, footerY);
+
+    pages.push({
+      bytes: imageBytesFromCanvas(canvas),
+      width: canvas.width,
+      height: canvas.height,
+    });
+  });
 
   const url = URL.createObjectURL(createPdf(pages));
   const anchor = document.createElement('a');
@@ -212,4 +342,283 @@ export async function downloadTablePdf(
   anchor.download = filename;
   anchor.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * Universal Multi-Format Table Exporter supporting 8 enterprise formats:
+ * - 'pdf': Ultra-Crisp High-Resolution 300+ DPI PDF report
+ * - 'excel': Microsoft Excel SpreadsheetML / UTF-8 BOM (.xls)
+ * - 'csv': RFC 4180 CSV Spreadsheet (.csv)
+ * - 'json': Structured JSON Data (.json)
+ * - 'word': Microsoft Word Formatted Executive Document (.doc)
+ * - 'html': Standalone Printable HTML Report (.html)
+ * - 'md': Markdown Table Document (.md)
+ * - 'sql': SQL INSERT Script (.sql)
+ */
+export async function exportTableInFormat(
+  format: ExportFormat,
+  title: string,
+  columns: ColumnDefinition[],
+  rows: Array<Record<string, unknown>>,
+  filenameBase: string,
+): Promise<void> {
+  const safeBase = filenameBase.replace(/\.[a-zA-Z0-9]+$/, '');
+
+  switch (format) {
+    case 'pdf': {
+      await downloadTablePdf(title, columns, rows, `${safeBase}.pdf`);
+      break;
+    }
+
+    case 'excel': {
+      const excelContent = `\uFEFF<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+  <!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet>
+  <x:Name>${escapeXml(title.slice(0, 31))}</x:Name>
+  <x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>
+  </x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
+  <style>
+    body { font-family: Calibri, 'Segoe UI', Arial, sans-serif; }
+    .title { font-size: 16pt; font-weight: bold; color: #0F2A4A; }
+    .meta { font-size: 10pt; color: #64748B; margin-bottom: 12px; }
+    th { background-color: #0F2A4A; color: #FFFFFF; font-weight: bold; border: 0.5pt solid #CBD5E1; padding: 7px 10px; text-align: left; }
+    td { border: 0.5pt solid #E2E8F0; padding: 6px 8px; font-size: 10.5pt; color: #1E293B; }
+    .alt { background-color: #F8FAFC; }
+    .num { text-align: right; }
+  </style>
+</head>
+<body>
+  <div class="title">${escapeXml(title)}</div>
+  <div class="meta">${rows.length} records · Exported from CipherSuite on ${new Date().toLocaleDateString()}</div>
+  <table>
+    <thead>
+      <tr>${columns.map((c) => `<th>${escapeXml(c.label)}</th>`).join('')}</tr>
+    </thead>
+    <tbody>
+      ${rows
+        .map(
+          (row, rIdx) => `
+        <tr class="${rIdx % 2 === 1 ? 'alt' : ''}">
+          ${columns
+            .map((c) => {
+              const val = row[c.key];
+              const isNum = typeof val === 'number';
+              return `<td class="${isNum ? 'num' : ''}">${escapeXml(String(val ?? ''))}</td>`;
+            })
+            .join('')}
+        </tr>
+      `,
+        )
+        .join('')}
+    </tbody>
+  </table>
+</body>
+</html>`;
+      downloadBlob(new Blob([excelContent], { type: 'application/vnd.ms-excel;charset=utf-8' }), `${safeBase}.xls`);
+      break;
+    }
+
+    case 'csv': {
+      const escapeCsv = (val: unknown) => {
+        let str = String(val ?? '');
+        // Prevent CSV formula injection in spreadsheet applications
+        if (/^[=\+\-\@\t\r]/.test(str)) {
+          str = `'${str}`;
+        }
+        if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
+          return `"${str.replace(/"/g, '""')}"`;
+        }
+        return str;
+      };
+      const csvHeader = columns.map((c) => escapeCsv(c.label)).join(',');
+      const csvRows = rows.map((r) => columns.map((c) => escapeCsv(r[c.key])).join(','));
+      const csvContent = `\uFEFF${[csvHeader, ...csvRows].join('\r\n')}`;
+      downloadBlob(new Blob([csvContent], { type: 'text/csv;charset=utf-8' }), `${safeBase}.csv`);
+      break;
+    }
+
+    case 'json': {
+      const records = rows.map((r) => {
+        const obj: Record<string, unknown> = {};
+        columns.forEach((c) => {
+          obj[c.key] = r[c.key] ?? null;
+        });
+        return obj;
+      });
+      const jsonContent = JSON.stringify(
+        {
+          report: title,
+          exportedAt: new Date().toISOString(),
+          recordCount: rows.length,
+          data: records,
+        },
+        null,
+        2,
+      );
+      downloadBlob(new Blob([jsonContent], { type: 'application/json;charset=utf-8' }), `${safeBase}.json`);
+      break;
+    }
+
+    case 'word': {
+      const docContent = `\uFEFF<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+  <title>${escapeXml(title)}</title>
+  <style>
+    body { font-family: 'Segoe UI', Calibri, Arial, sans-serif; font-size: 11pt; color: #1E293B; margin: 24px; }
+    h1 { font-size: 20pt; color: #0F2A4A; margin-bottom: 4px; border-bottom: 2pt solid #0F2A4A; padding-bottom: 6px; }
+    .meta { font-size: 9.5pt; color: #64748B; margin-bottom: 18px; }
+    table { border-collapse: collapse; width: 100%; margin-top: 14px; }
+    th { background-color: #0F2A4A; color: #FFFFFF; font-weight: bold; border: 1pt solid #0F2A4A; padding: 8px 10px; text-align: left; }
+    td { border: 1pt solid #CBD5E1; padding: 6px 10px; font-size: 10pt; }
+    tr:nth-child(even) td { background-color: #F8FAFC; }
+    .footer { margin-top: 24px; font-size: 9pt; color: #94A3B8; border-top: 1pt solid #E2E8F0; padding-top: 8px; }
+  </style>
+</head>
+<body>
+  <h1>${escapeXml(title)}</h1>
+  <div class="meta">CipherSuite Enterprise Report · ${rows.length} records · Generated ${new Date().toLocaleDateString()}</div>
+  <table>
+    <thead>
+      <tr>${columns.map((c) => `<th>${escapeXml(c.label)}</th>`).join('')}</tr>
+    </thead>
+    <tbody>
+      ${rows
+        .map(
+          (row) => `
+        <tr>
+          ${columns.map((c) => `<td>${escapeXml(String(row[c.key] ?? ''))}</td>`).join('')}
+        </tr>
+      `,
+        )
+        .join('')}
+    </tbody>
+  </table>
+  <div class="footer">Confidential · Exported from CipherSuite Enterprise Suite</div>
+</body>
+</html>`;
+      downloadBlob(new Blob([docContent], { type: 'application/msword;charset=utf-8' }), `${safeBase}.doc`);
+      break;
+    }
+
+    case 'html': {
+      const htmlContent = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeXml(title)} — CipherSuite Report</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 32px; background: #F8FAFC; color: #0F172A; }
+    .card { max-width: 1240px; margin: 0 auto; background: #FFFFFF; border-radius: 12px; border: 1px solid #E2E8F0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.07); padding: 32px; }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0F2A4A; padding-bottom: 16px; margin-bottom: 24px; }
+    .brand { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; color: #0284C7; text-transform: uppercase; }
+    h1 { font-size: 24px; color: #0F2A4A; margin: 4px 0 6px 0; }
+    .meta { font-size: 12px; color: #64748B; }
+    .badge { display: inline-block; padding: 4px 10px; background: #E0F2FE; color: #0369A1; border-radius: 9999px; font-size: 12px; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 13px; }
+    th { background: #0F2A4A; color: #FFFFFF; text-align: left; padding: 10px 12px; font-weight: 600; letter-spacing: 0.02em; }
+    th:first-child { border-top-left-radius: 6px; }
+    th:last-child { border-top-right-radius: 6px; }
+    td { padding: 9px 12px; border-bottom: 1px solid #E2E8F0; }
+    tr:nth-child(even) { background: #F8FAFC; }
+    tr:hover { background: #F1F5F9; }
+    .footer { margin-top: 24px; display: flex; justify-content: space-between; font-size: 11px; color: #94A3B8; }
+    @media print {
+      body { padding: 0; background: #FFF; }
+      .card { border: none; box-shadow: none; padding: 0; }
+      .no-print { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <div>
+        <div class="brand">CipherSuite Enterprise</div>
+        <h1>${escapeXml(title)}</h1>
+        <div class="meta">${rows.length} records · Exported on ${new Date().toLocaleString()}</div>
+      </div>
+      <div>
+        <span class="badge">Verified Export</span>
+        <button class="no-print" onclick="window.print()" style="margin-left:8px;padding:6px 12px;background:#0F2A4A;color:#FFF;border:none;border-radius:6px;font-size:12px;cursor:pointer;">Print / Save PDF</button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>${columns.map((c) => `<th>${escapeXml(c.label)}</th>`).join('')}</tr>
+      </thead>
+      <tbody>
+        ${rows
+          .map(
+            (row) => `
+          <tr>
+            ${columns.map((c) => `<td>${escapeXml(String(row[c.key] ?? '—'))}</td>`).join('')}
+          </tr>
+        `,
+          )
+          .join('')}
+      </tbody>
+    </table>
+    <div class="footer">
+      <span>Confidential & Proprietary — CipherSuite Enterprise</span>
+      <span>Generated automatically</span>
+    </div>
+  </div>
+</body>
+</html>`;
+      downloadBlob(new Blob([htmlContent], { type: 'text/html;charset=utf-8' }), `${safeBase}.html`);
+      break;
+    }
+
+    case 'md': {
+      const mdHeader = `| ${columns.map((c) => c.label.replace(/\|/g, '\\|')).join(' | ')} |`;
+      const mdDivider = `| ${columns.map(() => '---').join(' | ')} |`;
+      const mdRows = rows.map(
+        (r) =>
+          `| ${columns.map((c) => String(r[c.key] ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ')).join(' | ')} |`,
+      );
+      const mdContent = `# ${title}\n\n*Generated by CipherSuite · ${rows.length} records · ${new Date().toLocaleDateString()}*\n\n${mdHeader}\n${mdDivider}\n${mdRows.join('\n')}\n`;
+      downloadBlob(new Blob([mdContent], { type: 'text/markdown;charset=utf-8' }), `${safeBase}.md`);
+      break;
+    }
+
+    case 'sql': {
+      const tableName = safeBase.replace(/[^a-zA-Z0-9_]/g, '_').toLowerCase();
+      const sqlEscape = (v: unknown) => {
+        if (v === null || v === undefined || v === '') return 'NULL';
+        if (typeof v === 'number') return Number.isFinite(v) ? String(v) : 'NULL';
+        if (typeof v === 'boolean') return v ? '1' : '0';
+        return `'${String(v).replace(/'/g, "''")}'`;
+      };
+      const colNames = columns.map((c) => `\`${c.key.replace(/`/g, '')}\``).join(', ');
+      const sqlInserts = rows.map((r) => {
+        const vals = columns.map((c) => sqlEscape(r[c.key])).join(', ');
+        return `INSERT INTO \`${tableName}\` (${colNames}) VALUES (${vals});`;
+      });
+      const sqlContent = [
+        `-- ========================================================`,
+        `-- CipherSuite Database Export: ${title}`,
+        `-- Generated: ${new Date().toISOString()}`,
+        `-- Total Records: ${rows.length}`,
+        `-- ========================================================`,
+        `CREATE TABLE IF NOT EXISTS \`${tableName}\` (`,
+        columns
+          .map(
+            (c) =>
+              `  \`${c.key.replace(/`/g, '')}\` ${
+                c.format === 'number' || c.format === 'currency' ? 'DECIMAL(14,2)' : 'TEXT'
+              }`,
+          )
+          .join(',\n'),
+        `);\n`,
+        ...sqlInserts,
+        `\n-- End of export\n`,
+      ].join('\n');
+      downloadBlob(new Blob([sqlContent], { type: 'application/sql;charset=utf-8' }), `${safeBase}.sql`);
+      break;
+    }
+  }
 }

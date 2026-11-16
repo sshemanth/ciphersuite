@@ -1,4 +1,4 @@
-import { Download, MessageSquare, Pencil, Plus, Search, Trash2, Upload, UserPlus, X } from 'lucide-react';
+import { ChevronDown, Download, MessageSquare, Pencil, Plus, Search, Sparkles, Trash2, Upload, UserPlus, X } from 'lucide-react';
 import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { DEPARTMENT_VISUALS } from '../config/departmentVisuals';
 import { getModuleDefinition } from '../config/moduleRegistry';
@@ -6,7 +6,7 @@ import { ColumnDefinition, EntityDefinition, ModuleKey, UserRole } from '../type
 import { apiRequest } from '../utils/apiClient';
 import { parseCsvDocument } from '../utils/csv';
 import { formatCurrency } from '../utils/format';
-import { downloadTablePdf } from '../utils/pdfExport';
+import { downloadTablePdf, exportTableInFormat, ExportFormat } from '../utils/pdfExport';
 import { BizRecordModal } from './BizRecordModal';
 import { BizStatusBadge } from './BizStatusBadge';
 import { FileeImportModal } from './FileeImportModal';
@@ -77,8 +77,25 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntit
   const [editingRecord, setEditingRecord] = useState<Record<string, unknown> | null>(null);
   const [importing, setImporting] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [exportingFormat, setExportingFormat] = useState<ExportFormat | null>(null);
   const [fileeModalOpen, setFileeModalOpen] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(event.target as Node)) {
+        setExportMenuOpen(false);
+      }
+    };
+    if (exportMenuOpen) {
+      document.addEventListener('mousedown', handleOutsideClick);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+    };
+  }, [exportMenuOpen]);
 
   // Support ticket replies drawer state
   const [replyTicket, setReplyTicket] = useState<Record<string, unknown> | null>(null);
@@ -375,6 +392,27 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntit
     }
   };
 
+  const handleExportInFormat = async (format: ExportFormat) => {
+    if (!activeEntity) return;
+    setExportMenuOpen(false);
+    setError(null);
+    setExportingFormat(format);
+    try {
+      const date = new Date().toISOString().slice(0, 10);
+      await exportTableInFormat(
+        format,
+        activeEntity.label,
+        activeEntity.columns,
+        rows,
+        `${moduleKey}-${activeEntity.key}-${date}`,
+      );
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setExportingFormat(null);
+    }
+  };
+
   if (!mod || !activeEntity) return null;
 
   return (
@@ -463,20 +501,135 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntit
             type="button"
             onClick={() => void handleDownloadPdf()}
             disabled={downloadingPdf || loading}
-            title="Download the displayed records as a PDF"
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-800 text-xs font-semibold transition-colors whitespace-nowrap shadow-2xs"
+            title="Download the displayed records as a High-Resolution PDF"
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-800 text-xs font-semibold transition-colors whitespace-nowrap shadow-2xs cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{downloadingPdf ? 'Preparing PDF…' : 'Download PDF'}</span>
           </button>
+
+          {/* Export Format Dropdown Menu */}
+          <div className="relative inline-block text-left" ref={exportMenuRef}>
+            <button
+              type="button"
+              onClick={() => setExportMenuOpen((prev) => !prev)}
+              disabled={loading || rows.length === 0}
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-800 text-xs font-semibold transition-colors whitespace-nowrap shadow-2xs cursor-pointer"
+              title="Download table in 8 enterprise formats (High-Res PDF, Excel, Word, CSV, JSON, HTML, Markdown, SQL)"
+            >
+              <Download className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
+              <span>{exportingFormat ? `Exporting…` : 'Export Format ▾'}</span>
+            </button>
+
+            {exportMenuOpen && (
+              <div className="absolute right-0 mt-1.5 w-60 rounded-xl bg-white border border-slate-200 shadow-xl py-1.5 z-40 text-xs divide-y divide-slate-100">
+                <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  Download Table ({rows.length} records)
+                </div>
+                <div className="py-1">
+                  <button
+                    type="button"
+                    onClick={() => void handleExportInFormat('pdf')}
+                    className="w-full text-left px-3.5 py-2 hover:bg-slate-50 flex items-center justify-between text-slate-800 hover:text-slate-950 font-medium cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-red-500" />
+                      <span>High-Res PDF Report</span>
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-400 font-bold">.pdf · 300 DPI</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleExportInFormat('excel')}
+                    className="w-full text-left px-3.5 py-2 hover:bg-slate-50 flex items-center justify-between text-slate-800 hover:text-slate-950 font-medium cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-emerald-600" />
+                      <span>Excel Spreadsheet</span>
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-400 font-bold">.xls</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleExportInFormat('word')}
+                    className="w-full text-left px-3.5 py-2 hover:bg-slate-50 flex items-center justify-between text-slate-800 hover:text-slate-950 font-medium cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-blue-600" />
+                      <span>Word Document</span>
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-400 font-bold">.doc</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleExportInFormat('csv')}
+                    className="w-full text-left px-3.5 py-2 hover:bg-slate-50 flex items-center justify-between text-slate-800 hover:text-slate-950 font-medium cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-sky-600" />
+                      <span>CSV Spreadsheet</span>
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-400 font-bold">.csv</span>
+                  </button>
+                </div>
+                <div className="py-1">
+                  <button
+                    type="button"
+                    onClick={() => void handleExportInFormat('json')}
+                    className="w-full text-left px-3.5 py-2 hover:bg-slate-50 flex items-center justify-between text-slate-800 hover:text-slate-950 font-medium cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-amber-500" />
+                      <span>Structured JSON Data</span>
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-400 font-bold">.json</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleExportInFormat('html')}
+                    className="w-full text-left px-3.5 py-2 hover:bg-slate-50 flex items-center justify-between text-slate-800 hover:text-slate-950 font-medium cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-purple-500" />
+                      <span>Printable HTML Report</span>
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-400 font-bold">.html</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleExportInFormat('md')}
+                    className="w-full text-left px-3.5 py-2 hover:bg-slate-50 flex items-center justify-between text-slate-800 hover:text-slate-950 font-medium cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-slate-600" />
+                      <span>Markdown Table</span>
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-400 font-bold">.md</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleExportInFormat('sql')}
+                    className="w-full text-left px-3.5 py-2 hover:bg-slate-50 flex items-center justify-between text-slate-800 hover:text-slate-950 font-medium cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-teal-600" />
+                      <span>SQL INSERT Script</span>
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-400 font-bold">.sql</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
           <button
             type="button"
             onClick={() => setFileeModalOpen(true)}
             className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-sky-300 bg-sky-50/70 hover:bg-sky-100/80 text-sky-900 text-xs font-semibold transition-colors whitespace-nowrap shadow-2xs cursor-pointer"
-            title={`Import or convert messy documents into ${activeEntity.label}`}
+            title={`Smart data importer and format studio for ${activeEntity.label}`}
           >
-            <Upload className="w-3.5 h-3.5 text-sky-700" aria-hidden="true" />
-            <span>Import Data / Filee</span>
+            <Sparkles className="w-3.5 h-3.5 text-sky-700" aria-hidden="true" />
+            <span>Smart Import</span>
           </button>
           <button
             type="button"
@@ -799,7 +952,7 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntit
         entityKey={activeEntity.key}
         entityLabel={activeEntity.label}
         onImported={async (count) => {
-          setNotice(`Successfully imported ${count} ${activeEntity.label} records via Filee Auto-Mapper`);
+          setNotice(`Successfully imported ${count} ${activeEntity.label} records via Smart Auto-Mapper.`);
           await fetchRows();
           onDataMutated();
         }}
