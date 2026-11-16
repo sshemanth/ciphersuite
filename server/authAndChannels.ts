@@ -319,6 +319,8 @@ export async function completeOAuthFlow(
         }).toString(),
       });
       if (!tokenRes.ok) {
+        const errText = await tokenRes.text().catch(() => '');
+        console.error('Google token exchange error:', tokenRes.status, errText);
         throw new HttpError(401, 'Failed to exchange Google OAuth authorization code.');
       }
       const tokenJson = (await tokenRes.json()) as Record<string, unknown>;
