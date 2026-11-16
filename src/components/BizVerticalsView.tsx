@@ -31,6 +31,7 @@ import {
   Sliders,
   Trash2,
   TrendingUp,
+  Upload,
   User,
   Users,
   Wrench,
@@ -43,6 +44,7 @@ import { formatCurrency, getCurrencySymbol, WORLD_CURRENCIES } from '../utils/fo
 import { isExternalRole } from './BizSidebar';
 import { MineruDocumentAiView } from './MineruDocumentAiView';
 import { AgentesMcpHubView } from './AgentesMcpHubView';
+import { FileeImportModal } from './FileeImportModal';
 
 // =========================================================================
 // Types & Contracts
@@ -327,6 +329,41 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
   const [addUnitModalOpen, setAddUnitModalOpen] = useState(false);
   const [addBoqModalOpen, setAddBoqModalOpen] = useState(false);
 
+  // Filee Universal Auto-Field Import Modal state
+  const [fileeModalOpen, setFileeModalOpen] = useState(false);
+  const [fileeTargetEntity, setFileeTargetEntity] = useState<string>('re_units');
+  const [fileeTargetLabel, setFileeTargetLabel] = useState<string>('Real Estate Units');
+
+  const getActiveVerticalTarget = useCallback((): { entityKey: string; label: string } => {
+    if (activeSuiteTab === 'real_estate') {
+      if (reSubTab === 'units') return { entityKey: 're_units', label: 'Real Estate Units' };
+      if (reSubTab === 'leads') return { entityKey: 're_broker_leads', label: 'Broker Leads' };
+      if (reSubTab === 'schedules') return { entityKey: 're_payment_schedules', label: 'Payment Schedules' };
+      if (reSubTab === 'snags') return { entityKey: 're_snag_tickets', label: 'Snag Tickets' };
+      return { entityKey: 're_units', label: 'Real Estate Units' };
+    }
+    if (activeSuiteTab === 'construction') {
+      if (constSubTab === 'boq') return { entityKey: 'const_boq_items', label: 'BOQ Items' };
+      if (constSubTab === 'dpr') return { entityKey: 'const_dprs', label: 'Daily Progress Reports' };
+      if (constSubTab === 'ra_bills') return { entityKey: 'const_ra_bills', label: 'RA Bills' };
+      if (constSubTab === 'rfis') return { entityKey: 'const_rfis', label: 'RFIs' };
+      return { entityKey: 'const_boq_items', label: 'BOQ Items' };
+    }
+    return { entityKey: 're_units', label: 'Vertical Records' };
+  }, [activeSuiteTab, reSubTab, constSubTab]);
+
+  const openFileeModalForActiveTable = useCallback((entityKeyOverride?: string, labelOverride?: string) => {
+    if (entityKeyOverride && labelOverride) {
+      setFileeTargetEntity(entityKeyOverride);
+      setFileeTargetLabel(labelOverride);
+    } else {
+      const active = getActiveVerticalTarget();
+      setFileeTargetEntity(active.entityKey);
+      setFileeTargetLabel(active.label);
+    }
+    setFileeModalOpen(true);
+  }, [getActiveVerticalTarget]);
+
   // Load Real Estate Overview
   const loadRealEstateData = useCallback(async () => {
     try {
@@ -601,6 +638,15 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
 
           {/* Quick Actions / Refresh / Category Settings */}
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => openFileeModalForActiveTable()}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-sky-300 bg-sky-50/70 hover:bg-sky-100 text-xs font-semibold text-sky-900 transition-colors cursor-pointer shadow-2xs"
+              title="Import or convert messy documents into active vertical table"
+            >
+              <Upload className="w-3.5 h-3.5 text-sky-700" />
+              <span>Import Data / Filee Converter</span>
+            </button>
             {user.role === 'admin' && (
               <button
                 type="button"
@@ -1141,14 +1187,25 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                   </p>
                 </div>
                 {isUserInternal && (
-                  <button
-                    type="button"
-                    onClick={() => setAddUnitModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-semibold cursor-pointer shadow-xs"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Add Unit</span>
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openFileeModalForActiveTable('re_units', 'Real Estate Units')}
+                      className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-sky-300 bg-sky-50/70 hover:bg-sky-100 text-sky-900 text-xs font-semibold cursor-pointer shadow-2xs"
+                      title="Import units from Excel, CSV, or WhatsApp notes"
+                    >
+                      <Upload className="w-3.5 h-3.5 text-sky-700" />
+                      <span>Import / Filee</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAddUnitModalOpen(true)}
+                      className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-semibold cursor-pointer shadow-xs"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Add Unit</span>
+                    </button>
+                  </div>
                 )}
               </div>
 
@@ -1502,14 +1559,25 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                     Itemized work quantities, contract rates, cumulative site executions, and real-time site store inventory.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setAddBoqModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-semibold cursor-pointer shadow-xs"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Add BOQ Item</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openFileeModalForActiveTable('const_boq_items', 'BOQ Items')}
+                    className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-sky-300 bg-sky-50/70 hover:bg-sky-100 text-sky-900 text-xs font-semibold cursor-pointer shadow-2xs"
+                    title="Import BOQ items from Excel, CSV, or site documents"
+                  >
+                    <Upload className="w-3.5 h-3.5 text-sky-700" />
+                    <span>Import / Filee</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAddBoqModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-semibold cursor-pointer shadow-xs"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Add BOQ Item</span>
+                  </button>
+                </div>
               </div>
 
               <div className="ep-card overflow-hidden bg-white border border-slate-300 shadow-xs">
@@ -1901,6 +1969,20 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
           }}
         />
       )}
+
+      {/* Modal: Filee Universal Auto-Field Importer */}
+      <FileeImportModal
+        isOpen={fileeModalOpen}
+        onClose={() => setFileeModalOpen(false)}
+        moduleKey={activeSuiteTab === 'real_estate' ? 'real_estate' : activeSuiteTab === 'construction' ? 'construction' : undefined}
+        entityKey={fileeTargetEntity}
+        entityLabel={fileeTargetLabel}
+        onImported={(count) => {
+          setNotice(`Successfully imported ${count} ${fileeTargetLabel} records via Filee Auto-Mapper.`);
+          void loadRealEstateData();
+          void loadConstructionData();
+        }}
+      />
 
       {/* Modal: Change Category / Currency */}
       {changeCategoryModalOpen && (
