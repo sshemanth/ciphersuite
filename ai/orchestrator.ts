@@ -924,36 +924,43 @@ export async function processStatelessChat(
   }
 
   // 3. Match Intent & Evaluate Pre-flight RBAC Boundary
-  const manualMatch = /\b(?:manually|by\s+myself|myself|how\s+to\s+(?:add|create|make|open)\s+manually|how\s+(?:do|can)\s+i\s+(?:add|create|make|open))\s+([a-zA-Z\s]+)/i.exec(latestPrompt);
-  if (manualMatch) {
-    const topic = manualMatch[1].toLowerCase();
-    if (topic.includes('invoice') || topic.includes('bill')) {
+  const wantsManualGuidance = /\b(?:how\s+(?:do\s+i|can\s+i|to)\s+(?:add|create|make|open|enter|record)|where\s+(?:is|can\s+i\s+find)\s+(?:the\s+)?button|manually|by\s+myself|where\s+to\s+click)\b/i.test(latestPrompt);
+  if (wantsManualGuidance) {
+    if (/\b(?:invoice|bill)\b/i.test(latestPrompt)) {
       return {
-        answer: `**To create an Invoice manually:**\n1. In the left navigation sidebar, click **Finance & Invoicing**.\n2. Click the **Invoices** tab.\n3. Click the **+ New Invoice** button in the top right.\n4. Fill in the client name, amount, tax, and due date, then click **Save**.\n\n*Alternatively, you can ask me: "Create invoice for [Client] for $[Amount]".*`,
+        answer: `**To create an Invoice manually:**\n1. In the left navigation sidebar, click **Finance & Invoicing**.\n2. Click the **Invoices** tab.\n3. Click the **+ New Invoice** button in the top right.\n4. Fill in the client name, amount, tax, and due date, then click **Save**.\n\n*Alternatively, you can instruct me: "Create invoice for [Client] for $[Amount]".*`,
         tool_calls_executed: [],
         available_tools_count: permittedTools.length,
         ephemeral_context_enforced: true,
       };
     }
-    if (topic.includes('deal') || topic.includes('sale') || topic.includes('lead')) {
+    if (/\b(?:deal|sale|lead|pipeline)\b/i.test(latestPrompt)) {
       return {
-        answer: `**To create a Deal manually:**\n1. In the left navigation sidebar, click **CRM & Sales**.\n2. Under **Deals pipeline**, click the **+ New Deal** button.\n3. Enter the deal opportunity title, account name, value, stage, and target close date, then click **Save**.\n\n*Alternatively, you can ask me: "Add deal [Title] for [Account] value [Amount]".*`,
+        answer: `**To create a Deal manually:**\n1. In the left navigation sidebar, click **CRM & Sales**.\n2. Under **Deals pipeline**, click the **+ New Deal** button.\n3. Enter the deal opportunity title, account name, value, stage, and target close date, then click **Save**.\n\n*Alternatively, you can instruct me: "Add deal [Title] for [Account] value [Amount]".*`,
         tool_calls_executed: [],
         available_tools_count: permittedTools.length,
         ephemeral_context_enforced: true,
       };
     }
-    if (topic.includes('product') || topic.includes('item') || topic.includes('stock')) {
+    if (/\b(?:product|item|stock|inventory)\b/i.test(latestPrompt)) {
       return {
-        answer: `**To add an Inventory Product manually:**\n1. In the left navigation sidebar, click **Inventory & Supply**.\n2. Click the **+ New Product** button in the top right.\n3. Enter the SKU code, item name, category, stock quantity, and unit price, then click **Save**.\n\n*Alternatively, you can ask me: "Add a product named [Name] with SKU [SKU], stock [Qty], price [Price]".*`,
+        answer: `**To add an Inventory Product manually:**\n1. In the left navigation sidebar, click **Inventory & Supply**.\n2. Click the **+ New Product** button in the top right.\n3. Enter the SKU code, item name, category, stock quantity, and unit price, then click **Save**.\n\n*Alternatively, you can instruct me: "Add a product named [Name] with SKU [SKU], stock [Qty], price [Price]".*`,
         tool_calls_executed: [],
         available_tools_count: permittedTools.length,
         ephemeral_context_enforced: true,
       };
     }
-    if (topic.includes('ticket') || topic.includes('support') || topic.includes('issue')) {
+    if (/\b(?:ticket|support|issue)\b/i.test(latestPrompt)) {
       return {
-        answer: `**To open a Support Ticket manually:**\n1. In the left navigation sidebar, click **Customer Support**.\n2. Click the **+ New Ticket** button in the top right.\n3. Enter the customer email, subject, priority (P1 to P4), and description, then click **Save**.\n\n*Alternatively, you can ask me: "Create support ticket for [Subject] priority P1".*`,
+        answer: `**To open a Support Ticket manually:**\n1. In the left navigation sidebar, click **Customer Support**.\n2. Click the **+ New Ticket** button in the top right.\n3. Enter the customer email, subject, priority (P1 to P4), and description, then click **Save**.\n\n*Alternatively, you can instruct me: "Create support ticket for [Subject] priority P1".*`,
+        tool_calls_executed: [],
+        available_tools_count: permittedTools.length,
+        ephemeral_context_enforced: true,
+      };
+    }
+    if (/\b(?:employee|staff|hire|candidate)\b/i.test(latestPrompt)) {
+      return {
+        answer: `**To add an Employee or Candidate manually:**\n1. In the left navigation sidebar, click **Human Resources** (or **Recruitment**).\n2. Click **+ New Employee** or **+ New Candidate**.\n3. Fill in name, email, department, role, and compensation, then click **Save**.\n\n*Alternatively, you can ask me to add or list them directly.*`,
         tool_calls_executed: [],
         available_tools_count: permittedTools.length,
         ephemeral_context_enforced: true,
