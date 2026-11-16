@@ -110,16 +110,16 @@ export const DEFAULT_TEMPLATES: Record<
       <tr>
         <td>Base Purchase Price (Carpet Area: {{carpetAreaSqft}} sq.ft.)</td>
         <td style="text-align: right;">Standard Tariff</td>
-        <td style="text-align: right;">\${{basePrice}}</td>
+        <td style="text-align: right;">{{currencySymbol}}{{basePrice}}</td>
       </tr>
       <tr>
         <td>Infrastructure & Development Levies</td>
         <td style="text-align: right;">Included in Package</td>
-        <td style="text-align: right;">\$0</td>
+        <td style="text-align: right;">{{currencySymbol}}0</td>
       </tr>
       <tr class="total-row">
         <td colspan="2">Total Consideration Value</td>
-        <td style="text-align: right; color: #0369a1;">\${{basePrice}}</td>
+        <td style="text-align: right; color: #0369a1;">{{currencySymbol}}{{basePrice}}</td>
       </tr>
     </tbody>
   </table>
@@ -188,11 +188,11 @@ export const DEFAULT_TEMPLATES: Record<
       <tr>
         <td>{{milestoneName}} (Unit {{unitNumber}})</td>
         <td style="text-align: right;">{{percentage}}%</td>
-        <td style="text-align: right;">\${{amount}}</td>
+        <td style="text-align: right;">{{currencySymbol}}{{amount}}</td>
       </tr>
       <tr class="total-row">
         <td colspan="2">Net Amount Due</td>
-        <td style="text-align: right; color: #2563eb;">\${{amount}}</td>
+        <td style="text-align: right; color: #2563eb;">{{currencySymbol}}{{amount}}</td>
       </tr>
     </tbody>
   </table>
@@ -258,11 +258,11 @@ export const DEFAULT_TEMPLATES: Record<
     <tbody>
       <tr>
         <td>Site Store Materials & Consumables as per requisition</td>
-        <td style="text-align: right;">\${{totalAmount}}</td>
+        <td style="text-align: right;">{{currencySymbol}}{{totalAmount}}</td>
       </tr>
       <tr class="total-row">
         <td>Total PO Amount</td>
-        <td style="text-align: right; color: #059669;">\${{totalAmount}}</td>
+        <td style="text-align: right; color: #059669;">{{currencySymbol}}{{totalAmount}}</td>
       </tr>
     </tbody>
   </table>
@@ -333,15 +333,15 @@ export const DEFAULT_TEMPLATES: Record<
         <td>{{workDescription}}</td>
         <td style="text-align: right;">{{measuredQty}}</td>
         <td style="text-align: right;">{{uom}}</td>
-        <td style="text-align: right;">\${{grossAmount}}</td>
+        <td style="text-align: right;">{{currencySymbol}}{{grossAmount}}</td>
       </tr>
       <tr>
         <td colspan="3">Retention Security Deducted ({{retentionPct}}%)</td>
-        <td style="text-align: right; color: #dc2626;">-\${{retentionAmount}}</td>
+        <td style="text-align: right; color: #dc2626;">-{{currencySymbol}}{{retentionAmount}}</td>
       </tr>
       <tr class="total-row">
         <td colspan="3">Net Certified Payable</td>
-        <td style="text-align: right; color: #d97706;">\${{netPayable}}</td>
+        <td style="text-align: right; color: #d97706;">{{currencySymbol}}{{netPayable}}</td>
       </tr>
     </tbody>
   </table>

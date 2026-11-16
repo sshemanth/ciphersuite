@@ -39,6 +39,7 @@ import {
 import React, { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Company, CustomFieldDef, IndustryVertical, UserProfile, UserRole } from '../types/bizsuite';
 import { apiRequest } from '../utils/apiClient';
+import { formatCurrency, getCurrencySymbol, WORLD_CURRENCIES } from '../utils/format';
 import { isExternalRole } from './BizSidebar';
 import { MineruDocumentAiView } from './MineruDocumentAiView';
 import { AgentesMcpHubView } from './AgentesMcpHubView';
@@ -230,14 +231,57 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
   const isMineruAllowed = isUserInternal || isTechnicalConstruction;
   const isAgentesAllowed = isUserInternal;
 
+  const isCompanyRealEstate = company.industryVertical === 'real_estate';
+  const isCompanyConstruction = company.industryVertical === 'construction';
+
   const defaultTab: 'real_estate' | 'construction' | 'customizer' | 'mineru' | 'agentes' =
-    company.industryVertical === 'construction' || isTechnicalConstruction
+    isTechnicalConstruction || isCompanyConstruction
       ? 'construction'
-      : 'real_estate';
+      : isCompanyRealEstate
+      ? 'real_estate'
+      : 'mineru';
 
   const [activeSuiteTab, setActiveSuiteTab] = useState<'real_estate' | 'construction' | 'customizer' | 'mineru' | 'agentes'>(
-    isUserInternal ? defaultTab : (isTechnicalConstruction ? 'construction' : 'real_estate')
+    defaultTab
   );
+
+  useEffect(() => {
+    if (isCompanyRealEstate && activeSuiteTab === 'construction') {
+      setActiveSuiteTab('real_estate');
+    } else if (isCompanyConstruction && activeSuiteTab === 'real_estate') {
+      setActiveSuiteTab('construction');
+    } else if (company.industryVertical === 'general' && (activeSuiteTab === 'real_estate' || activeSuiteTab === 'construction')) {
+      setActiveSuiteTab('mineru');
+    }
+  }, [company.industryVertical, activeSuiteTab, isCompanyRealEstate, isCompanyConstruction]);
+
+  const [showGuide, setShowGuide] = useState(() => {
+    try {
+      return localStorage.getItem('ciphersuite_show_guided_onboarding') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+
+  const toggleGuide = () => {
+    setShowGuide((prev) => {
+      try {
+        localStorage.setItem('ciphersuite_show_guided_onboarding', String(!prev));
+      } catch {}
+      return !prev;
+    });
+  };
+
+  // Change Category & Currency Modal state
+  const [changeCategoryModalOpen, setChangeCategoryModalOpen] = useState(false);
+  const [modalCategory, setModalCategory] = useState<IndustryVertical>(company.industryVertical || 'general');
+  const [modalCurrency, setModalCurrency] = useState<string>(company.currency || 'USD');
+  const [modalSeedData, setModalSeedData] = useState<boolean>(true);
+
+  useEffect(() => {
+    setModalCategory(company.industryVertical || 'general');
+    setModalCurrency(company.currency || 'USD');
+  }, [company.industryVertical, company.currency]);
 
   const [reSubTab, setReSubTab] = useState<'units' | 'leads' | 'schedules' | 'snags'>('units');
   const [constSubTab, setConstSubTab] = useState<'boq' | 'dpr' | 'ra_bills' | 'rfis'>('boq');
@@ -361,8 +405,12 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
     void refreshAllData();
   }, [refreshAllData]);
 
-  // Handle Switch Vertical
-  const handleSwitchVertical = async (newVertical: IndustryVertical, seedDemo = true) => {
+  // Handle Switch Category & Currency
+  const handleSwitchCategoryAndCurrency = async (
+    newVertical: IndustryVertical,
+    newCurrency: string,
+    seedDemo = true
+  ) => {
     setActionLoading(true);
     setError(null);
     setNotice(null);
@@ -370,6 +418,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
       const res = await apiRequest<{
         ok: boolean;
         industryVertical: IndustryVertical;
+        currency: string;
         terminologyMap: Record<string, string>;
         customFieldsSchema: Record<string, CustomFieldDef[]>;
         templates: DocTemplate[];
@@ -377,6 +426,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
         method: 'PUT',
         body: JSON.stringify({
           industryVertical: newVertical,
+          currency: newCurrency,
           seedVerticalData: seedDemo,
         }),
       });
@@ -384,19 +434,39 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
       if (onCompanyUpdated) {
         onCompanyUpdated({
           industryVertical: res.industryVertical,
+          currency: res.currency,
           terminologyMap: res.terminologyMap,
           customFieldsSchema: res.customFieldsSchema,
         });
       }
 
-      setNotice(`Successfully configured workspace to ${newVertical.replace('_', ' ').toUpperCase()} suite with seed demo data!`);
-      setActiveSuiteTab(newVertical === 'construction' ? 'construction' : 'real_estate');
+      setNotice(
+        `Workspace updated to ${
+          newVertical === 'real_estate'
+            ? 'Real Estate & Property'
+            : newVertical === 'construction'
+            ? 'Construction & Civil'
+            : 'General Business'
+        } (${res.currency})!`
+      );
+      setActiveSuiteTab(
+        newVertical === 'construction'
+          ? 'construction'
+          : newVertical === 'real_estate'
+          ? 'real_estate'
+          : 'mineru'
+      );
+      setChangeCategoryModalOpen(false);
       await refreshAllData();
     } catch (err) {
       setError((err as Error).message);
     } finally {
       setActionLoading(false);
     }
+  };
+
+  const handleSwitchVertical = async (newVertical: IndustryVertical, seedDemo = true) => {
+    await handleSwitchCategoryAndCurrency(newVertical, company.currency || 'USD', seedDemo);
   };
 
   // Handle Render Document Preview
@@ -494,7 +564,11 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
               <div className="flex items-center gap-2">
                 <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900">
                   {isUserInternal
-                    ? 'Industry Verticals & Portals Suite'
+                    ? isCompanyRealEstate
+                      ? 'Real Estate Hub'
+                      : isCompanyConstruction
+                      ? 'Construction Hub'
+                      : 'Smart Scanner & AI Team'
                     : user.role === 'broker'
                     ? 'Channel Partner Broker Portal'
                     : user.role === 'buyer'
@@ -506,23 +580,37 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                     : 'Architect & Consultant Portal'}
                 </h1>
                 <span className="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-100 text-slate-800 border border-slate-300">
-                  {company.industryVertical === 'real_estate'
-                    ? 'Real Estate Active'
-                    : company.industryVertical === 'construction'
-                    ? 'Construction Active'
-                    : 'General ERP'}
+                  {isCompanyRealEstate
+                    ? `Real Estate Suite · ${company.currency || 'USD'} (${getCurrencySymbol(company.currency)})`
+                    : isCompanyConstruction
+                    ? `Construction Suite · ${company.currency || 'USD'} (${getCurrencySymbol(company.currency)})`
+                    : `General ERP · ${company.currency || 'USD'} (${getCurrencySymbol(company.currency)})`}
                 </span>
               </div>
               <p className="text-xs text-slate-600 mt-1 font-medium">
                 {isUserInternal
-                  ? 'Switch company verticals, manage industry inventory, oversee external stakeholder portals, and configure zero-fork schemas.'
+                  ? isCompanyRealEstate
+                    ? 'Manage residential & commercial towers, unit inventory, broker leads, payment schedules, and handover snags.'
+                    : isCompanyConstruction
+                    ? 'Manage bill of quantities, daily progress reports, subcontractor RA bills, and drawing RFIs.'
+                    : 'Process invoices, extract data from documents, and collaborate with AI copilots.'
                   : `Signed in as ${user.fullName} (${user.email}) · Strict company isolation enforced.`}
               </p>
             </div>
           </div>
 
-          {/* Quick Actions / Refresh */}
+          {/* Quick Actions / Refresh / Category Settings */}
           <div className="flex items-center gap-2">
+            {user.role === 'admin' && (
+              <button
+                type="button"
+                onClick={() => setChangeCategoryModalOpen(true)}
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer shadow-2xs"
+              >
+                <Sliders className="w-3.5 h-3.5 text-sky-700" />
+                <span>Change Category / Currency</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={refreshAllData}
@@ -535,40 +623,10 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
           </div>
         </div>
 
-        {/* Admin Vertical Selector */}
-        {user.role === 'admin' && (
-          <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70 p-3.5 rounded-lg border">
-            <div className="flex items-center gap-2">
-              <Sliders className="w-4 h-4 text-sky-700" />
-              <span className="text-xs font-bold text-slate-900">Active Industry Vertical:</span>
-              <div className="flex items-center gap-1.5 ml-2">
-                {(['real_estate', 'construction', 'general'] as IndustryVertical[]).map((vert) => (
-                  <button
-                    key={vert}
-                    type="button"
-                    onClick={() => handleSwitchVertical(vert, true)}
-                    disabled={actionLoading}
-                    className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
-                      company.industryVertical === vert
-                        ? 'bg-blue-900 text-white shadow-xs font-bold'
-                        : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    {vert === 'real_estate' ? 'Real Estate Suite' : vert === 'construction' ? 'Construction Suite' : 'General ERP'}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <span className="text-[11px] font-mono text-slate-500">
-              Switching vertical auto-seeds units, BOQs, DPRs, templates &amp; demo records.
-            </span>
-          </div>
-        )}
-
-        {/* Suite Tabs (Internal & Technical Construction Stakeholders) */}
+        {/* Suite Tabs (Internal & Technical Construction Stakeholders) - Category Isolated */}
         {(isUserInternal || isTechnicalConstruction) && (
-          <div className="flex flex-wrap items-center gap-1 pt-2 border-t border-slate-200">
-            {isUserInternal && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-slate-200">
+            {isUserInternal && isCompanyRealEstate && (
               <button
                 type="button"
                 onClick={() => setActiveSuiteTab('real_estate')}
@@ -582,18 +640,22 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                 <span>Real Estate Suite</span>
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => setActiveSuiteTab('construction')}
-              className={`px-4 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center gap-2 ${
-                activeSuiteTab === 'construction'
-                  ? 'bg-amber-50 text-amber-900 border border-amber-300 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium'
-              }`}
-            >
-              <HardHat className="w-3.5 h-3.5 text-amber-600" />
-              <span>Construction Suite</span>
-            </button>
+
+            {(isUserInternal ? isCompanyConstruction : isTechnicalConstruction) && (
+              <button
+                type="button"
+                onClick={() => setActiveSuiteTab('construction')}
+                className={`px-4 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center gap-2 ${
+                  activeSuiteTab === 'construction'
+                    ? 'bg-amber-50 text-amber-900 border border-amber-300 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium'
+                }`}
+              >
+                <HardHat className="w-3.5 h-3.5 text-amber-600" />
+                <span>Construction Suite</span>
+              </button>
+            )}
+
             {isMineruAllowed && (
               <button
                 type="button"
@@ -605,9 +667,10 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                 }`}
               >
                 <Cpu className="w-3.5 h-3.5 text-sky-600" />
-                <span>MinerU Document AI</span>
+                <span>Smart Document Scanner</span>
               </button>
             )}
+
             {isAgentesAllowed && (
               <button
                 type="button"
@@ -619,9 +682,10 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                 }`}
               >
                 <Bot className="w-3.5 h-3.5 text-indigo-600" />
-                <span>Agentes-Chat &amp; MCP Hub</span>
+                <span>Team &amp; AI Copilot Chat</span>
               </button>
             )}
+
             {user.role === 'admin' && (
               <button
                 type="button"
@@ -633,12 +697,363 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                 }`}
               >
                 <Sliders className="w-3.5 h-3.5 text-blue-600" />
-                <span>Zero-Fork Customizer</span>
+                <span>Custom Fields &amp; Templates</span>
               </button>
             )}
           </div>
         )}
       </header>
+
+      {/* 4-Step Plain-English Guided UX Banner */}
+      <section className="bg-gradient-to-r from-slate-50 via-sky-50/50 to-slate-50 border border-slate-300 rounded-xl p-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div className="flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-lg bg-sky-600 text-white flex items-center justify-center font-bold text-sm shadow-xs">
+              ✓
+            </span>
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">
+                {isCompanyRealEstate
+                  ? 'Real Estate Quick-Start: 4 Simple Steps'
+                  : isCompanyConstruction
+                  ? 'Construction Quick-Start: 4 Simple Steps'
+                  : 'Getting Started: 4 Simple Steps'}
+              </h2>
+              <p className="text-xs text-slate-600 font-medium">
+                {isCompanyRealEstate
+                  ? 'Follow these 4 simple steps to manage property inventory, broker leads, buyer payments, and snags.'
+                  : isCompanyConstruction
+                  ? 'Follow these 4 simple steps to track site progress, material quantities, contractor bills, and drawings.'
+                  : 'Follow these 4 simple steps to scan documents, chat with AI copilot helpers, and configure templates.'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={toggleGuide}
+            className="text-xs font-semibold text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 transition-colors cursor-pointer shadow-2xs"
+          >
+            {showGuide ? 'Hide Guide' : 'Show Step-by-Step Guide'}
+          </button>
+        </div>
+
+        {showGuide && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-200/80">
+            {isCompanyRealEstate ? (
+              <>
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold flex items-center justify-center">1</span>
+                      <span className="text-xs font-bold text-slate-900">Browse or Add Units</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Review towers, flat inventory, carpet area sq.ft., and base pricing.
+                    </p>
+                  </div>
+                  <div className="pt-3 mt-2 border-t border-slate-100 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveSuiteTab('real_estate');
+                        setReSubTab('units');
+                      }}
+                      className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-2 py-1 rounded"
+                    >
+                      View Units →
+                    </button>
+                    {user.role === 'admin' && (
+                      <button
+                        type="button"
+                        onClick={() => setAddUnitModalOpen(true)}
+                        className="text-[11px] font-bold text-slate-700 hover:text-slate-900 px-2 py-1 rounded hover:bg-slate-100"
+                      >
+                        + Add Unit
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold flex items-center justify-center">2</span>
+                      <span className="text-xs font-bold text-slate-900">Register Broker Leads</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Record channel partner prospective buyers and calculate brokerage commission.
+                    </p>
+                  </div>
+                  <div className="pt-3 mt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveSuiteTab('real_estate');
+                        setReSubTab('leads');
+                      }}
+                      className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-2 py-1 rounded"
+                    >
+                      Go to Broker Leads →
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold flex items-center justify-center">3</span>
+                      <span className="text-xs font-bold text-slate-900">Payments &amp; Cost Sheets</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Inspect buyer milestone schedules and 1-click print official quotation cost sheets.
+                    </p>
+                  </div>
+                  <div className="pt-3 mt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveSuiteTab('real_estate');
+                        setReSubTab('schedules');
+                      }}
+                      className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-2 py-1 rounded"
+                    >
+                      Payment Schedules →
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold flex items-center justify-center">4</span>
+                      <span className="text-xs font-bold text-slate-900">Scan Docs or Ask AI</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Scan agreements to extract tables, or chat with AI copilot for instant assistance.
+                    </p>
+                  </div>
+                  <div className="pt-3 mt-2 border-t border-slate-100 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setActiveSuiteTab('mineru')}
+                      className="text-[11px] font-bold text-sky-700 hover:text-sky-900 bg-sky-50 px-2 py-1 rounded"
+                    >
+                      Scan Doc →
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSuiteTab('agentes')}
+                      className="text-[11px] font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 px-2 py-1 rounded"
+                    >
+                      Ask AI →
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : isCompanyConstruction ? (
+              <>
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold flex items-center justify-center">1</span>
+                      <span className="text-xs font-bold text-slate-900">Review BOQ Materials</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Inspect structural materials (Concrete, Steel, PCC) and site store stock.
+                    </p>
+                  </div>
+                  <div className="pt-3 mt-2 border-t border-slate-100 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveSuiteTab('construction');
+                        setConstSubTab('boq');
+                      }}
+                      className="text-[11px] font-bold text-amber-700 hover:text-amber-900 bg-amber-50 px-2 py-1 rounded"
+                    >
+                      View BOQ →
+                    </button>
+                    {user.role === 'admin' && (
+                      <button
+                        type="button"
+                        onClick={() => setAddBoqModalOpen(true)}
+                        className="text-[11px] font-bold text-slate-700 hover:text-slate-900 px-2 py-1 rounded hover:bg-slate-100"
+                      >
+                        + Add BOQ
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold flex items-center justify-center">2</span>
+                      <span className="text-xs font-bold text-slate-900">Daily Site Progress (DPR)</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Submit site execution, labour muster roll, weather, and photos daily.
+                    </p>
+                  </div>
+                  <div className="pt-3 mt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveSuiteTab('construction');
+                        setConstSubTab('dpr');
+                      }}
+                      className="text-[11px] font-bold text-amber-700 hover:text-amber-900 bg-amber-50 px-2 py-1 rounded"
+                    >
+                      Log Progress →
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold flex items-center justify-center">3</span>
+                      <span className="text-xs font-bold text-slate-900">Contractor Bills (RA)</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Certify measurement sheets with automatic 5% retention deductions.
+                    </p>
+                  </div>
+                  <div className="pt-3 mt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveSuiteTab('construction');
+                        setConstSubTab('ra_bills');
+                      }}
+                      className="text-[11px] font-bold text-amber-700 hover:text-amber-900 bg-amber-50 px-2 py-1 rounded"
+                    >
+                      Review RA Bills →
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold flex items-center justify-center">4</span>
+                      <span className="text-xs font-bold text-slate-900">Drawings &amp; Document AI</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Track architect inspection checklists and scan supplier invoices to stock.
+                    </p>
+                  </div>
+                  <div className="pt-3 mt-2 border-t border-slate-100 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveSuiteTab('construction');
+                        setConstSubTab('rfis');
+                      }}
+                      className="text-[11px] font-bold text-amber-700 hover:text-amber-900 bg-amber-50 px-2 py-1 rounded"
+                    >
+                      Drawings RFIs →
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSuiteTab('mineru')}
+                      className="text-[11px] font-bold text-sky-700 hover:text-sky-900 bg-sky-50 px-2 py-1 rounded"
+                    >
+                      Scan Bills →
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-5 h-5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-bold flex items-center justify-center">1</span>
+                      <span className="text-xs font-bold text-slate-900">Choose Business Category</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Tailor your workspace to Real Estate, Construction, or General Services.
+                    </p>
+                  </div>
+                  <div className="pt-3 mt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => setChangeCategoryModalOpen(true)}
+                      className="text-[11px] font-bold text-sky-700 hover:text-sky-900 bg-sky-50 px-2 py-1 rounded"
+                    >
+                      Change Category →
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-5 h-5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-bold flex items-center justify-center">2</span>
+                      <span className="text-xs font-bold text-slate-900">Smart Document Scanner</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Extract structured data from PDF invoices, bills, and contracts in seconds.
+                    </p>
+                  </div>
+                  <div className="pt-3 mt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => setActiveSuiteTab('mineru')}
+                      className="text-[11px] font-bold text-sky-700 hover:text-sky-900 bg-sky-50 px-2 py-1 rounded"
+                    >
+                      Scan Document →
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-5 h-5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-bold flex items-center justify-center">3</span>
+                      <span className="text-xs font-bold text-slate-900">Team &amp; AI Copilot Chat</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Coordinate with staff and AI helpers with strict approval gates for money and stock.
+                    </p>
+                  </div>
+                  <div className="pt-3 mt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => setActiveSuiteTab('agentes')}
+                      className="text-[11px] font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 px-2 py-1 rounded"
+                    >
+                      Open AI Chat →
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-bold flex items-center justify-center">4</span>
+                      <span className="text-xs font-bold text-slate-900">Custom Fields &amp; Templates</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Add custom business attributes and brand your document print templates.
+                    </p>
+                  </div>
+                  <div className="pt-3 mt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => setActiveSuiteTab('customizer')}
+                      className="text-[11px] font-bold text-blue-700 hover:text-blue-900 bg-blue-50 px-2 py-1 rounded"
+                    >
+                      Customize Fields →
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+      </section>
 
       {/* Alerts */}
       {error && (
@@ -655,9 +1070,9 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
       )}
 
       {/* ========================================================================= */}
-      {/* 1. REAL ESTATE SUITE (Internal + Broker + Buyer)                          */}
+      {/* 1. REAL ESTATE SUITE (Strictly Isolated to Real Estate Companies)          */}
       {/* ========================================================================= */}
-      {(isUserInternal ? activeSuiteTab === 'real_estate' : ['broker', 'buyer'].includes(user.role)) && (
+      {(isUserInternal ? (isCompanyRealEstate && activeSuiteTab === 'real_estate') : ['broker', 'buyer'].includes(user.role)) && (
         <div className="space-y-6">
           {/* Sub Navigation for Internal Roles */}
           {isUserInternal && (
@@ -801,7 +1216,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                             <div className="flex justify-between">
                               <span className="text-slate-600">Base Price:</span>
                               <span className="font-mono font-bold text-slate-950">
-                                ${Number(unit.base_price).toLocaleString()}
+                                {formatCurrency(unit.base_price, false, company.currency)}
                               </span>
                             </div>
                             {unit.booked_by_buyer_name && (
@@ -893,6 +1308,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                 user={user}
                 leads={reLeads}
                 units={reUnits}
+                currency={company.currency}
                 customFieldsDefs={customFieldsSchema.re_broker_leads || []}
                 onLeadRegistered={loadRealEstateData}
               />
@@ -947,7 +1363,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                             <td className="py-3 px-4 font-medium text-slate-900">{sched.buyer_name}</td>
                             <td className="py-3 px-4 font-mono text-slate-700">{sched.due_date}</td>
                             <td className="py-3 px-4 font-mono font-bold text-slate-950">
-                              ${Number(sched.amount).toLocaleString()}
+                              {formatCurrency(sched.amount, false, company.currency)}
                             </td>
                             <td className="py-3 px-4">
                               <span
@@ -1020,9 +1436,9 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
       )}
 
       {/* ========================================================================= */}
-      {/* 2. CONSTRUCTION SUITE (Internal + Site Engineer + Vendor + Architect)     */}
+      {/* 2. CONSTRUCTION SUITE (Strictly Isolated to Construction Companies)       */}
       {/* ========================================================================= */}
-      {(isUserInternal || isTechnicalConstruction ? activeSuiteTab === 'construction' : false) && (
+      {(isUserInternal ? (isCompanyConstruction && activeSuiteTab === 'construction') : isTechnicalConstruction) && (
         <div className="space-y-6">
           {/* Sub Navigation for Internal Roles */}
           {isUserInternal && (
@@ -1149,7 +1565,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                                 </div>
                               </td>
                               <td className="py-3 px-4 font-mono text-slate-900">
-                                ${Number(item.unit_rate).toFixed(2)}
+                                {formatCurrency(item.unit_rate, false, company.currency)}
                               </td>
                               <td className="py-3 px-4 font-mono font-bold text-slate-900">
                                 {Number(item.site_store_stock).toLocaleString()} {item.uom}
@@ -1187,6 +1603,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                 user={user}
                 raBills={constRaBills}
                 purchaseOrders={purchaseOrders}
+                currency={company.currency}
                 customFieldsDefs={customFieldsSchema.const_ra_bills || []}
                 onRaBillSubmitted={loadConstructionData}
                 onRenderDocument={handleRenderDocument}
@@ -1461,6 +1878,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
       {addUnitModalOpen && (
         <AddUnitModal
           customFieldsDefs={customFieldsSchema.re_units || []}
+          currency={company.currency}
           onClose={() => setAddUnitModalOpen(false)}
           onAdded={() => {
             setAddUnitModalOpen(false);
@@ -1474,6 +1892,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
       {addBoqModalOpen && (
         <AddBoqModal
           customFieldsDefs={customFieldsSchema.const_boq_items || []}
+          currency={company.currency}
           onClose={() => setAddBoqModalOpen(false)}
           onAdded={() => {
             setAddBoqModalOpen(false);
@@ -1481,6 +1900,182 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
             void loadConstructionData();
           }}
         />
+      )}
+
+      {/* Modal: Change Category / Currency */}
+      {changeCategoryModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Change Workspace Category and Currency"
+        >
+          <div className="relative w-full max-w-xl bg-white rounded-xl shadow-2xl border border-slate-300 flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+              <div className="flex items-center gap-2.5">
+                <Sliders className="w-5 h-5 text-sky-700" />
+                <h3 className="font-display text-base font-bold text-slate-900">
+                  Workspace Category &amp; Operating Currency
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setChangeCategoryModalOpen(false)}
+                className="p-1 rounded text-slate-500 hover:text-slate-800 hover:bg-slate-200"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleSwitchCategoryAndCurrency(modalCategory, modalCurrency, modalSeedData);
+              }}
+              className="p-6 space-y-5"
+            >
+              <div>
+                <label className="block text-xs font-bold text-slate-900 mb-2">
+                  1. Choose Your Primary Business Category
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setModalCategory('general')}
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                      modalCategory === 'general'
+                        ? 'border-sky-500 bg-sky-50/70 ring-2 ring-sky-500/20 shadow-xs'
+                        : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center">
+                          <Layers className="w-4 h-4" />
+                        </span>
+                        {modalCategory === 'general' && (
+                          <span className="w-4 h-4 rounded-full bg-sky-600 text-white flex items-center justify-center">
+                            <Check className="w-2.5 h-2.5 stroke-[3]" />
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs font-bold text-slate-900">General Business</div>
+                      <div className="text-[11px] text-slate-500 mt-1 leading-snug">
+                        Sales, Invoicing, Inventory &amp; HR
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setModalCategory('real_estate')}
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                      modalCategory === 'real_estate'
+                        ? 'border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-500/20 shadow-xs'
+                        : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                          <Building2 className="w-4 h-4" />
+                        </span>
+                        {modalCategory === 'real_estate' && (
+                          <span className="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center">
+                            <Check className="w-2.5 h-2.5 stroke-[3]" />
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs font-bold text-slate-900">Real Estate Suite</div>
+                      <div className="text-[11px] text-slate-500 mt-1 leading-snug">
+                        Towers, Units, Leads &amp; Buyer Payments
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setModalCategory('construction')}
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                      modalCategory === 'construction'
+                        ? 'border-amber-500 bg-amber-50/70 ring-2 ring-amber-500/20 shadow-xs'
+                        : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+                          <HardHat className="w-4 h-4" />
+                        </span>
+                        {modalCategory === 'construction' && (
+                          <span className="w-4 h-4 rounded-full bg-amber-600 text-white flex items-center justify-center">
+                            <Check className="w-2.5 h-2.5 stroke-[3]" />
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs font-bold text-slate-900">Construction Suite</div>
+                      <div className="text-[11px] text-slate-500 mt-1 leading-snug">
+                        BOQ, Site DPR, Contractor Bills &amp; RFIs
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="modal-operating-currency" className="block text-xs font-bold text-slate-900 mb-1">
+                  2. Operating Currency (Worldwide)
+                </label>
+                <select
+                  id="modal-operating-currency"
+                  value={modalCurrency}
+                  onChange={(e) => setModalCurrency(e.target.value)}
+                  className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm text-slate-900 font-medium transition-all focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7] cursor-pointer"
+                >
+                  {WORLD_CURRENCIES.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Updates currency formatting and symbols across all tables, forms, and documents.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-lg border border-slate-200">
+                <input
+                  id="modal-seed-checkbox"
+                  type="checkbox"
+                  checked={modalSeedData}
+                  onChange={(e) => setModalSeedData(e.target.checked)}
+                  className="w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500"
+                />
+                <label htmlFor="modal-seed-checkbox" className="text-xs font-medium text-slate-700 cursor-pointer">
+                  Auto-seed sample records &amp; documents for the chosen category
+                </label>
+              </div>
+
+              <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setChangeCategoryModalOpen(false)}
+                  disabled={actionLoading}
+                  className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={actionLoading}
+                  className="px-4 py-2 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-bold transition-colors cursor-pointer shadow-xs disabled:opacity-50"
+                >
+                  {actionLoading ? 'Updating Workspace...' : 'Save & Update Workspace'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -1495,12 +2090,14 @@ function BrokerLeadsManager({
   user,
   leads,
   units,
+  currency,
   customFieldsDefs,
   onLeadRegistered,
 }: {
   user: UserProfile;
   leads: ReBrokerLead[];
   units: ReUnit[];
+  currency?: string;
   customFieldsDefs: CustomFieldDef[];
   onLeadRegistered: () => void;
 }) {
@@ -1639,7 +2236,9 @@ function BrokerLeadsManager({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-900 mb-1">Estimated Deal Value ($)</label>
+            <label className="block text-xs font-bold text-slate-900 mb-1">
+              Estimated Deal Value ({getCurrencySymbol(currency).trim()})
+            </label>
             <input
               type="number"
               value={dealValue}
@@ -1659,7 +2258,7 @@ function BrokerLeadsManager({
                 className="w-24 h-9 px-3 rounded-lg border border-slate-300 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
               />
               <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1.5 rounded-lg border border-emerald-300 whitespace-nowrap">
-                Est. Brokerage: ${estimatedCommission.toLocaleString()}
+                Est. Brokerage: {formatCurrency(estimatedCommission, false, currency)}
               </span>
             </div>
           </div>
@@ -1750,10 +2349,10 @@ function BrokerLeadsManager({
                     </td>
                     <td className="py-3 px-4 font-medium text-slate-800">{lead.interested_project}</td>
                     <td className="py-3 px-4 font-mono font-bold text-slate-950">
-                      ${Number(lead.deal_value).toLocaleString()}
+                      {formatCurrency(lead.deal_value, false, currency)}
                     </td>
                     <td className="py-3 px-4 font-mono font-bold text-emerald-800">
-                      ${Number(lead.commission_amount).toLocaleString()}
+                      {formatCurrency(lead.commission_amount, false, currency)}
                       <span className="block text-[10px] text-slate-500 font-normal">({lead.commission_pct}%)</span>
                     </td>
                     <td className="py-3 px-4">
@@ -2236,6 +2835,7 @@ function VendorRaBillManager({
   user,
   raBills,
   purchaseOrders,
+  currency,
   customFieldsDefs,
   onRaBillSubmitted,
   onRenderDocument,
@@ -2244,6 +2844,7 @@ function VendorRaBillManager({
   user: UserProfile;
   raBills: ConstRaBill[];
   purchaseOrders: InvPurchaseOrder[];
+  currency?: string;
   customFieldsDefs: CustomFieldDef[];
   onRaBillSubmitted: () => void;
   onRenderDocument: (type: 'purchase_order' | 'ra_bill', id: string) => void;
@@ -2329,7 +2930,7 @@ function VendorRaBillManager({
                     <td className="py-3 px-4 font-semibold text-slate-900">{po.supplier_name}</td>
                     <td className="py-3 px-4 font-mono text-slate-600">{po.expected_date}</td>
                     <td className="py-3 px-4 font-mono font-bold text-slate-950">
-                      ${Number(po.total_amount).toLocaleString()}
+                      {formatCurrency(po.total_amount, false, currency)}
                     </td>
                     <td className="py-3 px-4">
                       <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-800 border border-slate-300">
@@ -2439,7 +3040,9 @@ function VendorRaBillManager({
         <div className="p-3.5 bg-slate-50 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">Gross Amount ($)</label>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                Gross Amount ({getCurrencySymbol(currency).trim()})
+              </label>
               <input
                 type="number"
                 value={grossAmount}
@@ -2462,7 +3065,7 @@ function VendorRaBillManager({
           <div className="text-right">
             <span className="block text-[11px] font-bold text-slate-600">Net Payable Claim:</span>
             <span className="text-base font-mono font-bold text-blue-900">
-              ${netPayable.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              {formatCurrency(netPayable, false, currency)}
             </span>
           </div>
         </div>
@@ -2514,13 +3117,13 @@ function VendorRaBillManager({
                     <td className="py-3 px-4 font-semibold text-slate-900">{bill.vendor_name}</td>
                     <td className="py-3 px-4 text-slate-800 font-medium">{bill.work_description}</td>
                     <td className="py-3 px-4 font-mono font-bold text-slate-900">
-                      ${Number(bill.gross_amount).toLocaleString()}
+                      {formatCurrency(bill.gross_amount, false, currency)}
                     </td>
                     <td className="py-3 px-4 font-mono text-slate-600">
-                      {bill.retention_pct}% (${(Number(bill.gross_amount) * (Number(bill.retention_pct) / 100)).toLocaleString()})
+                      {bill.retention_pct}% ({formatCurrency(Number(bill.gross_amount) * (Number(bill.retention_pct) / 100), false, currency)})
                     </td>
                     <td className="py-3 px-4 font-mono font-bold text-emerald-800">
-                      ${Number(bill.net_payable).toLocaleString()}
+                      {formatCurrency(bill.net_payable, false, currency)}
                     </td>
                     <td className="py-3 px-4">
                       <span
@@ -3208,10 +3811,12 @@ function HtmlTemplateEditor({
 // --- 9. Modal: Add Unit Form ---
 function AddUnitModal({
   customFieldsDefs,
+  currency,
   onClose,
   onAdded,
 }: {
   customFieldsDefs: CustomFieldDef[];
+  currency?: string;
   onClose: () => void;
   onAdded: () => void;
 }) {
@@ -3332,7 +3937,9 @@ function AddUnitModal({
               />
             </div>
             <div>
-              <label className="block font-bold text-slate-900 mb-1">Base Price ($)</label>
+              <label className="block font-bold text-slate-900 mb-1">
+                Base Price ({getCurrencySymbol(currency).trim()})
+              </label>
               <input
                 type="number"
                 value={basePrice}
@@ -3380,10 +3987,12 @@ function AddUnitModal({
 // --- 10. Modal: Add BOQ Item Form ---
 function AddBoqModal({
   customFieldsDefs,
+  currency,
   onClose,
   onAdded,
 }: {
   customFieldsDefs: CustomFieldDef[];
+  currency?: string;
   onClose: () => void;
   onAdded: () => void;
 }) {
@@ -3488,7 +4097,9 @@ function AddBoqModal({
               />
             </div>
             <div>
-              <label className="block font-bold text-slate-900 mb-1">Unit Rate ($)</label>
+              <label className="block font-bold text-slate-900 mb-1">
+                Unit Rate ({getCurrencySymbol(currency).trim()})
+              </label>
               <input
                 type="number"
                 value={unitRate}

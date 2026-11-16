@@ -23,6 +23,7 @@ import {
 import React, { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { Company, UserProfile } from '../types/bizsuite';
 import { apiRequest } from '../utils/apiClient';
+import { formatCurrency } from '../utils/format';
 
 export type DocCategory = 'construction_boq' | 'vendor_gst_invoice' | 'real_estate_agreement';
 
@@ -172,7 +173,7 @@ export function MineruDocumentAiView({
     setContentBase64(preset.sampleBase64);
     setProjectName(preset.projectName);
     setUploadedFileMeta(null);
-    onNotice?.(`Loaded sample preset: "${preset.fileName}". Click 'Parse with MinerU V1' to execute.`);
+    onNotice?.(`Loaded sample preset: "${preset.fileName}". Click 'Scan Document & Extract Tables' to begin.`);
   };
 
   // Handle local file upload (converts to base64)
@@ -223,13 +224,13 @@ export function MineruDocumentAiView({
 
       if (res.ok && res.document) {
         onNotice?.(
-          `Document "${res.document.file_name}" parsed successfully. Ephemeral scratch memory (0o600) purged.`
+          `Document "${res.document.file_name}" scanned successfully. Structured tables extracted into your workspace.`
         );
         await loadDocuments();
         setSelectedDocId(res.document.id);
       }
     } catch (err: any) {
-      onError?.(err.message || 'MinerU document parsing failed.');
+      onError?.(err.message || 'Document scanning failed.');
     } finally {
       setParsing(false);
     }
@@ -308,16 +309,15 @@ export function MineruDocumentAiView({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="font-display text-lg font-bold text-slate-900">
-                  MinerU Document AI &amp; Table Extraction
+                  Smart Document Scanner &amp; Table Reader
                 </h2>
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-100 text-emerald-950 border border-emerald-300">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
-                  <span>opendatalab/mineru-kit:v1 · Internal Docker Backplane · Ephemeral 0o600 Scratch Purged</span>
+                  <span>Automatically reads PDFs &amp; invoices into tables · Temporary files auto-deleted for privacy</span>
                 </span>
               </div>
               <p className="text-xs text-slate-600 mt-0.5">
-                Stateless multi-modal OCR ingestion for complex civil BOQs, GST vendor invoices, and property purchase agreements.
-                Uploaded artifacts are processed inside sandboxed temporary files with strict 0o600 file modes and instantly purged upon structured JSON &amp; Markdown extraction.
+                Automatically convert complex construction BOQs, vendor invoices, or property contracts into structured tables and markdown. Temporary files are immediately deleted after scanning to guarantee privacy.
               </p>
             </div>
           </div>
@@ -508,12 +508,12 @@ export function MineruDocumentAiView({
               {parsing ? (
                 <>
                   <RefreshCw className="w-4 h-4 animate-spin text-sky-200" />
-                  <span>Processing with MinerU V1 &amp; Purging Scratch...</span>
+                  <span>Processing &amp; Extracting Tables...</span>
                 </>
               ) : (
                 <>
                   <Cpu className="w-4 h-4 text-sky-300" />
-                  <span>Parse with MinerU V1 &amp; Purge Temp</span>
+                  <span>Scan Document &amp; Extract Tables</span>
                 </>
               )}
             </button>
@@ -527,7 +527,7 @@ export function MineruDocumentAiView({
           <div className="flex items-center gap-2">
             <Table className="w-4 h-4 text-slate-700" />
             <h3 className="font-display text-sm font-bold text-slate-900 uppercase tracking-wider">
-              Tenant-Isolated Parsed Documents ({documents.length})
+              Scanned Documents &amp; Tables ({documents.length})
             </h3>
           </div>
 
@@ -662,11 +662,11 @@ export function MineruDocumentAiView({
                       )}
                       {selectedDoc.metadata.total_amount !== undefined && (
                         <span className="px-2.5 py-1 rounded-md text-[11px] font-mono bg-purple-50 text-purple-900 border border-purple-200">
-                          Total Extracted: <strong>₹{Number(selectedDoc.metadata.total_amount).toLocaleString()}</strong>
+                          Total Extracted: <strong>{formatCurrency(Number(selectedDoc.metadata.total_amount), false, company.currency)}</strong>
                         </span>
                       )}
                       <span className="px-2.5 py-1 rounded-md text-[11px] font-mono bg-slate-100 text-slate-800 border border-slate-200">
-                        Stateless Purge: <strong>0o600 Verified Clean</strong>
+                        Privacy Status: <strong>Temporary Files Purged</strong>
                       </span>
                     </div>
                   )}
@@ -728,7 +728,7 @@ export function MineruDocumentAiView({
                                         }`}
                                       >
                                         {isAmount
-                                          ? `₹${val.toLocaleString()}`
+                                          ? formatCurrency(val, false, company.currency)
                                           : val !== undefined && val !== null
                                           ? String(val)
                                           : '—'}

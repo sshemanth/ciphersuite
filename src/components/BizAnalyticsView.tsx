@@ -1,9 +1,9 @@
-import { ArrowRight, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Building2, Check, HardHat, Layers, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { DEPARTMENT_VISUALS } from '../config/departmentVisuals';
 import { AnalyticsSummary, Company, ModuleKey, UserProfile } from '../types/bizsuite';
 import { apiRequest } from '../utils/apiClient';
-import { formatCurrency } from '../utils/format';
+import { formatCurrency, getCurrencySymbol } from '../utils/format';
 import { WorkspaceView } from './BizSidebar';
 import { IsometricImage } from './IsometricImage';
 
@@ -30,6 +30,22 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showGuide, setShowGuide] = useState(() => {
+    try {
+      return localStorage.getItem('ciphersuite_show_guided_onboarding') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+
+  const toggleGuide = () => {
+    setShowGuide((prev) => {
+      try {
+        localStorage.setItem('ciphersuite_show_guided_onboarding', String(!prev));
+      } catch {}
+      return !prev;
+    });
+  };
 
   useEffect(() => {
     let active = true;
@@ -108,6 +124,15 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
               <span>{company.industry}</span>
               <span aria-hidden="true">·</span>
               <span className="tabular-nums font-semibold">{permittedModules.length} floors</span>
+              <span aria-hidden="true">·</span>
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-200 text-slate-800 border border-slate-300">
+                {company.industryVertical === 'real_estate'
+                  ? 'Real Estate Suite'
+                  : company.industryVertical === 'construction'
+                  ? 'Construction Suite'
+                  : 'General ERP'}{' '}
+                · {company.currency || 'USD'} ({getCurrencySymbol(company.currency)})
+              </span>
             </div>
             <h1 className="font-display text-2xl sm:text-[30px] font-bold leading-tight tracking-[-0.015em] text-slate-900 mt-1">
               {summary.companyName}
@@ -141,6 +166,304 @@ export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsView
           )}
         </div>
       </div>
+
+      {/* Plain-English Guided Onboarding Banner */}
+      <section className="bg-gradient-to-r from-slate-50 via-sky-50/50 to-slate-50 border border-slate-300 rounded-xl p-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div className="flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-lg bg-sky-600 text-white flex items-center justify-center font-bold text-sm shadow-xs">
+              ✓
+            </span>
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">
+                {company.industryVertical === 'real_estate'
+                  ? 'Real Estate Quick-Start: 4 Simple Steps'
+                  : company.industryVertical === 'construction'
+                  ? 'Construction Quick-Start: 4 Simple Steps'
+                  : 'Getting Started: 4 Simple Steps'}
+              </h2>
+              <p className="text-xs text-slate-600 font-medium">
+                {company.industryVertical === 'real_estate'
+                  ? 'Manage your towers, units, broker commissions, and buyer schedules in 4 simple steps.'
+                  : company.industryVertical === 'construction'
+                  ? 'Track structural BOQ, daily progress reports, subcontractor bills, and RFIs in 4 simple steps.'
+                  : 'Master sales deals, invoicing, stock inventory, and AI document scanning in 4 simple steps.'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={toggleGuide}
+            className="text-xs font-semibold text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 transition-colors cursor-pointer shadow-2xs"
+          >
+            {showGuide ? 'Hide Guide' : 'Show Step-by-Step Guide'}
+          </button>
+        </div>
+
+        {showGuide && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-200/80">
+            {company.industryVertical === 'real_estate' ? (
+              <>
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold flex items-center justify-center">1</span>
+                      <span className="text-xs font-bold text-slate-900">Explore Property Units</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Inspect flat inventory across towers with carpet area and pricing in {company.currency || 'USD'}.
+                    </p>
+                  </div>
+                  <div className="pt-3 mt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('verticals')}
+                      className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-2 py-1 rounded"
+                    >
+                      View Units →
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold flex items-center justify-center">2</span>
+                      <span className="text-xs font-bold text-slate-900">Register Broker Leads</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Record channel partner prospective buyers and track brokerage commissions.
+                    </p>
+                  </div>
+                  <div className="pt-3 mt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('verticals')}
+                      className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-2 py-1 rounded"
+                    >
+                      Broker Leads →
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold flex items-center justify-center">3</span>
+                      <span className="text-xs font-bold text-slate-900">Payment Schedules</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Track buyer installment due dates and 1-click print official cost sheets.
+                    </p>
+                  </div>
+                  <div className="pt-3 mt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('verticals')}
+                      className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-2 py-1 rounded"
+                    >
+                      Payment Schedules →
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold flex items-center justify-center">4</span>
+                      <span className="text-xs font-bold text-slate-900">Smart Document AI</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Scan purchase agreements into tables and ask AI Copilot for availability.
+                    </p>
+                  </div>
+                  <div className="pt-3 mt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('verticals')}
+                      className="text-[11px] font-bold text-sky-700 hover:text-sky-900 bg-sky-50 px-2 py-1 rounded"
+                    >
+                      Open Scanner →
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : company.industryVertical === 'construction' ? (
+              <>
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold flex items-center justify-center">1</span>
+                      <span className="text-xs font-bold text-slate-900">Review BOQ Materials</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Inspect structural material quantities (RCC, Steel) and site store stock.
+                    </p>
+                  </div>
+                  <div className="pt-3 mt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('verticals')}
+                      className="text-[11px] font-bold text-amber-700 hover:text-amber-900 bg-amber-50 px-2 py-1 rounded"
+                    >
+                      View BOQ →
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold flex items-center justify-center">2</span>
+                      <span className="text-xs font-bold text-slate-900">Daily Site Progress (DPR)</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Log daily site execution, worker headcounts, weather, and photos.
+                    </p>
+                  </div>
+                  <div className="pt-3 mt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('verticals')}
+                      className="text-[11px] font-bold text-amber-700 hover:text-amber-900 bg-amber-50 px-2 py-1 rounded"
+                    >
+                      Daily Progress →
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold flex items-center justify-center">3</span>
+                      <span className="text-xs font-bold text-slate-900">Contractor Bills (RA)</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Certify subcontractor measurement sheets with automatic retention withholding.
+                    </p>
+                  </div>
+                  <div className="pt-3 mt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('verticals')}
+                      className="text-[11px] font-bold text-amber-700 hover:text-amber-900 bg-amber-50 px-2 py-1 rounded"
+                    >
+                      Review RA Bills →
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold flex items-center justify-center">4</span>
+                      <span className="text-xs font-bold text-slate-900">Drawings &amp; Document AI</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Track architect inspection checklists and scan supplier invoices into stock.
+                    </p>
+                  </div>
+                  <div className="pt-3 mt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('verticals')}
+                      className="text-[11px] font-bold text-amber-700 hover:text-amber-900 bg-amber-50 px-2 py-1 rounded"
+                    >
+                      Drawings RFIs →
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-5 h-5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-bold flex items-center justify-center">1</span>
+                      <span className="text-xs font-bold text-slate-900">Sales &amp; Deals</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Track leads, proposals, and customer contract values.
+                    </p>
+                  </div>
+                  <div className="pt-3 mt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('crm')}
+                      className="text-[11px] font-bold text-sky-700 hover:text-sky-900 bg-sky-50 px-2 py-1 rounded"
+                    >
+                      Go to CRM →
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-5 h-5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-bold flex items-center justify-center">2</span>
+                      <span className="text-xs font-bold text-slate-900">Finance &amp; Invoices</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Generate customer invoices and track revenue collections.
+                    </p>
+                  </div>
+                  <div className="pt-3 mt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('finance')}
+                      className="text-[11px] font-bold text-sky-700 hover:text-sky-900 bg-sky-50 px-2 py-1 rounded"
+                    >
+                      Go to Finance →
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-5 h-5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-bold flex items-center justify-center">3</span>
+                      <span className="text-xs font-bold text-slate-900">Inventory &amp; Orders</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Monitor product quantities, reorder points, and purchase orders.
+                    </p>
+                  </div>
+                  <div className="pt-3 mt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('inventory')}
+                      className="text-[11px] font-bold text-sky-700 hover:text-sky-900 bg-sky-50 px-2 py-1 rounded"
+                    >
+                      Go to Inventory →
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-5 h-5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-bold flex items-center justify-center">4</span>
+                      <span className="text-xs font-bold text-slate-900">Smart Document AI</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Scan vendor bills into tables and collaborate with AI assistants.
+                    </p>
+                  </div>
+                  <div className="pt-3 mt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('verticals')}
+                      className="text-[11px] font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 px-2 py-1 rounded"
+                    >
+                      Open Hub →
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+      </section>
 
       {/* Dynamic Permitted KPI Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-6">

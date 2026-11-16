@@ -233,7 +233,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         return;
       }
       const fields: Record<string, number> = req.path.startsWith('/auth/')
-        ? { email: 254, password: 128, companyName: 200, industry: 200, fullName: 200 }
+        ? { email: 254, password: 128, companyName: 200, industry: 200, fullName: 200, industryVertical: 50, currency: 10 }
         : req.path.startsWith('/payments/') || req.path === '/contact'
           ? { name: 200, email: 254, companyName: 200, phone: 50, inquiryType: 200,
               message: 5000, inquiryId: 200, paymentId: 200, paymentMethod: 50, currency: 3 }
@@ -550,7 +550,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         `SELECT s.token_hash, s.expires_at,
                 u.id as u_id, u.company_id as u_company_id, u.email, u.full_name, u.role, u.allowed_modules, u.created_at as u_created_at,
                 c.id as c_id, c.name as c_name, c.slug as c_slug, c.industry as c_industry,
-                c.industry_vertical as c_industry_vertical, c.terminology_map as c_terminology_map,
+                c.industry_vertical as c_industry_vertical, c.currency as c_currency, c.terminology_map as c_terminology_map,
                 c.custom_fields_schema as c_custom_fields_schema, c.created_at as c_created_at
          FROM sessions s
          JOIN users u ON u.id = s.user_id
@@ -592,6 +592,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         slug: row.c_slug,
         industry: row.c_industry,
         industryVertical: (row.c_industry_vertical as IndustryVertical) || 'general',
+        currency: row.c_currency || 'USD',
         terminologyMap: parseJsonSafe(row.c_terminology_map, {}),
         customFieldsSchema: parseJsonSafe(row.c_custom_fields_schema, {}),
         createdAt: row.c_created_at,
@@ -761,13 +762,14 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       return;
     }
 
-    const { companyName, industry, fullName, email, password, industryVertical } = req.body as {
+    const { companyName, industry, fullName, email, password, industryVertical, currency } = req.body as {
       companyName?: string;
       industry?: string;
       fullName?: string;
       email?: string;
       password?: string;
       industryVertical?: IndustryVertical;
+      currency?: string;
     };
 
     if (!companyName?.trim() || companyName.trim().length < 2 || /^(.)\1+$/.test(companyName.trim())) {
@@ -808,6 +810,10 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       industryVertical === 'real_estate' || industryVertical === 'construction'
         ? industryVertical
         : 'general';
+    const validCurrency =
+      typeof currency === 'string' && /^[A-Z]{3,4}$/.test(currency.trim().toUpperCase())
+        ? currency.trim().toUpperCase()
+        : 'USD';
     const terminology = DEFAULT_TERMINOLOGY_MAP[validVertical] ?? {};
     const customFields = DEFAULT_CUSTOM_FIELDS_SCHEMA[validVertical] ?? {};
 
@@ -815,13 +821,14 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     db.exec('BEGIN');
     try {
       db.prepare(
-        'INSERT INTO companies (id, name, slug, industry, industry_vertical, terminology_map, custom_fields_schema, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        'INSERT INTO companies (id, name, slug, industry, industry_vertical, currency, terminology_map, custom_fields_schema, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
       ).run(
         companyId,
         companyName.trim(),
         slug,
         industry?.trim() || 'Enterprise Operations',
         validVertical,
+        validCurrency,
         JSON.stringify(terminology),
         JSON.stringify(customFields),
         now
@@ -903,6 +910,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         slug,
         industry: industry?.trim() || 'Enterprise Operations',
         industryVertical: validVertical,
+        currency: validCurrency,
         terminologyMap: terminology,
         customFieldsSchema: customFields,
         createdAt: now,
@@ -941,7 +949,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     const row = db
       .prepare(
         `SELECT u.*, c.name as c_name, c.slug as c_slug, c.industry as c_industry,
-                c.industry_vertical as c_industry_vertical, c.terminology_map as c_terminology_map,
+                c.industry_vertical as c_industry_vertical, c.currency as c_currency, c.terminology_map as c_terminology_map,
                 c.custom_fields_schema as c_custom_fields_schema, c.created_at as c_created_at
          FROM users u
          JOIN companies c ON c.id = u.company_id
@@ -1003,6 +1011,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         slug: row.c_slug,
         industry: row.c_industry,
         industryVertical: (row.c_industry_vertical as IndustryVertical) || 'general',
+        currency: row.c_currency || 'USD',
         terminologyMap: parseJsonSafe(row.c_terminology_map, {}),
         customFieldsSchema: parseJsonSafe(row.c_custom_fields_schema, {}),
         createdAt: row.c_created_at,
@@ -2135,9 +2144,10 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
   app.get('/api/verticals/config', requireAuth, (req, res) => {
     const company = db
-      .prepare('SELECT industry_vertical, terminology_map, custom_fields_schema FROM companies WHERE id = ?')
+      .prepare('SELECT industry_vertical, currency, terminology_map, custom_fields_schema FROM companies WHERE id = ?')
       .get(req.auth!.company.id) as {
         industry_vertical?: string;
+        currency?: string;
         terminology_map?: string;
         custom_fields_schema?: string;
       } | undefined;
@@ -2148,6 +2158,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
     res.json({
       industryVertical: company?.industry_vertical || 'general',
+      currency: company?.currency || 'USD',
       terminologyMap: parseJsonSafe(company?.terminology_map, {}),
       customFieldsSchema: parseJsonSafe(company?.custom_fields_schema, {}),
       templates,
@@ -2155,17 +2166,19 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   });
 
   app.put('/api/verticals/config', requireAuth, requireAdmin, (req, res) => {
-    const { industryVertical, terminologyMap, customFieldsSchema, seedVerticalData } = req.body as {
+    const { industryVertical, currency, terminologyMap, customFieldsSchema, seedVerticalData } = req.body as {
       industryVertical?: IndustryVertical;
+      currency?: string;
       terminologyMap?: Record<string, string>;
       customFieldsSchema?: Record<string, CustomFieldDef[]>;
       seedVerticalData?: boolean;
     };
 
     const current = db
-      .prepare('SELECT industry_vertical, terminology_map, custom_fields_schema FROM companies WHERE id = ?')
+      .prepare('SELECT industry_vertical, currency, terminology_map, custom_fields_schema FROM companies WHERE id = ?')
       .get(req.auth!.company.id) as {
         industry_vertical: string;
+        currency?: string;
         terminology_map: string;
         custom_fields_schema: string;
       };
@@ -2175,14 +2188,22 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         ? industryVertical
         : (current.industry_vertical as IndustryVertical) || 'general';
 
+    const nextCurrency =
+      typeof currency === 'string' && /^[A-Z]{3,4}$/.test(currency.trim().toUpperCase())
+        ? currency.trim().toUpperCase()
+        : current.currency || 'USD';
+
     const nextTerminology =
       terminologyMap ?? parseJsonSafe(current.terminology_map, DEFAULT_TERMINOLOGY_MAP[nextVertical] ?? {});
     const nextCustomFields =
       customFieldsSchema ?? parseJsonSafe(current.custom_fields_schema, DEFAULT_CUSTOM_FIELDS_SCHEMA[nextVertical] ?? {});
 
     db.prepare(
-      'UPDATE companies SET industry_vertical = ?, terminology_map = ?, custom_fields_schema = ? WHERE id = ?'
-    ).run(nextVertical, JSON.stringify(nextTerminology), JSON.stringify(nextCustomFields), req.auth!.company.id);
+      'UPDATE companies SET industry_vertical = ?, currency = ?, terminology_map = ?, custom_fields_schema = ? WHERE id = ?'
+    ).run(nextVertical, nextCurrency, JSON.stringify(nextTerminology), JSON.stringify(nextCustomFields), req.auth!.company.id);
+
+    req.auth!.company.industryVertical = nextVertical;
+    req.auth!.company.currency = nextCurrency;
 
     if (
       seedVerticalData ||
@@ -2198,7 +2219,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       actorRole: req.auth!.user.role,
       action: 'vertical_config_updated',
       moduleKey: 'verticals',
-      summary: `Updated workspace industry vertical to ${nextVertical}`,
+      summary: `Updated workspace industry vertical to ${nextVertical} (${nextCurrency})`,
       ipAddress: getClientIp(req),
     });
 
@@ -2209,6 +2230,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     res.json({
       ok: true,
       industryVertical: nextVertical,
+      currency: nextCurrency,
       terminologyMap: nextTerminology,
       customFieldsSchema: nextCustomFields,
       templates,
@@ -2279,9 +2301,33 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       return;
     }
 
+    const companyCurrency = req.auth!.company.currency || 'USD';
+    const currencySymbols: Record<string, string> = {
+      USD: '$',
+      EUR: '€',
+      GBP: '£',
+      INR: '₹',
+      AED: 'AED ',
+      AUD: 'A$',
+      SGD: 'S$',
+      CAD: 'C$',
+      JPY: '¥',
+      CHF: 'CHF ',
+      SAR: 'SAR ',
+      CNY: '¥',
+      ZAR: 'R',
+      BRL: 'R$',
+      MXN: 'Mex$',
+      NZD: 'NZ$',
+      HKD: 'HK$',
+    };
+    const currencySymbol = currencySymbols[companyCurrency] || '$';
+
     const now = new Date().toISOString().slice(0, 10);
     const vars: Record<string, string> = {
       companyName: req.auth!.company.name,
+      currency: companyCurrency,
+      currencySymbol,
       date: now,
     };
 
@@ -2403,7 +2449,9 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
 
-    let rendered = templateHtml;
+    let rendered = templateHtml
+      .replace(/\\\$(?=\{\{)/g, '{{currencySymbol}}')
+      .replace(/\\\$/g, '{{currencySymbol}}');
     for (const [k, v] of Object.entries(vars)) {
       rendered = rendered.split(`{{${k}}}`).join(escapeHtml(v));
     }

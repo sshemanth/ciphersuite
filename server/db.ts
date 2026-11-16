@@ -42,6 +42,7 @@ export function initializeSchema(db: DatabaseSync): void {
       slug TEXT NOT NULL UNIQUE,
       industry TEXT NOT NULL DEFAULT 'Enterprise Operations',
       industry_vertical TEXT NOT NULL DEFAULT 'general',
+      currency TEXT NOT NULL DEFAULT 'USD',
       terminology_map TEXT NOT NULL DEFAULT '{}',
       custom_fields_schema TEXT NOT NULL DEFAULT '{}',
       created_at TEXT NOT NULL
@@ -72,6 +73,9 @@ export function initializeSchema(db: DatabaseSync): void {
   const companyCols = db.prepare('PRAGMA table_info(companies)').all() as Array<{ name: string }>;
   if (!companyCols.some((c) => c.name === 'industry_vertical')) {
     db.exec("ALTER TABLE companies ADD COLUMN industry_vertical TEXT NOT NULL DEFAULT 'general';");
+  }
+  if (!companyCols.some((c) => c.name === 'currency')) {
+    db.exec("ALTER TABLE companies ADD COLUMN currency TEXT NOT NULL DEFAULT 'USD';");
   }
   if (!companyCols.some((c) => c.name === 'terminology_map')) {
     db.exec("ALTER TABLE companies ADD COLUMN terminology_map TEXT NOT NULL DEFAULT '{}';");

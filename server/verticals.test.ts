@@ -909,3 +909,99 @@ test('Zero-Fork Customizer & Template XSS Sanitization: Schema persistence, cust
     server.close();
   }
 });
+
+test('Universal Multi-Currency & Category Isolation: Worldwide currency in signup, config & document rendering', async () => {
+  const { db, server, baseUrl } = await startVerticalTestServer();
+  try {
+    // 1. Signup with real_estate vertical and EUR currency
+    const signupRes = await fetch(`${baseUrl}/api/auth/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        companyName: 'Bavaria Real Estate GmbH',
+        industry: 'Real Estate & Property Development',
+        industryVertical: 'real_estate',
+        currency: 'EUR',
+        fullName: 'Klaus Schmidt',
+        email: 'klaus@bavaria-realestate.de',
+        password: 'secure-pass-1234',
+      }),
+    });
+    assert.equal(signupRes.status, 201);
+    const signupData = await signupRes.json() as {
+      company: { id: string; industryVertical: string; currency: string };
+    };
+    assert.equal(signupData.company.industryVertical, 'real_estate');
+    assert.equal(signupData.company.currency, 'EUR');
+
+    const adminCookie = signupRes.headers.get('set-cookie')?.split(';')[0] ?? '';
+    assert.ok(adminCookie, 'Must return session cookie');
+
+    // 2. GET /api/verticals/config returns EUR
+    const getConfigRes = await fetch(`${baseUrl}/api/verticals/config`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(getConfigRes.status, 200);
+    const configData = await getConfigRes.json() as {
+      industryVertical: string;
+      currency: string;
+    };
+    assert.equal(configData.industryVertical, 'real_estate');
+    assert.equal(configData.currency, 'EUR');
+
+    // 3. Render cost sheet with EUR and verify Euro symbol (€) is rendered
+    const unitsRes = await fetch(`${baseUrl}/api/verticals/real-estate/overview`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(unitsRes.status, 200);
+    const overviewData = await unitsRes.json() as {
+      units: Array<{ id: string }>;
+    };
+    assert.ok(overviewData.units.length > 0, 'Real estate seeded units must exist');
+
+    const renderEurRes = await fetch(`${baseUrl}/api/verticals/render-document`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        templateType: 'cost_sheet',
+        recordId: overviewData.units[0].id,
+      }),
+    });
+    assert.equal(renderEurRes.status, 200);
+    const renderEurData = await renderEurRes.json() as { html: string };
+    assert.ok(renderEurData.html.includes('€'), 'Rendered cost sheet must contain Euro symbol €');
+    assert.ok(!renderEurData.html.includes('$'), 'Rendered cost sheet for EUR company must not contain $');
+
+    // 4. Update operating currency to AED via PUT /api/verticals/config
+    const updateRes = await fetch(`${baseUrl}/api/verticals/config`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        industryVertical: 'real_estate',
+        currency: 'AED',
+      }),
+    });
+    assert.equal(updateRes.status, 200);
+    const updateData = await updateRes.json() as {
+      ok: boolean;
+      currency: string;
+    };
+    assert.equal(updateData.ok, true);
+    assert.equal(updateData.currency, 'AED');
+
+    // 5. Render cost sheet with AED and verify AED currency symbol is rendered
+    const renderAedRes = await fetch(`${baseUrl}/api/verticals/render-document`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        templateType: 'cost_sheet',
+        recordId: overviewData.units[0].id,
+      }),
+    });
+    assert.equal(renderAedRes.status, 200);
+    const renderAedData = await renderAedRes.json() as { html: string };
+    assert.ok(renderAedData.html.includes('AED '), 'Rendered cost sheet must contain AED symbol');
+  } finally {
+    server.close();
+  }
+});
