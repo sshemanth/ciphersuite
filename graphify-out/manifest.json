@@ -312,9 +312,9 @@
     "semantic_hash": "1460903f1d3eb504108b48abff3714b5"
   },
   "package.json": {
-    "mtime": 1794825866.2674637,
-    "seen": 1794825895.884866,
-    "ast_hash": "b1e83dbd5680734d9e0a8f076d9f50d8",
+    "mtime": 1794828940.1865242,
+    "seen": 1794829012.680525,
+    "ast_hash": "de1c4e5dfc53b8b123413d60c98a0377",
     "semantic_hash": ""
   },
   "packages/contracts/json-rpc.schema.json": {
@@ -534,9 +534,9 @@
     "semantic_hash": "8b8cf8b7e24925717a0f7eb2e0a505b7"
   },
   "server/app.ts": {
-    "mtime": 1794827294.01065,
-    "seen": 1794827416.7602,
-    "ast_hash": "fe201b863def9fd0fe7807b063e0af12",
+    "mtime": 1794828844.9602113,
+    "seen": 1794829012.6809542,
+    "ast_hash": "fc59778a720fc5c4fee59c5437cdda14",
     "semantic_hash": ""
   },
   "server/assistant.ts": {
@@ -570,9 +570,9 @@
     "semantic_hash": "9fb54fb82c5b8eb59054c495fd628434"
   },
   "server/db.ts": {
-    "mtime": 1794825136.0578642,
-    "seen": 1794825895.8853278,
-    "ast_hash": "27e66bcf272934a7f3d493ae10894cb8",
+    "mtime": 1794828563.6796825,
+    "seen": 1794829012.6810062,
+    "ast_hash": "9347d6a20816dffb4f8362ce3db04f7a",
     "semantic_hash": ""
   },
   "server/dialogue.test.ts": {
@@ -1362,9 +1362,9 @@
     "semantic_hash": "0e4559f6c19e1fd8899293d9c4d9ee68"
   },
   "docker-compose.yml": {
-    "mtime": 1794807657.7112026,
-    "seen": 1794807705.707943,
-    "ast_hash": "3b766bb7fc1e127af6a097e1ec0d6740",
+    "mtime": 1794828512.532195,
+    "seen": 1794829012.6824782,
+    "ast_hash": "45adc0b5de3c040dfb3cd1c099c70ce1",
     "semantic_hash": ""
   },
   "docs/adr/0001-modular-autonomous-services.md": {
@@ -1608,9 +1608,39 @@
     "semantic_hash": ""
   },
   "src/components/BizVerticalsView.tsx": {
-    "mtime": 1794826742.2434347,
-    "seen": 1794826779.24632,
-    "ast_hash": "7ddf6583b9420591d748cc872a56d3db",
+    "mtime": 1794829607.813349,
+    "seen": 1794829647.123584,
+    "ast_hash": "d5fddfd876cd0ad2f15d0ca8fb7cd2cf",
+    "semantic_hash": ""
+  },
+  "server/agentesMcpService.ts": {
+    "mtime": 1794828831.5268667,
+    "seen": 1794829012.680953,
+    "ast_hash": "2293e88d85cf84acd659cf8999f1e422",
+    "semantic_hash": ""
+  },
+  "server/mineruAgentes.test.ts": {
+    "mtime": 1794828987.748556,
+    "seen": 1794829012.681282,
+    "ast_hash": "b9c77a3df1cb7d1ec5f050623b5e6be4",
+    "semantic_hash": ""
+  },
+  "server/mineruService.ts": {
+    "mtime": 1794828644.9673545,
+    "seen": 1794829012.681282,
+    "ast_hash": "b9bbf5820d7da77558d0f07c6535f656",
+    "semantic_hash": ""
+  },
+  "src/components/AgentesMcpHubView.tsx": {
+    "mtime": 1794829510.1255338,
+    "seen": 1794829647.123468,
+    "ast_hash": "1f5c320a48cea1c3cc672664669ebd28",
+    "semantic_hash": ""
+  },
+  "src/components/MineruDocumentAiView.tsx": {
+    "mtime": 1794829416.1499655,
+    "seen": 1794829647.123656,
+    "ast_hash": "01c8ce0ba6e4cc909291db7dd594dc29",
     "semantic_hash": ""
   }
 }

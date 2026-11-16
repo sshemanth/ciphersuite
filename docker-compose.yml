@@ -24,6 +24,8 @@ services:
       - DATABASE_PATH=/app/data/bizsuite.db
       - HYPERSWITCH_API_URL=http://hyperswitch-router:8080
       - PLATFORM_SIGNING_KEY_FILE=/run/secrets/platform-signing-key
+      - MINERU_API_URL=http://mineru-api:8091
+      - AGENTES_CHAT_URL=http://agentes-chat:8092
     volumes:
       - ./data:/app/data
     ports:
@@ -455,6 +457,42 @@ services:
       temporal:
         condition: service_healthy
     networks: [autonomous-backplane]
+
+  mineru-api:
+    image: opendatalab/mineru-kit:v1
+    container_name: ciphersuite-mineru-api
+    profiles: ["autonomous"]
+    restart: unless-stopped
+    environment:
+      MINERU_STATELESS: "1"
+      MINERU_PORT: "8091"
+      MINERU_MAX_FILE_MB: "25"
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - autonomous-backplane
+
+  agentes-chat:
+    image: ghcr.io/agentes-chat/agentes-chat:latest
+    container_name: ciphersuite-agentes-chat
+    profiles: ["autonomous"]
+    restart: unless-stopped
+    environment:
+      PORT: "8092"
+      MCP_BRIDGE_URL: "http://ciphersuite:3000/api/mcp/verticals"
+      STATELESS_GATEWAY_ONLY: "1"
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - autonomous-backplane
 
 volumes:
   caddy_data:

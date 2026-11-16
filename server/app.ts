@@ -58,8 +58,15 @@ import type { DialogueRequest } from '../src/types/dialogue';
 import { readBusinessConfiguration, writeBusinessConfiguration } from './execution/businessConfiguration';
 import { extractGroundedSlots } from './execution/modelRouter';
 import { routeConversation } from './execution/conversationRouter';
+import { parseDocumentWithMinerU, ParseDocumentPayload } from './mineruService';
+import {
+  VERTICAL_MCP_TOOLS,
+  ensureDefaultAgentes,
+  invokeAgentesMcpTool,
+  decideAgentesApproval,
+} from './agentesMcpService';
 
-interface AuthenticatedContext {
+export interface AuthenticatedContext {
   user: UserProfile;
   company: Company;
   tokenHash: string;
@@ -3440,6 +3447,279 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
   app.put('/api/verticals/construction/rfis/:id/signoff', requireAuth, signoffRfiHandler);
   app.patch('/api/verticals/construction/rfis/:id/signoff', requireAuth, signoffRfiHandler);
+
+  // ============================================================================
+  // Autonomous MinerU Document Ingestion Pipeline
+  // ============================================================================
+  app.get('/api/documents', requireAuth, (req, res) => {
+    const role = req.auth!.user.role;
+    const isExternalRestricted = role === 'broker' || role === 'buyer';
+
+    let rows: Array<Record<string, unknown>>;
+    if (isExternalRestricted) {
+      rows = db
+        .prepare('SELECT * FROM parsed_documents WHERE company_id = ? AND uploaded_by_user_id = ? ORDER BY created_at DESC')
+        .all(req.auth!.company.id, req.auth!.user.id) as Array<Record<string, unknown>>;
+    } else {
+      rows = db
+        .prepare('SELECT * FROM parsed_documents WHERE company_id = ? ORDER BY created_at DESC')
+        .all(req.auth!.company.id) as Array<Record<string, unknown>>;
+    }
+
+    const documents = rows.map((r) => ({
+      ...r,
+      extracted_tables: parseJsonSafe(r.extracted_tables_json, []),
+      metadata: parseJsonSafe(r.metadata_json, {}),
+    }));
+
+    res.json({ ok: true, documents });
+  });
+
+  app.post('/api/documents/parse', requireAuth, asyncRoute(async (req, res) => {
+    const role = req.auth!.user.role;
+    if (role === 'broker' || role === 'buyer') {
+      res.status(403).json({ error: 'Access denied: external broker and buyer roles cannot parse documents.' });
+      return;
+    }
+
+    try {
+      const parsedDoc = await parseDocumentWithMinerU(db, req.auth!, req.body as ParseDocumentPayload);
+      res.status(201).json({ ok: true, document: parsedDoc });
+    } catch (err: any) {
+      const status = err.statusCode || 400;
+      res.status(status).json({ error: err.message || 'Failed to parse document with MinerU.' });
+    }
+  }));
+
+  // ============================================================================
+  // Scoped MCP Bridge for Agentes Chat Architecture
+  // ============================================================================
+  app.get('/api/mcp/verticals/tools', requireAuth, (_req, res) => {
+    res.json({ ok: true, tools: VERTICAL_MCP_TOOLS });
+  });
+
+  app.post('/api/mcp/verticals/call', requireAuth, (req, res) => {
+    if (!isInternalRole(req.auth!.user.role)) {
+      res.status(403).json({ error: 'Access denied: internal role required for MCP tool execution.' });
+      return;
+    }
+
+    const { agentId, toolName, args, channelScope } = req.body as {
+      agentId?: string;
+      toolName?: string;
+      args?: Record<string, unknown>;
+      channelScope?: string;
+    };
+
+    if (!agentId?.trim() || !toolName?.trim()) {
+      res.status(400).json({ error: 'agentId and toolName are required.' });
+      return;
+    }
+
+    try {
+      const result = invokeAgentesMcpTool(db, req.auth!, {
+        agentId: agentId.trim(),
+        toolName: toolName.trim(),
+        args,
+        channelScope,
+      });
+      res.json({ ok: true, ...result });
+    } catch (err: any) {
+      const status = err.statusCode || 400;
+      res.status(status).json({ error: err.message || 'Failed to invoke MCP tool.' });
+    }
+  });
+
+  app.get('/api/agentes/overview', requireAuth, (req, res) => {
+    if (!isInternalRole(req.auth!.user.role)) {
+      res.status(403).json({ error: 'Access denied: internal role required for Agentes overview.' });
+      return;
+    }
+
+    ensureDefaultAgentes(db, req.auth!.company.id, req.auth!.user.id, req.auth!.user.fullName);
+
+    const agents = db
+      .prepare('SELECT * FROM agentes_agents WHERE company_id = ? ORDER BY created_at ASC')
+      .all(req.auth!.company.id);
+
+    const approvals = db
+      .prepare('SELECT * FROM agentes_approvals WHERE company_id = ? ORDER BY created_at DESC')
+      .all(req.auth!.company.id);
+
+    const messages = db
+      .prepare('SELECT * FROM agentes_messages WHERE company_id = ? ORDER BY created_at DESC LIMIT 100')
+      .all(req.auth!.company.id);
+
+    res.json({
+      ok: true,
+      agents,
+      approvals,
+      messages,
+      tools: VERTICAL_MCP_TOOLS,
+    });
+  });
+
+  app.post('/api/agentes/agents', requireAuth, requireAdmin, (req, res) => {
+    const { name, agentRole, monthlyBudgetUsd, allowedMcpTools, requireHitlApproval } = req.body as {
+      name?: string;
+      agentRole?: string;
+      monthlyBudgetUsd?: number;
+      allowedMcpTools?: string[];
+      requireHitlApproval?: boolean | number;
+    };
+
+    if (!name?.trim() || !agentRole?.trim()) {
+      res.status(400).json({ error: 'name and agentRole are required.' });
+      return;
+    }
+
+    const id = createId('agent');
+    const now = new Date().toISOString();
+    const hitl = requireHitlApproval === false || requireHitlApproval === 0 ? 0 : 1;
+
+    db.prepare(
+      `INSERT INTO agentes_agents (
+        id, company_id, name, agent_role, owner_user_id, owner_name,
+        monthly_budget_usd, spent_usd, allowed_mcp_tools, require_hitl_approval,
+        status, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 'active', ?)`
+    ).run(
+      id,
+      req.auth!.company.id,
+      name.trim(),
+      agentRole.trim(),
+      req.auth!.user.id,
+      req.auth!.user.fullName,
+      Number(monthlyBudgetUsd) || 100,
+      JSON.stringify(allowedMcpTools || []),
+      hitl,
+      now
+    );
+
+    const agent = db.prepare('SELECT * FROM agentes_agents WHERE id = ?').get(id);
+    res.status(201).json({ ok: true, agent });
+  });
+
+  app.patch('/api/agentes/agents/:id', requireAuth, requireAdmin, (req, res) => {
+    const targetId = String(req.params.id);
+    const existing = db
+      .prepare('SELECT * FROM agentes_agents WHERE id = ? AND company_id = ?')
+      .get(targetId, req.auth!.company.id) as Record<string, unknown> | undefined;
+
+    if (!existing) {
+      res.status(404).json({ error: 'Agent not found in company.' });
+      return;
+    }
+
+    const { monthlyBudgetUsd, status, allowedMcpTools, name } = req.body as {
+      monthlyBudgetUsd?: number;
+      status?: 'active' | 'paused';
+      allowedMcpTools?: string[];
+      name?: string;
+    };
+
+    if (status !== undefined && status !== 'active' && status !== 'paused') {
+      res.status(400).json({ error: "status must be 'active' or 'paused'." });
+      return;
+    }
+
+    db.prepare(
+      `UPDATE agentes_agents SET
+        monthly_budget_usd = COALESCE(?, monthly_budget_usd),
+        status = COALESCE(?, status),
+        allowed_mcp_tools = COALESCE(?, allowed_mcp_tools),
+        name = COALESCE(?, name)
+       WHERE id = ? AND company_id = ?`
+    ).run(
+      monthlyBudgetUsd !== undefined ? Number(monthlyBudgetUsd) : null,
+      status || null,
+      allowedMcpTools !== undefined ? JSON.stringify(allowedMcpTools) : null,
+      name?.trim() || null,
+      targetId,
+      req.auth!.company.id
+    );
+
+    const updated = db.prepare('SELECT * FROM agentes_agents WHERE id = ?').get(targetId);
+    res.json({ ok: true, agent: updated });
+  });
+
+  app.post('/api/agentes/chat', requireAuth, (req, res) => {
+    if (!isInternalRole(req.auth!.user.role)) {
+      res.status(403).json({ error: 'Access denied: internal role required for Agentes chat.' });
+      return;
+    }
+
+    const { content, channelScope, targetAgentId, toolName, toolArgs } = req.body as {
+      content?: string;
+      channelScope?: string;
+      targetAgentId?: string;
+      toolName?: string;
+      toolArgs?: Record<string, unknown>;
+    };
+
+    if (!content?.trim()) {
+      res.status(400).json({ error: 'content is required.' });
+      return;
+    }
+
+    const msgId = createId('msg');
+    const now = new Date().toISOString();
+    const channel = channelScope?.trim() || 'general';
+
+    db.prepare(
+      `INSERT INTO agentes_messages (
+        id, company_id, channel_scope, sender_type, sender_id, sender_name,
+        content, mcp_tool_called, approval_id, created_at
+      ) VALUES (?, ?, ?, 'human', ?, ?, ?, ?, '', ?)`
+    ).run(
+      msgId,
+      req.auth!.company.id,
+      channel,
+      req.auth!.user.id,
+      req.auth!.user.fullName,
+      content.trim(),
+      toolName || '',
+      now
+    );
+
+    const humanMessage = db.prepare('SELECT * FROM agentes_messages WHERE id = ?').get(msgId);
+
+    let toolExecution: unknown = null;
+    if (targetAgentId && toolName) {
+      try {
+        toolExecution = invokeAgentesMcpTool(db, req.auth!, {
+          agentId: targetAgentId,
+          toolName,
+          args: toolArgs,
+          channelScope: channel,
+        });
+      } catch (err: any) {
+        toolExecution = { error: err.message, statusCode: err.statusCode || 400 };
+      }
+    }
+
+    res.json({
+      ok: true,
+      message: humanMessage,
+      toolExecution,
+    });
+  });
+
+  app.post('/api/agentes/approvals/:id/decide', requireAuth, requireManagerOrAdmin, (req, res) => {
+    const { decision } = req.body as { decision?: 'APPROVED' | 'REJECTED' };
+    if (decision !== 'APPROVED' && decision !== 'REJECTED') {
+      res.status(400).json({ error: "decision must be 'APPROVED' or 'REJECTED'." });
+      return;
+    }
+
+    try {
+      const result = decideAgentesApproval(db, req.auth!, String(req.params.id), decision);
+      res.json(result);
+    } catch (err: any) {
+      const status = err.statusCode || 400;
+      res.status(status).json({ error: err.message || 'Failed to decide approval.' });
+    }
+  });
 
   // Shared by every /api/modules route: the user must have the module, and the entity must exist.
   // Replies 403/404 itself and returns null when the request cannot go on.
