@@ -534,9 +534,9 @@
     "semantic_hash": "8b8cf8b7e24925717a0f7eb2e0a505b7"
   },
   "server/app.ts": {
-    "mtime": 1794867526.5503879,
-    "seen": 1794868442.973769,
-    "ast_hash": "3f443da3e15710af40596bf9e40d7017",
+    "mtime": 1794869630.7205024,
+    "seen": 1794869716.308942,
+    "ast_hash": "07a8d15167310418c3ad441c185c4399",
     "semantic_hash": ""
   },
   "server/assistant.ts": {
@@ -1050,9 +1050,9 @@
     "semantic_hash": ""
   },
   "src/components/AuthScreen.tsx": {
-    "mtime": 1794867802.5385265,
-    "seen": 1794868442.974763,
-    "ast_hash": "73b216396db156fd4570f79fffdbc9bd",
+    "mtime": 1794869594.6105127,
+    "seen": 1794869716.309967,
+    "ast_hash": "1641de6290dd0c4ac7e2e2fcd6583ec0",
     "semantic_hash": ""
   },
   "src/components/BizAnalyticsView.tsx": {
@@ -1692,9 +1692,9 @@
     "semantic_hash": ""
   },
   "server/authAndChannels.ts": {
-    "mtime": 1794867592.8584683,
-    "seen": 1794868442.973789,
-    "ast_hash": "64d9a0e29b3ea4b74d79f398d4630526",
+    "mtime": 1794869641.5178955,
+    "seen": 1794869716.308964,
+    "ast_hash": "2815b3960c0857d6a126195f694662f6",
     "semantic_hash": ""
   },
   "server/authChannelsSpam.test.ts": {
