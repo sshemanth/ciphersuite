@@ -1,7 +1,7 @@
 # Graph Report - CipherSuite-main  (2026-11-16)
 
 ## Corpus Check
-- 232 files · ~207,155 words
+- 232 files · ~207,913 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 21 file(s) not represented in the graph (top: (none) 9, .css 2, .wasm 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `fbb3106f`
+- Built from commit: `051a9d79`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -478,7 +478,7 @@ Nodes (7): root, walk(), app, db, { createProductionApp }, key, principal
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `next` connect `Contracts & Schema` to `Web Client & Edge AI`?**
-  _High betweenness centrality (0.033) - this node is a cross-community bridge._
+  _High betweenness centrality (0.034) - this node is a cross-community bridge._
 - **What connects `react`, `react-dom`, `@types/node` to the rest of the system?**
   _130 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Contracts & Schema` be split into smaller, more focused modules?**
@@ -487,7 +487,7 @@ _Questions this graph is uniquely positioned to answer:_
   _High betweenness centrality (0.026) - this node is a cross-community bridge._
 - **Should `Graph Intelligence & Cypher` be split into smaller, more focused modules?**
   _Cohesion score 0.10837438423645321 - nodes in this community are weakly interconnected._
-- **Why does `ModuleKey` connect `ModuleKey` to `LandingPage.tsx`, `BizAnalyticsView.tsx`, `server/app.ts`, `dialogueManager.ts`, `orchestrator.ts`, `engine.ts`, `Model Adaptation & LoRA`, `Web Client & Edge AI`, `Workflow Orchestration & Sagas`, `BizAssistantView.tsx`, `BizAutomationView.tsx`, `UserProfile`, `Web Client & Edge AI`, `assistantWorkbench.ts / assignmentRep...`?**
-  _High betweenness centrality (0.022) - this node is a cross-community bridge._
+- **Why does `parseDepartment()` connect `contracts.test.ts` to `Contracts & Schema`, `Contracts & Schema`, `server/app.ts`, `Security & RBAC Controls`, `Wasm Agent Sandbox`, `Contracts & Schema`, `Model Adaptation & LoRA`?**
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
 - **Should `Contracts & Schema` be split into smaller, more focused modules?**
   _Cohesion score 0.06896551724137931 - nodes in this community are weakly interconnected._

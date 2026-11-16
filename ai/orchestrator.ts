@@ -874,18 +874,52 @@ export async function processStatelessChat(
   }
 
   // 3. Match Intent & Evaluate Pre-flight RBAC Boundary
+  const navMatch = /^\s*(?:switch\s+to|go\s+to|open|navigate\s+to)\s+([a-zA-Z\s]+)$/i.exec(latestPrompt.trim());
+  if (navMatch) {
+    const rawTarget = navMatch[1].trim().toLowerCase();
+    const deptMap: Record<string, { label: string; key: ModuleKey; examples: string[] }> = {
+      inventory: { label: 'Inventory & Supply', key: 'inventory', examples: ['"list products"', '"add a product"', '"inventory stock"'] },
+      crm: { label: 'CRM & Sales', key: 'crm', examples: ['"show deals"', '"list contacts"', '"add a deal"'] },
+      sales: { label: 'CRM & Sales', key: 'crm', examples: ['"show deals"', '"list contacts"', '"add a deal"'] },
+      finance: { label: 'Finance & Invoicing', key: 'finance', examples: ['"list invoices"', '"gst summary"', '"add an expense"'] },
+      billing: { label: 'Finance & Invoicing', key: 'finance', examples: ['"list invoices"', '"add an expense"'] },
+      support: { label: 'Customer Support', key: 'support', examples: ['"list tickets"', '"how many tickets are unresolved?"'] },
+      hr: { label: 'Human Resources', key: 'hr', examples: ['"list employees"', '"show headcount"'] },
+      projects: { label: 'Projects & Tasks', key: 'projects', examples: ['"list tasks"', '"show project tasks"'] },
+      recruitment: { label: 'Recruitment', key: 'recruitment', examples: ['"list candidates"', '"show candidates"'] },
+      analytics: { label: 'Analytics & Reporting', key: 'analytics', examples: ['"analytics metrics"', '"summarize my business"'] },
+    };
+    const target = deptMap[rawTarget];
+    if (target) {
+      if (!user.allowedModules.includes(target.key)) {
+        return {
+          answer: `Access denied: Your account role does not have permission for the ${target.label} department.`,
+          tool_calls_executed: [],
+          available_tools_count: permittedTools.length,
+          ephemeral_context_enforced: true,
+        };
+      }
+      return {
+        answer: `To view the full **${target.label}** dashboard, click **${target.label}** in the left sidebar navigation.\n\nYou can also execute ${target.label} commands directly here in chat:\n${target.examples.map(ex => `• ${ex}`).join('\n')}`,
+        tool_calls_executed: [],
+        available_tools_count: permittedTools.length,
+        ephemeral_context_enforced: true,
+      };
+    }
+  }
+
   let matchedToolName: string | null = null;
   let toolArgs: Record<string, unknown> = {};
 
-  if (promptLower.includes('list deals') || promptLower.includes('show deals') || promptLower.includes('pipeline')) {
+  if (promptLower.includes('list deals') || promptLower.includes('show deals') || promptLower.includes('pipeline') || /\b(?:view|show)\s+deals\b/.test(promptLower)) {
     matchedToolName = 'crm_list_deals';
   } else if (promptLower.includes('delete deal')) {
     matchedToolName = 'crm_delete_deal';
     const idMatch = /deal\s+([A-Za-z0-9_\-]+)/i.exec(latestPrompt);
     toolArgs = { id: idMatch ? idMatch[1] : '', confirmed: options.confirmed };
-  } else if (promptLower.includes('list contacts') || promptLower.includes('show contacts')) {
+  } else if (promptLower.includes('list contacts') || promptLower.includes('show contacts') || promptLower.includes('view contacts')) {
     matchedToolName = 'crm_list_contacts';
-  } else if (promptLower.includes('list invoices') || promptLower.includes('show invoices')) {
+  } else if (promptLower.includes('list invoices') || promptLower.includes('show invoices') || promptLower.includes('view invoices')) {
     matchedToolName = 'finance_list_invoices';
   } else if (promptLower.includes('delete invoice')) {
     matchedToolName = 'finance_delete_invoice';
@@ -893,28 +927,28 @@ export async function processStatelessChat(
     toolArgs = { id: idMatch ? idMatch[1] : '', confirmed: options.confirmed };
   } else if (promptLower.includes('gst') || promptLower.includes('bas')) {
     matchedToolName = 'finance_get_gst_summary';
-  } else if (promptLower.includes('list products') || promptLower.includes('inventory stock')) {
+  } else if (promptLower.includes('list products') || promptLower.includes('inventory stock') || promptLower.includes('show inventory') || promptLower.includes('view inventory') || promptLower.includes('show products') || promptLower.includes('stock status')) {
     matchedToolName = 'inventory_list_products';
-  } else if (promptLower.includes('list employees') || promptLower.includes('headcount')) {
+  } else if (promptLower.includes('list employees') || promptLower.includes('headcount') || promptLower.includes('show employees')) {
     matchedToolName = 'hr_list_employees';
   } else if (promptLower.includes('hire candidate')) {
     matchedToolName = 'recruitment_hire_candidate';
     const idMatch = /candidate\s+([A-Za-z0-9_\-]+)/i.exec(latestPrompt);
     toolArgs = { candidate_id: idMatch ? idMatch[1] : '', confirmed: options.confirmed };
-  } else if (promptLower.includes('list tickets') || promptLower.includes('support escalations')) {
+  } else if (promptLower.includes('list tickets') || promptLower.includes('support escalations') || promptLower.includes('show tickets') || promptLower.includes('unresolved tickets')) {
     matchedToolName = 'support_list_tickets';
-  } else if (/\b(?:list|show) (?:project )?tasks\b/.test(promptLower)) {
+  } else if (/\b(?:list|show|view) (?:project )?tasks\b/.test(promptLower)) {
     matchedToolName = 'projects_list_tasks';
-  } else if (/\b(?:list|show) (?:recruitment )?candidates\b/.test(promptLower)) {
+  } else if (/\b(?:list|show|view) (?:recruitment )?candidates\b/.test(promptLower)) {
     matchedToolName = 'recruitment_list_candidates';
-  } else if (promptLower.includes('list team') || promptLower.includes('show users')) {
+  } else if (promptLower.includes('list team') || promptLower.includes('show users') || promptLower.includes('team members')) {
     matchedToolName = 'team_list_members';
   } else if (promptLower.includes('make admin') || promptLower.includes('change role')) {
     matchedToolName = 'team_update_member';
     toolArgs = { user_id: 'usr-target', role: 'admin', confirmed: options.confirmed };
   } else if (promptLower.includes('audit log')) {
     matchedToolName = 'audit_list_logs';
-  } else if (promptLower.includes('analytics') || promptLower.includes('metrics')) {
+  } else if (promptLower.includes('analytics') || promptLower.includes('metrics') || promptLower.includes('kpi')) {
     matchedToolName = 'analytics_get_metrics';
   }
 
@@ -1053,8 +1087,24 @@ export async function processStatelessChat(
     };
   }
 
+  const isGreeting = /^(?:hi|hello|hey|help|howdy|good\s+(?:morning|afternoon|evening))\b/i.test(promptLower.trim());
+  const fallbackMessage = isGreeting
+    ? `Hello! I am CipherSuite's Autonomous Business Assistant for your workspace. I can look up live records or execute verified business actions across your enabled departments:\n\n` +
+      `• **Sales (CRM):** \`show deals\`, \`list contacts\`, \`add a deal\`\n` +
+      `• **Finance:** \`list invoices\`, \`gst summary\`, \`add an expense\`\n` +
+      `• **Inventory:** \`list products\`, \`inventory stock\`, \`add a product\`\n` +
+      `• **Support:** \`list tickets\`, \`how many tickets are unresolved?\`\n` +
+      `• **Operations:** \`show tasks\`, \`summarize my business\`\n\n` +
+      `To view full visual tables and forms, select any department in the left sidebar.`
+    : `I received your request: "${latestPrompt}".\n\n` +
+      `Here are actions you can execute:\n` +
+      `• **Check records:** \`show deals\`, \`list invoices\`, \`list products\`, \`list tickets\`\n` +
+      `• **Create records:** \`add a product\`, \`add an expense\`, \`create an invoice\`\n` +
+      `• **Executive briefing:** \`summarize my business\`, \`what needs my attention?\`\n\n` +
+      `To open a specific department's full screen, click its name in the left navigation sidebar.`;
+
   return {
-    answer: `Stateless assistant ready. You have access to ${permittedTools.length} tools across your permitted departments (${user.allowedModules.join(', ')}). Requests run with your current permissions. Prior tool outputs and assistant responses are stripped from model history on subsequent turns.`,
+    answer: fallbackMessage,
     tool_calls_executed: [],
     available_tools_count: permittedTools.length,
     ephemeral_context_enforced: true,
