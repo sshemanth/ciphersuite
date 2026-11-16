@@ -62,15 +62,27 @@ function parseSlots(prompt: string, saas: boolean, conflicts: string[] = []): Re
       rest = rest.replace(price[0], '').trim();
     }
   } else {
-    take('category', /\s+category\s+(.+)$/i);
+    take('category', /\s+category\s+(.+?)(?=\s+(?:price|unit_price|stock_qty|stock|quantity|qty|warehouse|sku|reorder_level|which is)\b|[,\.]|$)/i);
     take('warehouse', /\s+(?:warehouse|at warehouse|in warehouse)\s+(.+?)(?=\s+(?:price|unit_price|category|stock_qty|stock|quantity|qty|at warehouse|in warehouse)\b|$)/i);
     take('unit_price', /\s+(?:unit price|unit_price|price|at)\s+\$?([^\s/]+)/i, (value) => /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(value) ? Number(value.replaceAll(',', '')) : value);
-    take('stock_qty', /\s+(?:stock_qty|stock|quantity|qty)\s+([^\s]+)/i,
+    take('stock_qty', /\s+(?:stock_qty|stock|quantity|qty)\s+([^\s,]+)/i,
       (value) => /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(value) ? Number(value.replaceAll(',', '')) : value);
     take('sku', /\s+(?:with\s+)?sku\s+([\w-]+)/i);
   }
-  rest = rest.replace(/^(?:add|create|register)\s+(?:(?:a|an|the|new)\s+)?(?:product\b\s*)?/i, '').replace(/^(?:named|called)\s+/i, '').trim();
-  if (rest && !/^(?:a\s+)?product$/i.test(rest)) slots[saas ? 'plan_name' : 'item_name'] = rest;
+  rest = rest
+    .replace(/^(?:add|create|register)\s+(?:(?:a|an|the|new)\s+)?(?:product\b\s*)?/i, '')
+    .replace(/^(?:named|called)\s+/i, '')
+    .replace(/\s+which\s+is\s+inventory\b/i, '')
+    .replace(/[,"]+$/g, '')
+    .trim();
+  if (rest && !/^(?:a\s+)?product$/i.test(rest)) {
+    if (saas) {
+      slots.plan_name = rest;
+    } else {
+      slots.item_name = rest;
+      slots.name = rest;
+    }
+  }
   return slots;
 }
 
@@ -231,7 +243,7 @@ export function processDialogue(db: DatabaseSync, user: UserProfile, input: Dial
   let plan: ExecutionPlan | undefined;
   if (status === 'READY') {
     const payload: Record<string,SlotValue> = !product ? { ...slots } : saas ? { plan_name: slots.plan_name, price: slots.price, billing_cycle: slots.billing_cycle, catalog_id: slots.catalog, currency: context.currency }
-      : { name: slots.item_name, sku: slots.sku, stock_qty: slots.stock_qty, warehouse_id: slots.warehouse, unit_price: slots.unit_price, category: slots.category };
+      : { name: slots.name ?? slots.item_name, sku: slots.sku, stock_qty: slots.stock_qty, warehouse_id: slots.warehouse, unit_price: slots.unit_price, category: slots.category };
     const entityKey = !product ? intent.slice(7) : saas ? 'subscription_plans' : 'products';
     const graphEntity = buildSchemaContextGraph(db).entities.find((entity) => entity.entity === `${context.activeDepartment}/${entityKey}`);
     if (!graphEntity?.columns.length) throw new PolicyGateError('The workflow schema is unavailable.',409);

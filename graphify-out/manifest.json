@@ -12,9 +12,9 @@
     "semantic_hash": "b73f6195c6b0fea5627e4b2b248132b5"
   },
   "ai/orchestrator.ts": {
-    "mtime": 1794814753.4186008,
-    "seen": 1794814770.885555,
-    "ast_hash": "615e088c7dd9a1d5558ac007b0927f87",
+    "mtime": 1794815799.4579585,
+    "seen": 1794815912.5630322,
+    "ast_hash": "81e20a783d8ad000222cf8000d16303f",
     "semantic_hash": ""
   },
   "ai/scripts/dry_run_validation.py": {
@@ -36,10 +36,10 @@
     "semantic_hash": "18e6cd8cc16c24f90543f8867256ac8c"
   },
   "ai/tools/registry.json": {
-    "mtime": 1794776992.623525,
-    "seen": 1794805549.1542778,
-    "ast_hash": "ec72ec12a90867c743fa7d3e2a278907",
-    "semantic_hash": "ec72ec12a90867c743fa7d3e2a278907"
+    "mtime": 1794815777.902445,
+    "seen": 1794815912.563066,
+    "ast_hash": "5b720a7e9dfd57219e98391d7062a4ee",
+    "semantic_hash": ""
   },
   "ai/training/generate_dataset.py": {
     "mtime": 1794751038.7931497,
@@ -624,16 +624,16 @@
     "semantic_hash": "56c9b609efb75ce20ead4778d675f056"
   },
   "server/execution/conversationRouter.ts": {
-    "mtime": 1794748873.6626513,
-    "seen": 1794805549.154316,
-    "ast_hash": "8eb07b674cc9fcbcaef5968acbe1c4ff",
-    "semantic_hash": "8eb07b674cc9fcbcaef5968acbe1c4ff"
+    "mtime": 1794815812.8694687,
+    "seen": 1794815912.564053,
+    "ast_hash": "c5aced9e1b5aebce9f19944a9ef8290e",
+    "semantic_hash": ""
   },
   "server/execution/dialogueManager.ts": {
-    "mtime": 1794748217.574515,
-    "seen": 1794805549.154316,
-    "ast_hash": "3a6cef44bf20c36b5d51594a00319bab",
-    "semantic_hash": "3a6cef44bf20c36b5d51594a00319bab"
+    "mtime": 1794815847.1764503,
+    "seen": 1794815912.564053,
+    "ast_hash": "fa8c97a18ead4632ec655baf5f0dcfad",
+    "semantic_hash": ""
   },
   "server/execution/dialogueSchema.ts": {
     "mtime": 1794742422.6436143,
@@ -1062,9 +1062,9 @@
     "semantic_hash": ""
   },
   "src/components/BizAssistantView.tsx": {
-    "mtime": 1794809271.2177188,
-    "seen": 1794810236.5657432,
-    "ast_hash": "485814450c325d792c2ee980186b4bb0",
+    "mtime": 1794815875.0182037,
+    "seen": 1794815912.564739,
+    "ast_hash": "247ba91eac38ea6fd60db31986db3947",
     "semantic_hash": ""
   },
   "src/components/BizAutomationView.tsx": {

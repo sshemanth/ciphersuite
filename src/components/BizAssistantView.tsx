@@ -272,48 +272,30 @@ export function BizAssistantView({ companyName, allowedModules, userRole, onOpen
         await execute({ prompt, activeDepartment: options.department });
         return;
       }
-      if (dialogue) {
-        if (QUESTION.test(prompt) && !options?.answers) {
-          await query(prompt);
-          return;
-        }
-        if (CREATE.test(prompt) && !options?.answers) {
-          append({
-            role: 'assistant',
-            text: 'You have a record creation request in progress. Please provide the missing details, or click New conversation to start fresh.',
-          });
-          return;
-        }
+      if (dialogue && options?.answers) {
         await execute({
           prompt,
           activeDepartment: dialogue.context.activeDepartment,
           dialogueId: dialogue.dialogueId,
           revision: dialogue.revision,
-          answers: options?.answers,
+          answers: options.answers,
         });
         return;
       }
 
-      if (await tryWorkbench(prompt)) return;
-
-      const route = await apiRequest<AssistantRoute>('/api/ai/route', {
-        method: 'POST',
-        body: JSON.stringify({ prompt }),
-      });
+      // Always clear pending dialogue and choices on fresh user prompts so users are never trapped in stale slot filling
+      setDialogue(null);
       setChoice(null);
+      retryRequest.current = null;
+      workbenchRetry.current = null;
 
-      if (route.kind === 'query') {
-        await query(route.prompt);
-      } else if (route.kind === 'execute' && route.department) {
-        await execute({ prompt: route.prompt, activeDepartment: route.department });
-      } else {
-        if (route.kind === 'choose') setChoice(route);
-        append({
-          role: 'assistant',
-          text: route.question ?? 'Please clarify your request.',
-          choices: route.kind === 'choose' ? route : undefined,
-        });
+      // Check specialized workbench workflows (customer onboarding, assignments, policy documentation)
+      if (/^(?:onboard\s+(?:(?:a|an|the|new)\s+)*customer|assign\s+.+?\s+to\s+|find\s+our\s+company\s+policies|\b(?:policy|policies|sop|sops|runbook)\b)/i.test(prompt)) {
+        if (await tryWorkbench(prompt)) return;
       }
+
+      // Route all natural language commands, questions, and record operations to the live autonomous engine
+      await query(prompt);
     } catch (error) {
       if (error instanceof ApiClientError && error.data?.receipt) {
         const receipt = error.data.receipt as ProofReceipt;

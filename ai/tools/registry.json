@@ -402,6 +402,78 @@
   {
     "type": "function",
     "function": {
+      "name": "finance_list_expenses",
+      "description": "List operational expense records with description, category, amount, date, and status.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "description": "Search query for description or category"
+          }
+        }
+      }
+    },
+    "metadata": {
+      "moduleKey": "finance",
+      "entityKey": "expenses",
+      "action": "list",
+      "minRole": "staff",
+      "isDestructive": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "finance_create_expense",
+      "description": "Create an operational expense record with vendor/description, category, amount, and date.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "Description of the expense or vendor name"
+          },
+          "category": {
+            "type": "string",
+            "description": "Expense category (e.g. Travel, Office, Hardware, Software, Utilities, Marketing)"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Expense monetary amount"
+          },
+          "expense_date": {
+            "type": "string",
+            "description": "Date of expense in YYYY-MM-DD format (defaults to today if omitted)"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "paid"
+            ],
+            "description": "Expense status (defaults to pending)"
+          }
+        },
+        "required": [
+          "description",
+          "category",
+          "amount"
+        ]
+      }
+    },
+    "metadata": {
+      "moduleKey": "finance",
+      "entityKey": "expenses",
+      "action": "create",
+      "minRole": "staff",
+      "isDestructive": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
       "name": "inventory_list_products",
       "description": "List inventory stock SKUs, quantities, and reorder levels.",
       "parameters": {
