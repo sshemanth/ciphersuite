@@ -534,9 +534,9 @@
     "semantic_hash": "8b8cf8b7e24925717a0f7eb2e0a505b7"
   },
   "server/app.ts": {
-    "mtime": 1794808130.9978356,
-    "seen": 1794808257.109208,
-    "ast_hash": "628858959f435834ad25715046d9bbdb",
+    "mtime": 1794816916.4321265,
+    "seen": 1794817128.0412312,
+    "ast_hash": "d75f9dffec8e3109a4a33195e6fcfe1f",
     "semantic_hash": ""
   },
   "server/assistant.ts": {
@@ -786,10 +786,10 @@
     "semantic_hash": ""
   },
   "server/seed.ts": {
-    "mtime": 1794764552.8338296,
-    "seen": 1794805549.154326,
-    "ast_hash": "9995d60b5912255b837aa12bceacb800",
-    "semantic_hash": "9995d60b5912255b837aa12bceacb800"
+    "mtime": 1794816847.002796,
+    "seen": 1794817128.0416481,
+    "ast_hash": "8995538b878382f9ca604b9b15bc806c",
+    "semantic_hash": ""
   },
   "server/sso.ts": {
     "mtime": 1794717114.6967204,
@@ -1062,9 +1062,9 @@
     "semantic_hash": ""
   },
   "src/components/BizAssistantView.tsx": {
-    "mtime": 1794815875.0182037,
-    "seen": 1794815912.564739,
-    "ast_hash": "247ba91eac38ea6fd60db31986db3947",
+    "mtime": 1794817073.9688606,
+    "seen": 1794817128.042162,
+    "ast_hash": "2d467f29cef14d424c1177b81d5b2ebf",
     "semantic_hash": ""
   },
   "src/components/BizAutomationView.tsx": {
@@ -1098,9 +1098,9 @@
     "semantic_hash": ""
   },
   "src/components/BizTeamView.tsx": {
-    "mtime": 1794809649.750906,
-    "seen": 1794810236.5657458,
-    "ast_hash": "5f6e19b12f296657c499fc37dded4e34",
+    "mtime": 1794817099.1260197,
+    "seen": 1794817128.042212,
+    "ast_hash": "d9a04709475708fa7bbb61cefbbb4412",
     "semantic_hash": ""
   },
   "src/components/BizTopBar.tsx": {
@@ -1146,9 +1146,9 @@
     "semantic_hash": "4984a3cd936de46286e8a48efbb5a1e3"
   },
   "src/components/LandingPage.tsx": {
-    "mtime": 1794809846.3540406,
-    "seen": 1794810236.565784,
-    "ast_hash": "c9e9622cbcebb707ccff4d8077c006b4",
+    "mtime": 1794817107.0590737,
+    "seen": 1794817128.042281,
+    "ast_hash": "e7936bd6611975d58e49e234e49e6681",
     "semantic_hash": ""
   },
   "src/components/SecurityCentre.tsx": {

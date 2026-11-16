@@ -1,7 +1,7 @@
 # Graph Report - CipherSuite-main  (2026-11-16)
 
 ## Corpus Check
-- 232 files · ~210,557 words
+- 232 files · ~211,681 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 21 file(s) not represented in the graph (top: (none) 9, .css 2, .wasm 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `69f4bc97`
+- Built from commit: `fef17d98`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -459,7 +459,7 @@ Nodes (11): fixture(), login(), turn(), fixture(), execute(), login(), loginAs()
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `next` connect `Contracts & Schema` to `Web Client & Edge AI`?**
-  _High betweenness centrality (0.034) - this node is a cross-community bridge._
+  _High betweenness centrality (0.033) - this node is a cross-community bridge._
 - **What connects `react`, `react-dom`, `@types/node` to the rest of the system?**
   _130 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Contracts & Schema` be split into smaller, more focused modules?**

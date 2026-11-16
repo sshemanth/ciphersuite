@@ -1914,7 +1914,13 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
     let receipt: ProofReceipt | undefined;
     const successfulMutations = result.tool_calls_executed.filter(
-      (c) => c.result.success && !c.name.startsWith('analytics_') && !c.name.startsWith('audit_') && !c.name.startsWith('business_')
+      (c) =>
+        c.result.success &&
+        !c.name.includes('_list_') &&
+        !c.name.includes('_get_') &&
+        !c.name.startsWith('analytics_') &&
+        !c.name.startsWith('audit_') &&
+        !c.name.startsWith('business_')
     );
 
     if (successfulMutations.length > 0) {
