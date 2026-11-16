@@ -413,6 +413,31 @@ export function executeScopedTool(
         };
       }
 
+      case 'finance_list_expenses': {
+        const rows = db
+          .prepare('SELECT id, description, category, amount, expense_date, status FROM fin_expenses WHERE company_id = ? ORDER BY expense_date DESC')
+          .all(companyId);
+        return { success: true, tool_name: toolName, data: filterToolRows(rows, rawArgs.q) };
+      }
+
+      case 'finance_create_expense': {
+        const id = createId('exp');
+        const expenseDate = String(rawArgs.expense_date || new Date().toISOString().slice(0, 10));
+        db.prepare(
+          `INSERT INTO fin_expenses (id, company_id, description, category, amount, expense_date, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`
+        ).run(
+          id,
+          companyId,
+          String(rawArgs.description),
+          String(rawArgs.category || 'General'),
+          Number(rawArgs.amount || 0),
+          expenseDate,
+          String(rawArgs.status || 'pending')
+        );
+        return { success: true, tool_name: toolName, data: { id, description: rawArgs.description, amount: rawArgs.amount, category: rawArgs.category } };
+      }
+
       // Inventory
       case 'inventory_list_products': {
         const rows = db

@@ -27,8 +27,14 @@ export function routeConversation(db: DatabaseSync, user: UserProfile, raw: unkn
   if (noun) candidates=[{label:noun,department:nouns[noun]}];
   else if (/\bproducr\b/i.test(prompt)) return {kind:'guidance',prompt,question:'Did you mean “Add a product”? Please send the corrected request.'};
   else if (/\bproduct\b/i.test(prompt)) {
-    candidates=[{label:'Stock product · Inventory',department:'inventory'}];
-    if (configuration.settings.businessType === 'saas') candidates.push({label:'Subscription plan · Sales',department:'crm'});
+    if (/\b(?:inventory|stock|sku|warehouse|hardware|physical)\b/i.test(prompt)) {
+      candidates=[{label:'Stock product · Inventory',department:'inventory'}];
+    } else if (/\b(?:subscription|plan|tier|saas|billing\s*cycle|per\s*(?:month|year)|\/mo|\/yr)\b/i.test(prompt)) {
+      candidates=[{label:'Subscription plan · Sales',department:'crm'}];
+    } else {
+      candidates=[{label:'Stock product · Inventory',department:'inventory'}];
+      if (configuration.settings.businessType === 'saas') candidates.push({label:'Subscription plan · Sales',department:'crm'});
+    }
   } else if (configuration.settings.businessType === 'saas' && /^(?:add|create|register)\b/i.test(prompt)) {
     candidates=[{label:'Subscription plan · Sales',department:'crm'}];
   } else return {kind:'guidance',prompt,question:'What would you like to create? For example, a product, expense, invoice or support ticket.'};
