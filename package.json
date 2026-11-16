@@ -13,7 +13,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "npm run build:runtime && node --import tsx --test server/bizsuite.test.ts server/hardening.test.ts src/utils/format.test.ts src/utils/csv.test.ts scripts/security/verification-source.test.mjs scripts/security/scanner-report.test.mjs server/production.test.ts server/execution.test.ts server/executionSecurity.test.ts server/dialogue.test.ts server/autonomousAcceptance.test.ts server/runtimeIntegrations.test.ts server/orchestrator.test.ts server/assistantWorkbench.test.ts server/platform/bridge.test.ts server/verticals.test.ts server/mineruAgentes.test.ts server/deterministicPipeline.test.ts server/fileeImport.test.ts server/authChannelsSpam.test.ts",
+    "test": "npm run build:runtime && node --import tsx --test server/bizsuite.test.ts server/hardening.test.ts src/utils/format.test.ts src/utils/csv.test.ts src/utils/gstInvoice.test.ts scripts/security/verification-source.test.mjs scripts/security/scanner-report.test.mjs server/production.test.ts server/execution.test.ts server/executionSecurity.test.ts server/dialogue.test.ts server/autonomousAcceptance.test.ts server/runtimeIntegrations.test.ts server/orchestrator.test.ts server/assistantWorkbench.test.ts server/platform/bridge.test.ts server/verticals.test.ts server/mineruAgentes.test.ts server/deterministicPipeline.test.ts server/fileeImport.test.ts server/authChannelsSpam.test.ts",
     "security:evidence": "node scripts/security/collect-evidence.mjs",
     "security:headers": "node scripts/security/check-headers.mjs",
     "security:verify": "node scripts/security/verify-all.mjs",
@@ -33,6 +33,7 @@
     "express": "^4.21.2",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
+    "qrcode": "^1.5.4",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "tsx": "^4.21.0",
@@ -42,11 +43,12 @@
     "@types/compression": "^1.8.1",
     "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "esbuild": "0.28.2",
     "playwright": "^1.65.1",
     "tailwindcss": "^4.3.3",
-    "typescript": "^7.0.2",
-    "esbuild": "0.28.2"
+    "typescript": "^7.0.2"
   }
 }

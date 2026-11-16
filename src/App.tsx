@@ -332,6 +332,7 @@ function BusinessApp() {
           {CRUD_MODULES.includes(activeView as ModuleKey) && user.allowedModules.includes(activeView as ModuleKey) && (
             <BizModuleView
               moduleKey={activeView as ModuleKey}
+              companyName={company.name}
               initialEntityKey={assistantDestination?.module===activeView ? assistantDestination.entity : undefined}
               userRole={user.role}
               onDataMutated={() => void refreshNotificationBadge()}

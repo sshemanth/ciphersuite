@@ -138,7 +138,7 @@ export function buildContentSecurityPolicy(production: boolean): string {
   if (!production) return boundaries.join('; '); // Vite's development runtime uses inline scripts/styles and HMR.
   return [
     "default-src 'self'", "script-src 'self'", "script-src-attr 'none'",
-    "style-src 'self'", "style-src-attr 'none'", "img-src 'self'", "font-src 'self'",
+    "style-src 'self'", "style-src-attr 'none'", "img-src 'self' data:", "font-src 'self'",
     "connect-src 'self'", "frame-src 'none'", "worker-src 'none'", "media-src 'none'",
     "manifest-src 'self'", ...boundaries,
   ].join('; ');

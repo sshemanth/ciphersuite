@@ -129,3 +129,90 @@
 
 /* The business workspace intentionally offers one high-contrast light theme. */
 :root { color-scheme: light; }
+
+@page {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body,
+  #root {
+    width: 210mm;
+    min-width: 210mm;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .gst-workspace,
+  .gst-workspace * {
+    visibility: visible !important;
+  }
+
+  .gst-workspace {
+    position: absolute !important;
+    inset: 0 !important;
+    overflow: visible !important;
+    width: 210mm !important;
+    min-width: 210mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  .gst-workspace-shell {
+    width: 210mm !important;
+    max-width: none !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+
+  .gst-ui-chrome {
+    display: none !important;
+  }
+
+  .gst-print-surface {
+    padding: 0 !important;
+  }
+
+  .gst-invoice-paper {
+    width: 210mm !important;
+    max-width: none !important;
+    min-height: 297mm;
+    margin: 0 !important;
+    padding: 10mm !important;
+    box-shadow: none !important;
+    font-size: 8pt !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .gst-invoice-items {
+    overflow: visible !important;
+  }
+
+  .gst-invoice-items thead {
+    display: table-header-group;
+  }
+
+  .gst-invoice-item {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .gst-invoice-paper footer,
+  .gst-invoice-paper section {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

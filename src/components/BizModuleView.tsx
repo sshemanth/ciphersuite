@@ -1,4 +1,4 @@
-import { ChevronDown, Download, Mail, MessageSquare, Pencil, Plus, Search, Send, Sparkles, Trash2, Upload, UserPlus, X } from 'lucide-react';
+import { ChevronDown, Download, FileText, Mail, MessageSquare, Pencil, Plus, Search, Send, Sparkles, Trash2, Upload, UserPlus, X } from 'lucide-react';
 import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { DEPARTMENT_VISUALS } from '../config/departmentVisuals';
 import { getModuleDefinition } from '../config/moduleRegistry';
@@ -9,12 +9,14 @@ import { formatCurrency } from '../utils/format';
 import { downloadTablePdf, exportTableInFormat, ExportFormat } from '../utils/pdfExport';
 import { BizRecordModal } from './BizRecordModal';
 import { BizStatusBadge } from './BizStatusBadge';
+import { GSTInvoiceWorkspace, type GSTInvoiceRecord } from './GSTInvoiceWorkspace';
 import { FileeImportModal } from './FileeImportModal';
 import { IsometricImage } from './IsometricImage';
 
 interface BizModuleViewProps {
   moduleKey: ModuleKey;
   userRole: UserRole;
+  companyName: string;
   onDataMutated: () => void;
   initialEntityKey?: string;
 }
@@ -72,7 +74,7 @@ function formatCellValue(col: ColumnDefinition, raw: unknown) {
   }
 }
 
-export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntityKey }: BizModuleViewProps) {
+export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated, initialEntityKey }: BizModuleViewProps) {
   const mod = getModuleDefinition(moduleKey);
   const visual = DEPARTMENT_VISUALS[moduleKey];
   const canDelete = userRole === 'admin' || userRole === 'manager';
@@ -90,6 +92,7 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntit
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<Record<string, unknown> | null>(null);
+  const [gstInvoice, setGstInvoice] = useState<GSTInvoiceRecord | null>(null);
   const [importing, setImporting] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
@@ -490,7 +493,20 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntit
     }
   };
 
+  const openGstInvoice = (row: Record<string, unknown>) => {
+    setGstInvoice({
+      id: String(row.id),
+      invoice_number: String(row.invoice_number ?? ''),
+      client_name: String(row.client_name ?? ''),
+      net_amount: Number(row.net_amount ?? 0),
+      tax_rate_pct: Number(row.tax_rate_pct ?? 0),
+      due_date: String(row.due_date ?? ''),
+      status: String(row.status ?? ''),
+    });
+  };
+
   if (!mod || !activeEntity) return null;
+  const isGstInvoiceEntity = moduleKey === 'finance' && activeEntity.key === 'invoices';
 
   return (
     <div className="space-y-6">
@@ -927,6 +943,17 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntit
                                 <span>Replies</span>
                               </button>
                             )}
+                            {isGstInvoiceEntity && (
+                              <button
+                                type="button"
+                                onClick={() => openGstInvoice(row)}
+                                aria-label={`Create GST invoice for ${row.invoice_number}`}
+                                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-xs font-semibold text-sky-950 shadow-2xs"
+                              >
+                                <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>GST invoice</span>
+                              </button>
+                            )}
                             {activeEntity.allowEdit && (
                               <button
                                 type="button"
@@ -1002,6 +1029,16 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntit
                             Replies
                           </button>
                         )}
+                        {isGstInvoiceEntity && (
+                          <button
+                            type="button"
+                            onClick={() => openGstInvoice(row)}
+                            aria-label={`Create GST invoice for ${row.invoice_number}`}
+                            className="h-8 rounded-lg border border-sky-300 bg-sky-50 px-2 text-xs font-semibold text-sky-950"
+                          >
+                            GST
+                          </button>
+                        )}
                         {activeEntity.allowEdit && (
                           <button
                             type="button"
@@ -1042,6 +1079,18 @@ export function BizModuleView({ moduleKey, userRole, onDataMutated, initialEntit
         extraOptions={extraOptions}
         onClose={() => setModalOpen(false)}
         onSave={handleSave}
+      />
+
+      <GSTInvoiceWorkspace
+        open={Boolean(gstInvoice)}
+        invoice={gstInvoice}
+        companyName={companyName}
+        isAdmin={userRole === 'admin'}
+        onClose={() => setGstInvoice(null)}
+        onSaved={() => {
+          void fetchRows();
+          onDataMutated();
+        }}
       />
 
       <FileeImportModal

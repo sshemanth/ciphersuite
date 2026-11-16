@@ -9,6 +9,15 @@ import express, { NextFunction, Request, Response, RequestHandler } from 'expres
 import { ALL_MODULE_KEYS, getModuleDefinition } from '../src/config/moduleRegistry';
 import { Company, CustomFieldDef, IndustryVertical, ModuleKey, UserProfile, UserRole } from '../src/types/bizsuite';
 import {
+  calculateGST,
+  type GSTCompanyProfile,
+  type GSTInvoiceDetails,
+  type GSTInvoiceItem,
+  type GSTPartyDetails,
+  validateGSTInvoice,
+  validateGSTProfile,
+} from '../src/utils/gstInvoice';
+import {
   DEFAULT_CUSTOM_FIELDS_SCHEMA,
   DEFAULT_TEMPLATES,
   DEFAULT_TERMINOLOGY_MAP,
@@ -118,6 +127,122 @@ export interface CreateAppOptions {
   authRateLimit?: number;
   aiRateLimit?: number;
   paymentsEnabled?: boolean;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function parseGstProfile(value: unknown): GSTCompanyProfile | null {
+  if (!isRecord(value)) return null;
+  const keys: Array<keyof GSTCompanyProfile> = [
+    'legalName',
+    'gstin',
+    'address',
+    'city',
+    'pinCode',
+    'stateCode',
+    'logoDataUrl',
+    'bankName',
+    'accountNumber',
+    'ifsc',
+    'branch',
+    'terms',
+    'signatoryNote',
+  ];
+  if (!keys.every((key) => typeof value[key] === 'string')) return null;
+  return {
+    legalName: value.legalName as string,
+    gstin: value.gstin as string,
+    address: value.address as string,
+    city: value.city as string,
+    pinCode: value.pinCode as string,
+    stateCode: value.stateCode as string,
+    logoDataUrl: value.logoDataUrl as string,
+    bankName: value.bankName as string,
+    accountNumber: value.accountNumber as string,
+    ifsc: value.ifsc as string,
+    branch: value.branch as string,
+    terms: value.terms as string,
+    signatoryNote: value.signatoryNote as string,
+  };
+}
+
+function parseGstParty(value: unknown): GSTPartyDetails | null {
+  if (!isRecord(value)) return null;
+  if (!['legalName', 'address', 'city', 'pinCode', 'stateCode', 'gstin'].every((key) => typeof value[key] === 'string')) {
+    return null;
+  }
+  return {
+    legalName: value.legalName as string,
+    address: value.address as string,
+    city: value.city as string,
+    pinCode: value.pinCode as string,
+    stateCode: value.stateCode as string,
+    gstin: value.gstin as string,
+  };
+}
+
+function parseGstItem(value: unknown): GSTInvoiceItem | null {
+  if (!isRecord(value)) return null;
+  if (
+    typeof value.description !== 'string' ||
+    typeof value.hsnSac !== 'string' ||
+    typeof value.uom !== 'string' ||
+    typeof value.quantity !== 'number' ||
+    typeof value.unitRate !== 'number' ||
+    typeof value.discount !== 'number' ||
+    typeof value.gstRate !== 'number' ||
+    typeof value.isService !== 'boolean'
+  ) {
+    return null;
+  }
+  return {
+    description: value.description,
+    hsnSac: value.hsnSac,
+    uom: value.uom,
+    quantity: value.quantity,
+    unitRate: value.unitRate,
+    discount: value.discount,
+    gstRate: value.gstRate,
+    isService: value.isService,
+  };
+}
+
+function parseGstDetails(value: unknown): GSTInvoiceDetails | null {
+  if (!isRecord(value) || !Array.isArray(value.items)) return null;
+  const billTo = parseGstParty(value.billTo);
+  const shipTo = parseGstParty(value.shipTo);
+  const irp = value.irp;
+  if (
+    typeof value.documentType !== 'string' ||
+    typeof value.invoiceDate !== 'string' ||
+    typeof value.placeOfSupplyCode !== 'string' ||
+    typeof value.reverseCharge !== 'boolean' ||
+    !billTo ||
+    !shipTo ||
+    !isRecord(irp) ||
+    !['irn', 'ackNo', 'ackDt', 'signedQRCode'].every((key) => typeof irp[key] === 'string')
+  ) {
+    return null;
+  }
+  const items = value.items.map(parseGstItem);
+  if (items.some((item) => item === null)) return null;
+  return {
+    documentType: value.documentType as GSTInvoiceDetails['documentType'],
+    invoiceDate: value.invoiceDate,
+    placeOfSupplyCode: value.placeOfSupplyCode,
+    reverseCharge: value.reverseCharge,
+    billTo,
+    shipTo,
+    items: items.filter((item): item is GSTInvoiceItem => item !== null),
+    irp: {
+      irn: irp.irn as string,
+      ackNo: irp.ackNo as string,
+      ackDt: irp.ackDt as string,
+      signedQRCode: irp.signedQRCode as string,
+    },
+  };
 }
 
 declare global {
@@ -4741,6 +4866,164 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     }
   });
 
+  app.get('/api/finance/gst-profile', requireAuth, requireModule('finance'), (req, res) => {
+    const row = db
+      .prepare('SELECT profile_json FROM fin_gst_profiles WHERE company_id = ?')
+      .get(req.auth!.company.id) as { profile_json: string } | undefined;
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ profile: row ? parseJsonSafe<GSTCompanyProfile | null>(row.profile_json, null) : null });
+  });
+
+  app.put('/api/finance/gst-profile', requireAuth, requireModule('finance'), requireAdmin, (req, res) => {
+    const profile = parseGstProfile(req.body?.profile);
+    if (!profile) {
+      res.status(400).json({ error: 'Provide all supplier profile fields as strings.' });
+      return;
+    }
+    const errors = validateGSTProfile(profile);
+    if (errors.length) {
+      res.status(400).json({ error: errors.join(' ') });
+      return;
+    }
+
+    db.prepare(
+      `INSERT INTO fin_gst_profiles (company_id, profile_json, updated_at)
+       VALUES (?, ?, ?)
+       ON CONFLICT(company_id) DO UPDATE SET profile_json = excluded.profile_json, updated_at = excluded.updated_at`
+    ).run(req.auth!.company.id, JSON.stringify(profile), new Date().toISOString());
+    recordAuditLog(db, {
+      companyId: req.auth!.company.id,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'gst_profile_updated',
+      moduleKey: 'finance',
+      entityKey: 'invoices',
+      targetId: req.auth!.company.id,
+      summary: 'Updated company GST invoice profile',
+      ipAddress: getClientIp(req),
+    });
+    res.json({ profile });
+  });
+
+  app.get('/api/finance/invoices/:id/gst-details', requireAuth, requireModule('finance'), (req, res) => {
+    const invoiceId = String(req.params.id);
+    const invoice = db
+      .prepare('SELECT id FROM fin_invoices WHERE id = ? AND company_id = ?')
+      .get(invoiceId, req.auth!.company.id);
+    if (!invoice) {
+      res.status(404).json({ error: 'Invoice not found in your company.' });
+      return;
+    }
+    const row = db
+      .prepare('SELECT details_json FROM fin_gst_invoice_details WHERE invoice_id = ? AND company_id = ?')
+      .get(invoiceId, req.auth!.company.id) as { details_json: string } | undefined;
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ details: row ? parseJsonSafe<GSTInvoiceDetails | null>(row.details_json, null) : null });
+  });
+
+  app.put('/api/finance/invoices/:id/gst-details', requireAuth, requireModule('finance'), (req, res) => {
+    const invoiceId = String(req.params.id);
+    const companyId = req.auth!.company.id;
+    const invoice = db
+      .prepare('SELECT invoice_number FROM fin_invoices WHERE id = ? AND company_id = ?')
+      .get(invoiceId, companyId) as { invoice_number: string } | undefined;
+    if (!invoice) {
+      res.status(404).json({ error: 'Invoice not found in your company.' });
+      return;
+    }
+
+    const invoiceNumber =
+      typeof req.body?.invoiceNumber === 'string' ? req.body.invoiceNumber.trim().toUpperCase() : '';
+    const details = parseGstDetails(req.body?.details);
+    if (!details) {
+      res.status(400).json({ error: 'Provide a complete GST invoice document.' });
+      return;
+    }
+    const profileRow = db
+      .prepare('SELECT profile_json FROM fin_gst_profiles WHERE company_id = ?')
+      .get(companyId) as { profile_json: string } | undefined;
+    if (!profileRow) {
+      res.status(400).json({ error: 'Save the company GST profile before creating a GST invoice.' });
+      return;
+    }
+    const profile = parseJsonSafe<GSTCompanyProfile | null>(profileRow.profile_json, null);
+    if (!profile) {
+      res.status(500).json({ error: 'The saved company GST profile could not be read.' });
+      return;
+    }
+    const profileErrors = validateGSTProfile(profile);
+    const invoiceErrors = validateGSTInvoice(invoiceNumber, details);
+    if (profileErrors.length || invoiceErrors.length) {
+      res.status(400).json({ error: [...profileErrors, ...invoiceErrors].join(' ') });
+      return;
+    }
+
+    const duplicate = db
+      .prepare('SELECT id FROM fin_invoices WHERE company_id = ? AND invoice_number = ? AND id != ?')
+      .get(companyId, invoiceNumber, invoiceId);
+    if (duplicate) {
+      res.status(409).json({ error: 'Another invoice in your company already uses this invoice number.' });
+      return;
+    }
+
+    const existing = db
+      .prepare('SELECT details_json FROM fin_gst_invoice_details WHERE invoice_id = ? AND company_id = ?')
+      .get(invoiceId, companyId) as { details_json: string } | undefined;
+    const previousDetails = existing
+      ? parseJsonSafe<GSTInvoiceDetails | null>(existing.details_json, null)
+      : null;
+    if (previousDetails?.irp.irn) {
+      res.status(409).json({ error: 'IRP-reported invoices are locked. Issue a credit or debit note for corrections.' });
+      return;
+    }
+
+    const totals = calculateGST(profile.stateCode, details.placeOfSupplyCode, details.items);
+    const savedDetails: GSTInvoiceDetails = {
+      ...details,
+      supplierProfile: profile,
+      billTo: { ...details.billTo, gstin: details.billTo.gstin.toUpperCase() },
+      shipTo: { ...details.shipTo, gstin: details.shipTo.gstin.toUpperCase() },
+    };
+    const taxAmount = totals.cgst + totals.sgst + totals.igst;
+    const effectiveTaxRate = totals.taxableValue ? (taxAmount / totals.taxableValue) * 100 : 0;
+    const now = new Date().toISOString();
+    const save = db.prepare(
+      `INSERT INTO fin_gst_invoice_details (invoice_id, company_id, details_json, updated_at)
+       VALUES (?, ?, ?, ?)
+       ON CONFLICT(invoice_id) DO UPDATE SET
+         company_id = excluded.company_id,
+         details_json = excluded.details_json,
+         updated_at = excluded.updated_at`
+    );
+    try {
+      db.exec('BEGIN IMMEDIATE');
+      save.run(invoiceId, companyId, JSON.stringify(savedDetails), now);
+      db.prepare(
+        `UPDATE fin_invoices SET invoice_number = ?, net_amount = ?, tax_rate_pct = ?, tax_amount = ?, total_amount = ?
+         WHERE id = ? AND company_id = ?`
+      ).run(invoiceNumber, totals.taxableValue, effectiveTaxRate, taxAmount, totals.grandTotal, invoiceId, companyId);
+      recordAuditLog(db, {
+        companyId,
+        actorUserId: req.auth!.user.id,
+        actorName: req.auth!.user.fullName,
+        actorRole: req.auth!.user.role,
+        action: 'gst_invoice_updated',
+        moduleKey: 'finance',
+        entityKey: 'invoices',
+        targetId: invoiceId,
+        summary: `Saved GST ${details.documentType} ${invoiceNumber}`,
+        ipAddress: getClientIp(req),
+      });
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+
+    res.json({ details: savedDetails, totals });
+  });
+
   // --- Generic Registry-Driven Multi-Tenant CRUD ---
   app.get('/api/modules/:moduleKey/:entityKey', requireAuth, (req, res) => {
     const resolved = resolveEntity(req, res);
@@ -4958,6 +5241,16 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       .get(recordId, companyId) as Record<string, unknown> | undefined;
     if (!existing) {
       res.status(404).json({ error: 'Record not found in your company.' });
+      return;
+    }
+    if (
+      moduleKey === 'finance' &&
+      entityKey === 'invoices' &&
+      db
+        .prepare('SELECT 1 FROM fin_gst_invoice_details WHERE invoice_id = ? AND company_id = ?')
+        .get(recordId, companyId)
+    ) {
+      res.status(409).json({ error: 'Use the GST invoice editor to keep the invoice totals and line items in sync.' });
       return;
     }
 
