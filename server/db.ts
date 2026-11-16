@@ -41,6 +41,9 @@ export function initializeSchema(db: DatabaseSync): void {
       name TEXT NOT NULL,
       slug TEXT NOT NULL UNIQUE,
       industry TEXT NOT NULL DEFAULT 'Enterprise Operations',
+      industry_vertical TEXT NOT NULL DEFAULT 'general',
+      terminology_map TEXT NOT NULL DEFAULT '{}',
+      custom_fields_schema TEXT NOT NULL DEFAULT '{}',
       created_at TEXT NOT NULL
     );
 
@@ -50,11 +53,68 @@ export function initializeSchema(db: DatabaseSync): void {
       email TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
       full_name TEXT NOT NULL,
-      role TEXT NOT NULL CHECK (role IN ('admin', 'manager', 'staff')),
+      role TEXT NOT NULL CHECK (role IN (
+        'admin',
+        'manager',
+        'staff',
+        'broker',
+        'buyer',
+        'site_engineer',
+        'vendor_subcontractor',
+        'architect_consultant'
+      )),
       allowed_modules TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
   `);
+
+  // Safely upgrade companies table with new vertical columns on existing databases
+  const companyCols = db.prepare('PRAGMA table_info(companies)').all() as Array<{ name: string }>;
+  if (!companyCols.some((c) => c.name === 'industry_vertical')) {
+    db.exec("ALTER TABLE companies ADD COLUMN industry_vertical TEXT NOT NULL DEFAULT 'general';");
+  }
+  if (!companyCols.some((c) => c.name === 'terminology_map')) {
+    db.exec("ALTER TABLE companies ADD COLUMN terminology_map TEXT NOT NULL DEFAULT '{}';");
+  }
+  if (!companyCols.some((c) => c.name === 'custom_fields_schema')) {
+    db.exec("ALTER TABLE companies ADD COLUMN custom_fields_schema TEXT NOT NULL DEFAULT '{}';");
+  }
+
+  // Safely inspect users table definition and upgrade role constraint if missing 'broker'
+  const userTableDef = db
+    .prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='users'")
+    .get() as { sql?: string } | undefined;
+  if (userTableDef?.sql && !userTableDef.sql.includes("'broker'")) {
+    db.exec(`
+      PRAGMA foreign_keys = OFF;
+      BEGIN;
+      CREATE TABLE users_migrated (
+        id TEXT PRIMARY KEY,
+        company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+        email TEXT NOT NULL UNIQUE,
+        password_hash TEXT NOT NULL,
+        full_name TEXT NOT NULL,
+        role TEXT NOT NULL CHECK (role IN (
+          'admin',
+          'manager',
+          'staff',
+          'broker',
+          'buyer',
+          'site_engineer',
+          'vendor_subcontractor',
+          'architect_consultant'
+        )),
+        allowed_modules TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      INSERT INTO users_migrated SELECT id, company_id, email, password_hash, full_name, role, allowed_modules, created_at FROM users;
+      DROP TABLE users;
+      ALTER TABLE users_migrated RENAME TO users;
+      CREATE INDEX IF NOT EXISTS idx_users_company ON users(company_id);
+      COMMIT;
+      PRAGMA foreign_keys = ON;
+    `);
+  }
 
   // Safely upgrade legacy sessions table (plain token -> SHA-256 token_hash) if present on disk
   const sessionCols = db.prepare('PRAGMA table_info(sessions)').all() as Array<{ name: string }>;
@@ -450,6 +510,157 @@ export function initializeSchema(db: DatabaseSync): void {
       created_at TEXT NOT NULL
     );
 
+    -- Multi-Vertical Blueprint Extensions: Real Estate, Construction, Document Templates
+    CREATE TABLE IF NOT EXISTS re_units (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      project_name TEXT NOT NULL,
+      tower_name TEXT NOT NULL,
+      floor_number INTEGER NOT NULL DEFAULT 1,
+      unit_number TEXT NOT NULL,
+      unit_type TEXT NOT NULL DEFAULT '3BHK',
+      carpet_area_sqft REAL NOT NULL DEFAULT 0,
+      base_price REAL NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'Available' CHECK (status IN ('Available', 'Blocked', 'Booked', 'Sold')),
+      booked_by_buyer_id TEXT DEFAULT '',
+      booked_by_buyer_name TEXT NOT NULL DEFAULT '',
+      broker_id TEXT DEFAULT '',
+      custom_fields TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS re_broker_leads (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      broker_user_id TEXT NOT NULL,
+      broker_name TEXT NOT NULL,
+      lead_name TEXT NOT NULL,
+      lead_email TEXT NOT NULL,
+      lead_phone TEXT NOT NULL,
+      interested_project TEXT NOT NULL DEFAULT '',
+      unit_id TEXT DEFAULT '',
+      stage TEXT NOT NULL DEFAULT 'Registered' CHECK (stage IN ('Registered', 'Site_Visit', 'Negotiation', 'Booked', 'Rejected')),
+      deal_value REAL NOT NULL DEFAULT 0,
+      commission_pct REAL NOT NULL DEFAULT 2.0,
+      commission_amount REAL NOT NULL DEFAULT 0,
+      commission_status TEXT NOT NULL DEFAULT 'Pending' CHECK (commission_status IN ('Pending', 'Approved', 'Paid')),
+      custom_fields TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS re_payment_schedules (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      unit_id TEXT NOT NULL,
+      unit_number TEXT NOT NULL,
+      buyer_user_id TEXT NOT NULL,
+      buyer_name TEXT NOT NULL,
+      milestone_name TEXT NOT NULL,
+      percentage REAL NOT NULL DEFAULT 10,
+      amount REAL NOT NULL DEFAULT 0,
+      due_date TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending', 'Demand_Raised', 'Paid', 'Overdue')),
+      receipt_number TEXT NOT NULL DEFAULT '',
+      custom_fields TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS re_snag_tickets (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      unit_id TEXT NOT NULL,
+      unit_number TEXT NOT NULL,
+      buyer_user_id TEXT NOT NULL,
+      buyer_name TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT 'Civil',
+      description TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'Open' CHECK (status IN ('Open', 'In_Progress', 'Resolved', 'Verified')),
+      custom_fields TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS const_boq_items (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      project_name TEXT NOT NULL,
+      item_code TEXT NOT NULL,
+      description TEXT NOT NULL,
+      uom TEXT NOT NULL DEFAULT 'CUM',
+      total_estimated_qty REAL NOT NULL DEFAULT 0,
+      executed_qty REAL NOT NULL DEFAULT 0,
+      unit_rate REAL NOT NULL DEFAULT 0,
+      site_store_stock REAL NOT NULL DEFAULT 0,
+      custom_fields TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS const_dprs (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      project_name TEXT NOT NULL,
+      engineer_user_id TEXT NOT NULL,
+      engineer_name TEXT NOT NULL,
+      report_date TEXT NOT NULL,
+      weather TEXT NOT NULL DEFAULT 'Clear',
+      work_summary TEXT NOT NULL,
+      completed_qty REAL NOT NULL DEFAULT 0,
+      boq_item_id TEXT DEFAULT '',
+      skilled_labour_count INTEGER NOT NULL DEFAULT 0,
+      unskilled_labour_count INTEGER NOT NULL DEFAULT 0,
+      material_requested TEXT NOT NULL DEFAULT '',
+      material_qty REAL NOT NULL DEFAULT 0,
+      photo_urls TEXT NOT NULL DEFAULT '[]',
+      custom_fields TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS const_ra_bills (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      vendor_user_id TEXT NOT NULL,
+      vendor_name TEXT NOT NULL,
+      po_number TEXT NOT NULL,
+      project_name TEXT NOT NULL,
+      bill_number TEXT NOT NULL,
+      work_description TEXT NOT NULL,
+      measured_qty REAL NOT NULL DEFAULT 0,
+      uom TEXT NOT NULL DEFAULT 'CUM',
+      gross_amount REAL NOT NULL DEFAULT 0,
+      retention_pct REAL NOT NULL DEFAULT 5.0,
+      net_payable REAL NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'Submitted' CHECK (status IN ('Submitted', 'Verified', 'Approved', 'Paid', 'Rejected')),
+      custom_fields TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS const_rfis (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      project_name TEXT NOT NULL,
+      rfi_code TEXT NOT NULL,
+      drawing_number TEXT NOT NULL,
+      revision_code TEXT NOT NULL DEFAULT 'Rev-0',
+      title TEXT NOT NULL,
+      location_grid TEXT NOT NULL DEFAULT '',
+      checklist_json TEXT NOT NULL DEFAULT '[]',
+      architect_user_id TEXT DEFAULT '',
+      architect_name TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'Pending_Inspection' CHECK (status IN ('Pending_Inspection', 'Approved', 'Corrections_Required', 'Rejected')),
+      signoff_notes TEXT NOT NULL DEFAULT '',
+      signed_off_at TEXT DEFAULT '',
+      custom_fields TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS doc_templates (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      template_type TEXT NOT NULL CHECK (template_type IN ('cost_sheet', 'demand_letter', 'purchase_order', 'ra_bill')),
+      name TEXT NOT NULL,
+      html_template TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_users_company ON users(company_id);
     CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_audit_company ON audit_logs(company_id, created_at);
@@ -472,5 +683,14 @@ export function initializeSchema(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_ai_execution_company ON ai_execution_plans(company_id, created_at);
     CREATE INDEX IF NOT EXISTS idx_ai_proof_receipts_lookup ON ai_proof_receipts(company_id, idempotency_key);
     CREATE INDEX IF NOT EXISTS idx_ai_proof_receipts_execution ON ai_proof_receipts(execution_id);
+    CREATE INDEX IF NOT EXISTS idx_re_units_company ON re_units(company_id, project_name);
+    CREATE INDEX IF NOT EXISTS idx_re_broker_leads_company ON re_broker_leads(company_id, broker_user_id);
+    CREATE INDEX IF NOT EXISTS idx_re_payment_schedules_company ON re_payment_schedules(company_id, buyer_user_id);
+    CREATE INDEX IF NOT EXISTS idx_re_snag_tickets_company ON re_snag_tickets(company_id, buyer_user_id);
+    CREATE INDEX IF NOT EXISTS idx_const_boq_items_company ON const_boq_items(company_id, project_name);
+    CREATE INDEX IF NOT EXISTS idx_const_dprs_company ON const_dprs(company_id, engineer_user_id);
+    CREATE INDEX IF NOT EXISTS idx_const_ra_bills_company ON const_ra_bills(company_id, vendor_user_id);
+    CREATE INDEX IF NOT EXISTS idx_const_rfis_company ON const_rfis(company_id, project_name);
+    CREATE INDEX IF NOT EXISTS idx_doc_templates_company ON doc_templates(company_id, template_type);
   `);
 }

@@ -10,13 +10,34 @@ export type ModuleKey =
   | 'recruitment'
   | 'automation';
 
-export type UserRole = 'admin' | 'manager' | 'staff';
+export type UserRole =
+  | 'admin'
+  | 'manager'
+  | 'staff'
+  | 'broker'
+  | 'buyer'
+  | 'site_engineer'
+  | 'vendor_subcontractor'
+  | 'architect_consultant';
+
+export type IndustryVertical = 'general' | 'real_estate' | 'construction';
+
+export interface CustomFieldDef {
+  key: string;
+  label: string;
+  type: 'text' | 'number' | 'select' | 'date';
+  options?: string[];
+  required?: boolean;
+}
 
 export interface Company {
   id: string;
   name: string;
   slug: string;
   industry: string;
+  industryVertical?: IndustryVertical;
+  terminologyMap?: Record<string, string>;
+  customFieldsSchema?: Record<string, CustomFieldDef[]>;
   createdAt: string;
 }
 

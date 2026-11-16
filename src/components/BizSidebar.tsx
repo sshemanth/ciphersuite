@@ -2,6 +2,7 @@ import {
   BarChart3,
   Bot,
   Briefcase,
+  Building2,
   ChevronLeft,
   ChevronRight,
   FolderKanban,
@@ -16,10 +17,21 @@ import {
   X,
 } from 'lucide-react';
 import { MODULE_REGISTRY } from '../config/moduleRegistry';
-import { Company, ModuleKey, UserProfile } from '../types/bizsuite';
+import { Company, ModuleKey, UserProfile, UserRole } from '../types/bizsuite';
 import { CipherLogo } from './CipherLogo';
 
-export type WorkspaceView = ModuleKey | 'team';
+export type WorkspaceView = ModuleKey | 'team' | 'verticals';
+
+export const isExternalRole = (role: UserRole) =>
+  ['broker', 'buyer', 'site_engineer', 'vendor_subcontractor', 'architect_consultant'].includes(role);
+
+const EXTERNAL_ROLE_LABELS: Record<string, string> = {
+  broker: 'Channel Partner (Broker)',
+  buyer: 'Allottee / Buyer',
+  site_engineer: 'Site Engineer',
+  vendor_subcontractor: 'Vendor / Subcontractor',
+  architect_consultant: 'Architect / Consultant',
+};
 
 interface BizSidebarProps {
   company: Company;
@@ -101,6 +113,21 @@ export function BizSidebar({
                 <span className="font-mono text-xs font-semibold text-slate-600 block truncate">
                   {company.name}
                 </span>
+                <span
+                  className={`inline-block mt-0.5 px-1.5 py-0.2 text-[10px] font-mono font-bold rounded ${
+                    company.industryVertical === 'real_estate'
+                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                      : company.industryVertical === 'construction'
+                      ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                      : 'bg-slate-200 text-slate-700 border border-slate-300'
+                  }`}
+                >
+                  {company.industryVertical === 'real_estate'
+                    ? 'Real Estate Suite'
+                    : company.industryVertical === 'construction'
+                    ? 'Construction Suite'
+                    : 'General ERP'}
+                </span>
               </div>
             )}
           </div>
@@ -129,89 +156,166 @@ export function BizSidebar({
           )}
         </div>
 
-        {/* Dynamic Module Navigation */}
-        <nav
-          aria-label="Department Modules"
-          className="flex-1 overflow-y-auto px-3 py-4 space-y-5"
-        >
-          {groups.map((group) => {
-            const items = permittedModules.filter((m) => m.group === group.id);
-            const showTeamLink = group.id === 'governance' && user.role === 'admin' && user.allowedModules.includes('automation');
-            if (items.length === 0 && !showTeamLink) return null;
-
-            return (
-              <div key={group.id} className="space-y-1">
-                {!isCollapsed && (
-                  <p className="px-3 pb-1 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                    {group.label}
-                  </p>
+        {/* Dynamic Module or External Portal Navigation */}
+        {isExternalRole(user.role) ? (
+          <nav
+            aria-label="Stakeholder Portal Navigation"
+            className="flex-1 overflow-y-auto px-3 py-4 space-y-4"
+          >
+            <div className="space-y-1">
+              {!isCollapsed && (
+                <p className="px-3 pb-1 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                  Stakeholder Portal
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => handleNav('verticals')}
+                aria-current={activeView === 'verticals' ? 'page' : undefined}
+                title={isCollapsed ? 'Industry Verticals & Portals' : undefined}
+                className={`w-full flex items-center gap-3 rounded-lg px-3 h-9 text-[13px] font-medium transition-all relative ${
+                  isCollapsed ? 'justify-center px-0' : ''
+                } ${
+                  activeView === 'verticals'
+                    ? 'bg-white text-blue-900 font-bold border border-slate-300 shadow-xs'
+                    : 'text-slate-700 hover:bg-slate-200/70 hover:text-slate-950 font-medium'
+                }`}
+              >
+                {activeView === 'verticals' && !isCollapsed && (
+                  <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-blue-600" />
                 )}
-                {items.map((mod) => {
-                  const Icon = MODULE_ICONS[mod.key];
-                  const active = activeView === mod.key;
-                  return (
+                <Building2
+                  className={`w-4 h-4 shrink-0 transition-transform ${
+                    activeView === 'verticals' ? 'text-blue-600 scale-105' : 'text-slate-600'
+                  }`}
+                  aria-hidden="true"
+                />
+                {!isCollapsed && (
+                  <span className="whitespace-nowrap truncate">Industry Verticals &amp; Portals</span>
+                )}
+              </button>
+            </div>
+          </nav>
+        ) : (
+          <nav
+            aria-label="Department Modules"
+            className="flex-1 overflow-y-auto px-3 py-4 space-y-5"
+          >
+            {/* Industry Verticals & Portals entry for Internal ERP Staff */}
+            <div className="space-y-1">
+              {!isCollapsed && (
+                <p className="px-3 pb-1 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                  Industry Solutions
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => handleNav('verticals')}
+                aria-current={activeView === 'verticals' ? 'page' : undefined}
+                title={isCollapsed ? 'Industry Verticals & Portals' : undefined}
+                className={`w-full flex items-center gap-3 rounded-lg px-3 h-9 text-[13px] font-medium transition-all relative ${
+                  isCollapsed ? 'justify-center px-0' : ''
+                } ${
+                  activeView === 'verticals'
+                    ? 'bg-white text-blue-900 font-bold border border-slate-300 shadow-xs'
+                    : 'text-slate-700 hover:bg-slate-200/70 hover:text-slate-950 font-medium'
+                }`}
+              >
+                {activeView === 'verticals' && !isCollapsed && (
+                  <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-blue-600" />
+                )}
+                <Building2
+                  className={`w-4 h-4 shrink-0 transition-transform ${
+                    activeView === 'verticals' ? 'text-blue-600 scale-105' : 'text-slate-600'
+                  }`}
+                  aria-hidden="true"
+                />
+                {!isCollapsed && (
+                  <span className="whitespace-nowrap truncate">Industry Verticals &amp; Portals</span>
+                )}
+              </button>
+            </div>
+
+            {groups.map((group) => {
+              const items = permittedModules.filter((m) => m.group === group.id);
+              const showTeamLink = group.id === 'governance' && user.role === 'admin' && user.allowedModules.includes('automation');
+              if (items.length === 0 && !showTeamLink) return null;
+
+              return (
+                <div key={group.id} className="space-y-1">
+                  {!isCollapsed && (
+                    <p className="px-3 pb-1 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                      {group.label}
+                    </p>
+                  )}
+                  {items.map((mod) => {
+                    const Icon = MODULE_ICONS[mod.key];
+                    const active = activeView === mod.key;
+                    const displayLabel = company.terminologyMap?.[mod.key] || mod.label;
+                    return (
+                      <button
+                        key={mod.key}
+                        type="button"
+                        onClick={() => handleNav(mod.key)}
+                        aria-current={active ? 'page' : undefined}
+                        title={isCollapsed ? displayLabel : undefined}
+                        className={`w-full flex items-center gap-3 rounded-lg px-3 h-9 text-[13px] font-medium transition-all relative ${
+                          isCollapsed ? 'justify-center px-0' : ''
+                        } ${
+                          active
+                            ? 'bg-white text-blue-900 font-bold border border-slate-300 shadow-xs'
+                            : 'text-slate-700 hover:bg-slate-200/70 hover:text-slate-950 font-medium'
+                        }`}
+                      >
+                        {active && !isCollapsed && (
+                          <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-blue-600" />
+                        )}
+                        <Icon
+                          className={`w-4 h-4 shrink-0 transition-transform ${
+                            active ? 'text-blue-600 scale-105' : 'text-slate-600'
+                          }`}
+                          aria-hidden="true"
+                        />
+                        {!isCollapsed && (
+                          <span className="whitespace-nowrap truncate">{displayLabel}</span>
+                        )}
+                      </button>
+                    );
+                  })}
+
+                  {showTeamLink && (
                     <button
-                      key={mod.key}
                       type="button"
-                      onClick={() => handleNav(mod.key)}
-                      aria-current={active ? 'page' : undefined}
-                      title={isCollapsed ? mod.label : undefined}
+                      onClick={() => handleNav('team')}
+                      aria-current={activeView === 'team' ? 'page' : undefined}
+                      title={isCollapsed ? 'Team & Access' : undefined}
                       className={`w-full flex items-center gap-3 rounded-lg px-3 h-9 text-[13px] font-medium transition-all relative ${
                         isCollapsed ? 'justify-center px-0' : ''
                       } ${
-                        active
+                        activeView === 'team'
                           ? 'bg-white text-blue-900 font-bold border border-slate-300 shadow-xs'
                           : 'text-slate-700 hover:bg-slate-200/70 hover:text-slate-950 font-medium'
                       }`}
                     >
-                      {active && !isCollapsed && (
+                      {activeView === 'team' && !isCollapsed && (
                         <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-blue-600" />
                       )}
-                      <Icon
+                      <Users
                         className={`w-4 h-4 shrink-0 transition-transform ${
-                          active ? 'text-blue-600 scale-105' : 'text-slate-600'
+                          activeView === 'team' ? 'text-blue-600 scale-105' : 'text-slate-600'
                         }`}
                         aria-hidden="true"
                       />
                       {!isCollapsed && (
-                        <span className="whitespace-nowrap truncate">{mod.label}</span>
+                        <span className="whitespace-nowrap truncate">Team &amp; Access</span>
                       )}
                     </button>
-                  );
-                })}
-
-                {showTeamLink && (
-                  <button
-                    type="button"
-                    onClick={() => handleNav('team')}
-                    aria-current={activeView === 'team' ? 'page' : undefined}
-                    title={isCollapsed ? 'Team & Access' : undefined}
-                    className={`w-full flex items-center gap-3 rounded-lg px-3 h-9 text-[13px] font-medium transition-all relative ${
-                      isCollapsed ? 'justify-center px-0' : ''
-                    } ${
-                      activeView === 'team'
-                        ? 'bg-white text-blue-900 font-bold border border-slate-300 shadow-xs'
-                        : 'text-slate-700 hover:bg-slate-200/70 hover:text-slate-950 font-medium'
-                    }`}
-                  >
-                    {activeView === 'team' && !isCollapsed && (
-                      <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-blue-600" />
-                    )}
-                    <Users
-                      className={`w-4 h-4 shrink-0 transition-transform ${
-                        activeView === 'team' ? 'text-blue-600 scale-105' : 'text-slate-600'
-                      }`}
-                      aria-hidden="true"
-                    />
-                    {!isCollapsed && (
-                      <span className="whitespace-nowrap truncate">Team &amp; Access</span>
-                    )}
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </nav>
+                  )}
+                </div>
+              );
+            })}
+          </nav>
+        )}
 
         {/* Operator Profile & Sign Out */}
         <div className="border-t border-slate-200 p-3.5 shrink-0 space-y-2.5">
@@ -235,9 +339,15 @@ export function BizSidebar({
               {!isCollapsed && (
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-slate-900 truncate">{user.fullName}</p>
-                  <p className="font-mono text-[11px] text-slate-600 font-semibold truncate">
-                    {user.role} · {user.allowedModules.length} modules
-                  </p>
+                  {isExternalRole(user.role) ? (
+                    <span className="inline-block mt-0.5 px-1.5 py-0.2 rounded text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-300 truncate max-w-[170px]">
+                      {EXTERNAL_ROLE_LABELS[user.role] || user.role}
+                    </span>
+                  ) : (
+                    <p className="font-mono text-[11px] text-slate-600 font-semibold truncate">
+                      {user.role} · {user.allowedModules.length} modules
+                    </p>
+                  )}
                 </div>
               )}
             </div>

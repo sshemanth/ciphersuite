@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { DEPARTMENTS, parseDealCloseInput, parseDepartment, type DealCloseInput, type Department, type Principal } from '../../packages/contracts/src/index.js';
+import { DEPARTMENTS, parseDealCloseInput, parseDepartment, type DealCloseInput, type Department, type Principal, type Role } from '../../packages/contracts/src/index.js';
 import { signPrincipalToken, verifyPrincipalToken } from '../../packages/contracts/src/node.js';
 import type { ModuleKey, UserProfile } from '../../src/types/bizsuite';
 import { createId } from '../db';
@@ -64,7 +64,8 @@ export function verifyPlatformGateway(cookie:unknown,time:unknown,proof:unknown)
   if(!crypto.timingSafeEqual(expected,Buffer.from(proof,'hex'))) throw new PolicyGateError('Gateway authentication failed.',401);
 }
 export function platformSession(db:DatabaseSync,user:UserProfile) {
-  const principal:Principal={tenantId:user.companyId,subject:user.id,role:user.role,entitlements:effectiveDepartments(db,user),expiresAt:Math.floor(Date.now()/1000)+300};
+  const role: Role = user.role === 'admin' || user.role === 'manager' ? user.role : 'staff';
+  const principal:Principal={tenantId:user.companyId,subject:user.id,role,entitlements:effectiveDepartments(db,user),expiresAt:Math.floor(Date.now()/1000)+300};
   return {principal,token:signPrincipalToken(principal,signingKey())};
 }
 export function verifyPlatformBearer(header:unknown):Principal {

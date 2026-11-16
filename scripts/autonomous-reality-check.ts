@@ -12,7 +12,7 @@ import type { DialogueResponse } from '../src/types/dialogue';
 const db=openDatabase(':memory:');seedDemoData(db);ensureDialogueSchema(db);
 db.prepare('INSERT INTO ai_business_settings VALUES (?,?,?,?)').run('comp-meridian','saas','USD',JSON.stringify(['crm']));
 db.prepare('INSERT INTO ai_catalogs VALUES (?,?,?)').run('reality-saas-tier','comp-meridian','SaaS Tier');
-db.prepare('INSERT INTO companies VALUES (?,?,?,?,?)').run('reality-retail','Retail Store','reality-retail','Retail',new Date().toISOString());
+db.prepare('INSERT INTO companies (id, name, slug, industry, created_at) VALUES (?,?,?,?,?)').run('reality-retail','Retail Store','reality-retail','Retail',new Date().toISOString());
 db.prepare(`INSERT INTO users (id,company_id,email,password_hash,full_name,role,allowed_modules,created_at)
   SELECT 'reality-retail-manager','reality-retail','retail-manager@example.com',password_hash,'Retail Inventory Manager','manager',?,created_at FROM users WHERE id='usr-demo-admin'`)
   .run(JSON.stringify(['inventory','assistant']));

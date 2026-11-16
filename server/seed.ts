@@ -1,6 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import { ALL_MODULE_KEYS } from '../src/config/moduleRegistry';
+import type { IndustryVertical } from '../src/types/bizsuite';
 import { hashPassword } from './db';
+import { seedVerticalWorkspace } from './verticalService';
 
 export function seedDemoData(db: DatabaseSync): void {
   const existing = db.prepare('SELECT COUNT(*) as count FROM companies').get() as { count: number };
@@ -327,6 +329,19 @@ export function seedDemoData(db: DatabaseSync): void {
   );
 
   db.prepare(
+    'INSERT INTO users (id, company_id, email, password_hash, full_name, role, allowed_modules, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run(
+    'usr-nordic-nils',
+    secondCompanyId,
+    'nils@nordiccryo.io',
+    demoPassHash,
+    'Nils Holgersson',
+    'admin',
+    JSON.stringify(ALL_MODULE_KEYS),
+    now
+  );
+
+  db.prepare(
     'INSERT INTO crm_deals (id, company_id, title, account_name, value, stage, owner_name, close_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
   ).run('deal-nordic-1', secondCompanyId, 'Confidential Cryo Vault Deal', 'Oslo Pharma', 990000, 'Negotiation', 'Astrid Solberg', '2026-12-20');
 }
@@ -445,6 +460,14 @@ export function seedCompanyDemoData(db: DatabaseSync, companyId: string, company
     db.prepare(
       'INSERT OR IGNORE INTO proj_tasks (id, company_id, project_name, title, assignee_name, priority, due_date, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
     ).run(id, companyId, prj, title, ass, pri, due, st);
+  }
+
+  const comp = db.prepare('SELECT industry_vertical FROM companies WHERE id = ?').get(companyId) as
+    | { industry_vertical?: IndustryVertical }
+    | undefined;
+  const vertical = comp?.industry_vertical || 'general';
+  if (vertical !== 'general') {
+    seedVerticalWorkspace(db, companyId, companyName, vertical);
   }
 
   return {

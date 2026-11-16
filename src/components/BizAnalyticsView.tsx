@@ -19,6 +19,11 @@ const ROLE_DESCRIPTIONS: Record<UserProfile['role'], string> = {
   admin: 'Full access, including team permissions, the audit log and deleting records',
   manager: 'Can create, edit, export and delete records in their departments',
   staff: 'Can create and edit records in their departments, but not delete them',
+  broker: 'External Real Estate Partner: Lead registration, unit inventory, and commissions',
+  buyer: 'External Real Estate Buyer: Unit details, payment schedules, and snag tickets',
+  site_engineer: 'External Construction Lead: Daily progress reports, muster rolls, and BOQ',
+  vendor_subcontractor: 'External Subcontractor: Purchase orders, RA bills, and measurement sheets',
+  architect_consultant: 'External Design Consultant: Drawing revisions and RFI inspection sign-offs',
 };
 
 export function BizAnalyticsView({ user, company, onNavigate }: BizAnalyticsViewProps) {

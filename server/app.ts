@@ -7,7 +7,13 @@ import { DatabaseSync } from 'node:sqlite';
 import compression from 'compression';
 import express, { NextFunction, Request, Response, RequestHandler } from 'express';
 import { ALL_MODULE_KEYS, getModuleDefinition } from '../src/config/moduleRegistry';
-import { Company, ModuleKey, UserProfile, UserRole } from '../src/types/bizsuite';
+import { Company, CustomFieldDef, IndustryVertical, ModuleKey, UserProfile, UserRole } from '../src/types/bizsuite';
+import {
+  DEFAULT_CUSTOM_FIELDS_SCHEMA,
+  DEFAULT_TEMPLATES,
+  DEFAULT_TERMINOLOGY_MAP,
+  seedVerticalWorkspace,
+} from './verticalService';
 import { getEntityTableName } from './entityTableMap';
 import { answerExecutiveQuestion } from './assistant';
 import { processZeroHallucinationQuery } from './cipherAi';
@@ -79,6 +85,19 @@ const COOKIE_NAME = 'bizsuite_sid';
 export const asyncRoute = (handler: RequestHandler): RequestHandler => (req, res, next) => {
   Promise.resolve().then(() => handler(req, res, next)).catch(next);
 };
+
+export const isInternalRole = (role: UserRole): boolean => {
+  return role === 'admin' || role === 'manager' || role === 'staff';
+};
+
+function parseJsonSafe<T>(val: unknown, fallback: T): T {
+  if (typeof val !== 'string' || !val) return fallback;
+  try {
+    return JSON.parse(val) as T;
+  } catch {
+    return fallback;
+  }
+}
 
 
 function parseCookies(cookieHeader: string | undefined): Record<string, string> {
@@ -523,7 +542,9 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       .prepare(
         `SELECT s.token_hash, s.expires_at,
                 u.id as u_id, u.company_id as u_company_id, u.email, u.full_name, u.role, u.allowed_modules, u.created_at as u_created_at,
-                c.id as c_id, c.name as c_name, c.slug as c_slug, c.industry as c_industry, c.created_at as c_created_at
+                c.id as c_id, c.name as c_name, c.slug as c_slug, c.industry as c_industry,
+                c.industry_vertical as c_industry_vertical, c.terminology_map as c_terminology_map,
+                c.custom_fields_schema as c_custom_fields_schema, c.created_at as c_created_at
          FROM sessions s
          JOIN users u ON u.id = s.user_id
          JOIN companies c ON c.id = s.company_id
@@ -563,6 +584,9 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         name: row.c_name,
         slug: row.c_slug,
         industry: row.c_industry,
+        industryVertical: (row.c_industry_vertical as IndustryVertical) || 'general',
+        terminologyMap: parseJsonSafe(row.c_terminology_map, {}),
+        customFieldsSchema: parseJsonSafe(row.c_custom_fields_schema, {}),
         createdAt: row.c_created_at,
       },
     };
@@ -582,6 +606,12 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     return (req: Request, res: Response, next: NextFunction) => {
       if (!req.auth) {
         res.status(401).json({ error: 'Authentication required.' });
+        return;
+      }
+      if (!isInternalRole(req.auth.user.role)) {
+        res.status(403).json({
+          error: 'Access denied: external roles cannot access internal modules.',
+        });
         return;
       }
       if (!req.auth.user.allowedModules.includes(moduleKey)) {
@@ -611,9 +641,9 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       res.status(401).json({ error: 'Authentication required.' });
       return;
     }
-    if (req.auth.user.role === 'staff') {
+    if (req.auth.user.role !== 'admin' && req.auth.user.role !== 'manager') {
       res.status(403).json({
-        error: 'Manager or Administrator role is required to delete records.',
+        error: 'Manager or Administrator role is required.',
       });
       return;
     }
@@ -724,12 +754,13 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       return;
     }
 
-    const { companyName, industry, fullName, email, password } = req.body as {
+    const { companyName, industry, fullName, email, password, industryVertical } = req.body as {
       companyName?: string;
       industry?: string;
       fullName?: string;
       email?: string;
       password?: string;
+      industryVertical?: IndustryVertical;
     };
 
     if (!companyName?.trim() || companyName.trim().length < 2 || /^(.)\1+$/.test(companyName.trim())) {
@@ -766,17 +797,26 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     const companyId = createId('comp');
     const userId = createId('usr');
     const slug = slugifyCompany(companyName.trim());
+    const validVertical: IndustryVertical =
+      industryVertical === 'real_estate' || industryVertical === 'construction'
+        ? industryVertical
+        : 'general';
+    const terminology = DEFAULT_TERMINOLOGY_MAP[validVertical] ?? {};
+    const customFields = DEFAULT_CUSTOM_FIELDS_SCHEMA[validVertical] ?? {};
 
     // All-or-nothing: a failure halfway must not leave a company without its admin.
     db.exec('BEGIN');
     try {
       db.prepare(
-        'INSERT INTO companies (id, name, slug, industry, created_at) VALUES (?, ?, ?, ?, ?)'
+        'INSERT INTO companies (id, name, slug, industry, industry_vertical, terminology_map, custom_fields_schema, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
       ).run(
         companyId,
         companyName.trim(),
         slug,
         industry?.trim() || 'Enterprise Operations',
+        validVertical,
+        JSON.stringify(terminology),
+        JSON.stringify(customFields),
         now
       );
 
@@ -827,6 +867,11 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         summary: `Provisioned isolated company workspace "${companyName.trim()}" and primary administrator`,
         ipAddress: ip,
       });
+
+      if (validVertical !== 'general') {
+        seedVerticalWorkspace(db, companyId, companyName.trim(), validVertical);
+      }
+
       db.exec('COMMIT');
     } catch (err) {
       db.exec('ROLLBACK');
@@ -850,6 +895,9 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         name: companyName.trim(),
         slug,
         industry: industry?.trim() || 'Enterprise Operations',
+        industryVertical: validVertical,
+        terminologyMap: terminology,
+        customFieldsSchema: customFields,
         createdAt: now,
       },
       unreadNotifications: 1,
@@ -885,7 +933,9 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
     const row = db
       .prepare(
-        `SELECT u.*, c.name as c_name, c.slug as c_slug, c.industry as c_industry, c.created_at as c_created_at
+        `SELECT u.*, c.name as c_name, c.slug as c_slug, c.industry as c_industry,
+                c.industry_vertical as c_industry_vertical, c.terminology_map as c_terminology_map,
+                c.custom_fields_schema as c_custom_fields_schema, c.created_at as c_created_at
          FROM users u
          JOIN companies c ON c.id = u.company_id
          WHERE lower(u.email) = ? AND (? = 0 OR u.company_id NOT IN ('comp-meridian', 'comp-nordic'))`
@@ -945,6 +995,9 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         name: row.c_name,
         slug: row.c_slug,
         industry: row.c_industry,
+        industryVertical: (row.c_industry_vertical as IndustryVertical) || 'general',
+        terminologyMap: parseJsonSafe(row.c_terminology_map, {}),
+        customFieldsSchema: parseJsonSafe(row.c_custom_fields_schema, {}),
         createdAt: row.c_created_at,
       },
       unreadNotifications: unreadRow.count,
@@ -1002,6 +1055,10 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   });
 
   app.get('/api/search', requireAuth, (req, res) => {
+    if (!isInternalRole(req.auth!.user.role)) {
+      res.json({ results: [] });
+      return;
+    }
     const q = String(req.query.q ?? '');
     const results = searchCompanyRecords(
       db,
@@ -1201,8 +1258,18 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       return;
     }
 
+    const ALL_ROLES: UserRole[] = [
+      'admin',
+      'manager',
+      'staff',
+      'broker',
+      'buyer',
+      'site_engineer',
+      'vendor_subcontractor',
+      'architect_consultant',
+    ];
     const validRole: UserRole =
-      role === 'admin' || role === 'manager' || role === 'staff' ? role : 'staff';
+      role && ALL_ROLES.includes(role) ? role : 'staff';
     const validModules = Array.isArray(allowedModules)
       ? allowedModules.filter((m) => ALL_MODULE_KEYS.includes(m))
       : (['analytics', 'assistant'] as ModuleKey[]);
@@ -1264,8 +1331,18 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       role?: UserRole;
       allowedModules?: ModuleKey[];
     };
+    const ALL_ROLES: UserRole[] = [
+      'admin',
+      'manager',
+      'staff',
+      'broker',
+      'buyer',
+      'site_engineer',
+      'vendor_subcontractor',
+      'architect_consultant',
+    ];
     const validRole: UserRole =
-      role === 'admin' || role === 'manager' || role === 'staff' ? role : 'staff';
+      role && ALL_ROLES.includes(role) ? role : 'staff';
 
     // Prevent removing the last admin in a company
     if (existing.role === 'admin' && validRole !== 'admin') {
@@ -1979,6 +2056,10 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
   // --- Automated Executive Briefing Engine ---
   app.get('/api/analytics/executive-brief', requireAuth, (req, res) => {
+    if (!isInternalRole(req.auth!.user.role)) {
+      res.status(403).json({ error: 'Access denied: external roles cannot view executive briefs.' });
+      return;
+    }
     const brief = getBusinessBrief(db, req.auth!.user, req.auth!.company.id);
     const analytics = getCompanyAnalytics(db, req.auth!.company.id, req.auth!.user.allowedModules);
     const formattedText = formatBusinessBrief(brief);
@@ -2039,9 +2120,1334 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     res.send(vault.zipBuffer);
   });
 
+  // =========================================================================
+  // --- MULTI-VERTICAL EVOLUTION SUITE API (Real Estate & Construction) ---
+  // =========================================================================
+
+  // --- 1. Vertical Provisioning & Customisation Endpoints ---
+
+  app.get('/api/verticals/config', requireAuth, (req, res) => {
+    const company = db
+      .prepare('SELECT industry_vertical, terminology_map, custom_fields_schema FROM companies WHERE id = ?')
+      .get(req.auth!.company.id) as {
+        industry_vertical?: string;
+        terminology_map?: string;
+        custom_fields_schema?: string;
+      } | undefined;
+
+    const templates = db
+      .prepare('SELECT id, template_type, name, html_template, updated_at FROM doc_templates WHERE company_id = ?')
+      .all(req.auth!.company.id);
+
+    res.json({
+      industryVertical: company?.industry_vertical || 'general',
+      terminologyMap: parseJsonSafe(company?.terminology_map, {}),
+      customFieldsSchema: parseJsonSafe(company?.custom_fields_schema, {}),
+      templates,
+    });
+  });
+
+  app.put('/api/verticals/config', requireAuth, requireAdmin, (req, res) => {
+    const { industryVertical, terminologyMap, customFieldsSchema, seedVerticalData } = req.body as {
+      industryVertical?: IndustryVertical;
+      terminologyMap?: Record<string, string>;
+      customFieldsSchema?: Record<string, CustomFieldDef[]>;
+      seedVerticalData?: boolean;
+    };
+
+    const current = db
+      .prepare('SELECT industry_vertical, terminology_map, custom_fields_schema FROM companies WHERE id = ?')
+      .get(req.auth!.company.id) as {
+        industry_vertical: string;
+        terminology_map: string;
+        custom_fields_schema: string;
+      };
+
+    const nextVertical: IndustryVertical =
+      industryVertical === 'real_estate' || industryVertical === 'construction' || industryVertical === 'general'
+        ? industryVertical
+        : (current.industry_vertical as IndustryVertical) || 'general';
+
+    const nextTerminology =
+      terminologyMap ?? parseJsonSafe(current.terminology_map, DEFAULT_TERMINOLOGY_MAP[nextVertical] ?? {});
+    const nextCustomFields =
+      customFieldsSchema ?? parseJsonSafe(current.custom_fields_schema, DEFAULT_CUSTOM_FIELDS_SCHEMA[nextVertical] ?? {});
+
+    db.prepare(
+      'UPDATE companies SET industry_vertical = ?, terminology_map = ?, custom_fields_schema = ? WHERE id = ?'
+    ).run(nextVertical, JSON.stringify(nextTerminology), JSON.stringify(nextCustomFields), req.auth!.company.id);
+
+    if (
+      seedVerticalData ||
+      (industryVertical && industryVertical !== 'general' && industryVertical !== current.industry_vertical)
+    ) {
+      seedVerticalWorkspace(db, req.auth!.company.id, req.auth!.company.name, nextVertical);
+    }
+
+    recordAuditLog(db, {
+      companyId: req.auth!.company.id,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'vertical_config_updated',
+      moduleKey: 'verticals',
+      summary: `Updated workspace industry vertical to ${nextVertical}`,
+      ipAddress: getClientIp(req),
+    });
+
+    const templates = db
+      .prepare('SELECT id, template_type, name, html_template, updated_at FROM doc_templates WHERE company_id = ?')
+      .all(req.auth!.company.id);
+
+    res.json({
+      ok: true,
+      industryVertical: nextVertical,
+      terminologyMap: nextTerminology,
+      customFieldsSchema: nextCustomFields,
+      templates,
+    });
+  });
+
+  app.put('/api/verticals/templates/:id', requireAuth, requireAdmin, (req, res) => {
+    const targetId = String(req.params.id);
+    const existing = db
+      .prepare('SELECT id, template_type FROM doc_templates WHERE id = ? AND company_id = ?')
+      .get(targetId, req.auth!.company.id) as { id: string; template_type: string } | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Document template not found in your company workspace.' });
+      return;
+    }
+
+    const { name, htmlTemplate } = req.body as { name?: string; htmlTemplate?: string };
+    if (!htmlTemplate || typeof htmlTemplate !== 'string' || !htmlTemplate.trim()) {
+      res.status(400).json({ error: 'HTML template content is required.' });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    db.prepare(
+      'UPDATE doc_templates SET name = COALESCE(?, name), html_template = ?, updated_at = ? WHERE id = ? AND company_id = ?'
+    ).run(name?.trim() || null, htmlTemplate, now, targetId, req.auth!.company.id);
+
+    recordAuditLog(db, {
+      companyId: req.auth!.company.id,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'doc_template_updated',
+      moduleKey: 'verticals',
+      targetId,
+      summary: `Updated document template (${existing.template_type})`,
+      ipAddress: getClientIp(req),
+    });
+
+    const updated = db.prepare('SELECT * FROM doc_templates WHERE id = ?').get(targetId);
+    res.json({ ok: true, template: updated });
+  });
+
+  app.post('/api/verticals/render-document', requireAuth, (req, res) => {
+    const { templateType, recordId } = req.body as {
+      templateType?: 'cost_sheet' | 'demand_letter' | 'purchase_order' | 'ra_bill';
+      recordId?: string;
+    };
+
+    if (!templateType || !recordId) {
+      res.status(400).json({ error: 'templateType and recordId are required.' });
+      return;
+    }
+
+    const allowedTypes = ['cost_sheet', 'demand_letter', 'purchase_order', 'ra_bill'];
+    if (!allowedTypes.includes(templateType)) {
+      res.status(400).json({ error: 'Invalid templateType.' });
+      return;
+    }
+
+    const templateRow = db
+      .prepare('SELECT html_template, name FROM doc_templates WHERE company_id = ? AND template_type = ?')
+      .get(req.auth!.company.id, templateType) as { html_template: string; name: string } | undefined;
+
+    const templateHtml = templateRow?.html_template || DEFAULT_TEMPLATES[templateType]?.html;
+    if (!templateHtml) {
+      res.status(404).json({ error: 'Template not available.' });
+      return;
+    }
+
+    const now = new Date().toISOString().slice(0, 10);
+    const vars: Record<string, string> = {
+      companyName: req.auth!.company.name,
+      date: now,
+    };
+
+    if (templateType === 'cost_sheet') {
+      const role = req.auth!.user.role;
+      if (!isInternalRole(role) && role !== 'buyer' && role !== 'broker') {
+        res.status(403).json({ error: 'Access denied for cost sheet.' });
+        return;
+      }
+      const unit = db
+        .prepare('SELECT * FROM re_units WHERE id = ? AND company_id = ?')
+        .get(recordId, req.auth!.company.id) as Record<string, unknown> | undefined;
+      if (!unit) {
+        res.status(404).json({ error: 'Unit record not found.' });
+        return;
+      }
+      if (role === 'buyer' && unit.booked_by_buyer_id !== req.auth!.user.id) {
+        res.status(403).json({ error: 'Access denied: not your unit.' });
+        return;
+      }
+      const custom = parseJsonSafe<Record<string, string>>(unit.custom_fields, {});
+      vars.projectName = String(unit.project_name || '');
+      vars.towerName = String(unit.tower_name || '');
+      vars.unitNumber = String(unit.unit_number || '');
+      vars.unitType = String(unit.unit_type || '');
+      vars.carpetAreaSqft = String(unit.carpet_area_sqft || 0);
+      vars.basePrice = Number(unit.base_price || 0).toLocaleString();
+      vars.status = String(unit.status || '');
+      vars.buyerName = role === 'broker' ? 'Prospective Buyer' : String(unit.booked_by_buyer_name || 'Prospective Buyer');
+      vars.facing = custom.facing || 'East';
+      vars.reraId = custom.rera_id || 'Pending RERA Approval';
+    } else if (templateType === 'demand_letter') {
+      const role = req.auth!.user.role;
+      if (!isInternalRole(role) && role !== 'buyer') {
+        res.status(403).json({ error: 'Access denied for demand letter.' });
+        return;
+      }
+      const sched = db
+        .prepare('SELECT * FROM re_payment_schedules WHERE id = ? AND company_id = ?')
+        .get(recordId, req.auth!.company.id) as Record<string, unknown> | undefined;
+      if (!sched) {
+        res.status(404).json({ error: 'Payment schedule record not found.' });
+        return;
+      }
+      if (role === 'buyer' && sched.buyer_user_id !== req.auth!.user.id) {
+        res.status(403).json({ error: 'Access denied: not your payment schedule.' });
+        return;
+      }
+      vars.milestoneName = String(sched.milestone_name || '');
+      vars.unitNumber = String(sched.unit_number || '');
+      vars.buyerName = String(sched.buyer_name || '');
+      vars.amount = Number(sched.amount || 0).toLocaleString();
+      vars.percentage = String(sched.percentage || 10);
+      vars.dueDate = String(sched.due_date || '');
+      vars.status = String(sched.status || '');
+      vars.receiptNumber = String(sched.receipt_number || 'N/A');
+    } else if (templateType === 'purchase_order') {
+      const role = req.auth!.user.role;
+      if (!isInternalRole(role) && role !== 'vendor_subcontractor') {
+        res.status(403).json({ error: 'Access denied for purchase order.' });
+        return;
+      }
+      const po = db
+        .prepare('SELECT * FROM inv_purchase_orders WHERE id = ? AND company_id = ?')
+        .get(recordId, req.auth!.company.id) as Record<string, unknown> | undefined;
+      if (!po) {
+        res.status(404).json({ error: 'Purchase order record not found.' });
+        return;
+      }
+      if (role === 'vendor_subcontractor' && po.supplier_name !== req.auth!.user.fullName) {
+        res.status(403).json({ error: 'Access denied: not your purchase order.' });
+        return;
+      }
+      vars.poNumber = String(po.po_number || '');
+      vars.supplierName = String(po.supplier_name || '');
+      vars.projectName = 'Site Store / Main Project Site';
+      vars.totalAmount = Number(po.total_amount || 0).toLocaleString();
+      vars.expectedDate = String(po.expected_date || '');
+      vars.status = String(po.status || '');
+    } else if (templateType === 'ra_bill') {
+      const role = req.auth!.user.role;
+      if (!isInternalRole(role) && role !== 'vendor_subcontractor') {
+        res.status(403).json({ error: 'Access denied for RA bill.' });
+        return;
+      }
+      const bill = db
+        .prepare('SELECT * FROM const_ra_bills WHERE id = ? AND company_id = ?')
+        .get(recordId, req.auth!.company.id) as Record<string, unknown> | undefined;
+      if (!bill) {
+        res.status(404).json({ error: 'RA bill record not found.' });
+        return;
+      }
+      if (role === 'vendor_subcontractor' && bill.vendor_user_id !== req.auth!.user.id) {
+        res.status(403).json({ error: 'Access denied: not your RA bill.' });
+        return;
+      }
+      const gross = Number(bill.gross_amount || 0);
+      const retentionPct = Number(bill.retention_pct || 5.0);
+      const retentionAmt = gross * (retentionPct / 100);
+      vars.billNumber = String(bill.bill_number || '');
+      vars.vendorName = String(bill.vendor_name || '');
+      vars.poNumber = String(bill.po_number || '');
+      vars.projectName = String(bill.project_name || '');
+      vars.workDescription = String(bill.work_description || '');
+      vars.measuredQty = String(bill.measured_qty || 0);
+      vars.uom = String(bill.uom || 'CUM');
+      vars.grossAmount = gross.toLocaleString();
+      vars.retentionPct = String(retentionPct);
+      vars.retentionAmount = retentionAmt.toLocaleString();
+      vars.netPayable = Number(bill.net_payable || 0).toLocaleString();
+      vars.status = String(bill.status || '');
+    }
+
+    const escapeHtml = (raw: string): string =>
+      raw
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    let rendered = templateHtml;
+    for (const [k, v] of Object.entries(vars)) {
+      rendered = rendered.split(`{{${k}}}`).join(escapeHtml(v));
+    }
+
+    res.json({
+      html: rendered,
+      title: `${templateRow?.name || templateType} - ${recordId}`,
+      templateType,
+    });
+  });
+
+  // --- 2. Real Estate Vertical Endpoints ---
+
+  app.get('/api/verticals/real-estate/overview', requireAuth, (req, res) => {
+    const role = req.auth!.user.role;
+    const allowed = ['admin', 'manager', 'staff', 'broker', 'buyer'];
+    if (!allowed.includes(role)) {
+      res.status(403).json({ error: 'Access denied: role not permitted for Real Estate Suite.' });
+      return;
+    }
+
+    const companyId = req.auth!.company.id;
+    const userId = req.auth!.user.id;
+
+    let units: Array<Record<string, unknown>> = [];
+    let brokerLeads: Array<Record<string, unknown>> = [];
+    let paymentSchedules: Array<Record<string, unknown>> = [];
+    let snagTickets: Array<Record<string, unknown>> = [];
+
+    if (isInternalRole(role)) {
+      units = db
+        .prepare('SELECT * FROM re_units WHERE company_id = ? ORDER BY tower_name, floor_number, unit_number')
+        .all(companyId) as Array<Record<string, unknown>>;
+      brokerLeads = db
+        .prepare('SELECT * FROM re_broker_leads WHERE company_id = ? ORDER BY created_at DESC')
+        .all(companyId) as Array<Record<string, unknown>>;
+      paymentSchedules = db
+        .prepare('SELECT * FROM re_payment_schedules WHERE company_id = ? ORDER BY due_date ASC')
+        .all(companyId) as Array<Record<string, unknown>>;
+      snagTickets = db
+        .prepare('SELECT * FROM re_snag_tickets WHERE company_id = ? ORDER BY created_at DESC')
+        .all(companyId) as Array<Record<string, unknown>>;
+    } else if (role === 'broker') {
+      const rawUnits = db
+        .prepare('SELECT * FROM re_units WHERE company_id = ? ORDER BY tower_name, floor_number, unit_number')
+        .all(companyId) as Array<Record<string, unknown>>;
+      units = rawUnits.map((u) => ({
+        ...u,
+        booked_by_buyer_id: '',
+        booked_by_buyer_name: u.status === 'Available' ? '' : 'Confidential Buyer',
+      }));
+      brokerLeads = db
+        .prepare('SELECT * FROM re_broker_leads WHERE company_id = ? AND broker_user_id = ? ORDER BY created_at DESC')
+        .all(companyId, userId) as Array<Record<string, unknown>>;
+    } else if (role === 'buyer') {
+      units = db
+        .prepare('SELECT * FROM re_units WHERE company_id = ? AND booked_by_buyer_id = ? ORDER BY unit_number')
+        .all(companyId, userId) as Array<Record<string, unknown>>;
+      paymentSchedules = db
+        .prepare('SELECT * FROM re_payment_schedules WHERE company_id = ? AND buyer_user_id = ? ORDER BY due_date ASC')
+        .all(companyId, userId) as Array<Record<string, unknown>>;
+      snagTickets = db
+        .prepare('SELECT * FROM re_snag_tickets WHERE company_id = ? AND buyer_user_id = ? ORDER BY created_at DESC')
+        .all(companyId, userId) as Array<Record<string, unknown>>;
+    }
+
+    res.json({
+      units,
+      brokerLeads,
+      paymentSchedules,
+      snagTickets,
+    });
+  });
+
+  app.post('/api/verticals/real-estate/units', requireAuth, (req, res) => {
+    if (!isInternalRole(req.auth!.user.role)) {
+      res.status(403).json({ error: 'Administrator or Staff role required.' });
+      return;
+    }
+    const {
+      projectName,
+      towerName,
+      floorNumber,
+      unitNumber,
+      unitType,
+      carpetAreaSqft,
+      basePrice,
+      status,
+      customFields,
+    } = req.body as {
+      projectName?: string;
+      towerName?: string;
+      floorNumber?: number;
+      unitNumber?: string;
+      unitType?: string;
+      carpetAreaSqft?: number;
+      basePrice?: number;
+      status?: string;
+      customFields?: Record<string, unknown>;
+    };
+
+    if (!projectName?.trim() || !towerName?.trim() || !unitNumber?.trim()) {
+      res.status(400).json({ error: 'projectName, towerName, and unitNumber are required.' });
+      return;
+    }
+
+    const id = createId('unit');
+    const now = new Date().toISOString();
+    const validStatus = ['Available', 'Blocked', 'Booked', 'Sold'].includes(status || '')
+      ? status!
+      : 'Available';
+
+    db.prepare(
+      `INSERT INTO re_units (
+        id, company_id, project_name, tower_name, floor_number, unit_number, unit_type,
+        carpet_area_sqft, base_price, status, custom_fields, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      id,
+      req.auth!.company.id,
+      projectName.trim(),
+      towerName.trim(),
+      floorNumber || 1,
+      unitNumber.trim(),
+      unitType?.trim() || '3BHK',
+      carpetAreaSqft || 0,
+      basePrice || 0,
+      validStatus,
+      JSON.stringify(customFields || {}),
+      now
+    );
+
+    recordAuditLog(db, {
+      companyId: req.auth!.company.id,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'unit_created',
+      moduleKey: 'verticals',
+      targetId: id,
+      summary: `Created unit ${unitNumber.trim()} in ${towerName.trim()} (${validStatus})`,
+      ipAddress: getClientIp(req),
+    });
+
+    const unit = db.prepare('SELECT * FROM re_units WHERE id = ?').get(id);
+    res.status(201).json({ ok: true, unit });
+  });
+
+  const updateUnitStatusHandler: RequestHandler = (req, res) => {
+    if (!isInternalRole(req.auth!.user.role)) {
+      res.status(403).json({ error: 'Administrator or Staff role required.' });
+      return;
+    }
+    const targetId = String(req.params.id);
+    const existing = db
+      .prepare('SELECT * FROM re_units WHERE id = ? AND company_id = ?')
+      .get(targetId, req.auth!.company.id) as Record<string, unknown> | undefined;
+
+    if (!existing) {
+      res.status(404).json({ error: 'Unit not found.' });
+      return;
+    }
+
+    const { status, bookedByBuyerId, bookedByBuyerName, brokerId } = req.body as {
+      status?: 'Available' | 'Blocked' | 'Booked' | 'Sold';
+      bookedByBuyerId?: string;
+      bookedByBuyerName?: string;
+      brokerId?: string;
+    };
+
+    const validStatuses = ['Available', 'Blocked', 'Booked', 'Sold'];
+    if (!status || !validStatuses.includes(status)) {
+      res.status(400).json({ error: 'Invalid status.' });
+      return;
+    }
+
+    db.prepare(
+      `UPDATE re_units SET
+        status = ?,
+        booked_by_buyer_id = COALESCE(?, booked_by_buyer_id),
+        booked_by_buyer_name = COALESCE(?, booked_by_buyer_name),
+        broker_id = COALESCE(?, broker_id)
+       WHERE id = ? AND company_id = ?`
+    ).run(
+      status,
+      bookedByBuyerId !== undefined ? bookedByBuyerId : null,
+      bookedByBuyerName !== undefined ? bookedByBuyerName : null,
+      brokerId !== undefined ? brokerId : null,
+      targetId,
+      req.auth!.company.id
+    );
+
+    if (status === 'Booked') {
+      const existingSched = db
+        .prepare('SELECT COUNT(*) as c FROM re_payment_schedules WHERE unit_id = ? AND company_id = ?')
+        .get(targetId, req.auth!.company.id) as { c: number };
+
+      if (existingSched.c === 0) {
+        const price = Number(existing.base_price || 0);
+        const buyerId = bookedByBuyerId || String(existing.booked_by_buyer_id || '');
+        const buyerName = bookedByBuyerName || String(existing.booked_by_buyer_name || 'Buyer');
+        const unitNum = String(existing.unit_number);
+        const now = new Date().toISOString();
+
+        const milestones = [
+          { name: 'Booking Advance (10%)', pct: 10, days: 0, status: 'Paid', receipt: 'REC-BK-' + createId('rc').slice(-5).toUpperCase() },
+          { name: 'Foundation Completion (20%)', pct: 20, days: 30, status: 'Demand_Raised', receipt: '' },
+          { name: '5th Slab Casting (20%)', pct: 20, days: 60, status: 'Pending', receipt: '' },
+          { name: 'Flooring & MEP Services (25%)', pct: 25, days: 120, status: 'Pending', receipt: '' },
+          { name: 'Possession & Handover (25%)', pct: 25, days: 180, status: 'Pending', receipt: '' },
+        ];
+
+        for (const m of milestones) {
+          const dueDate = new Date(Date.now() + m.days * 86400_000).toISOString().slice(0, 10);
+          const amount = price * (m.pct / 100);
+          db.prepare(
+            `INSERT INTO re_payment_schedules (
+              id, company_id, unit_id, unit_number, buyer_user_id, buyer_name,
+              milestone_name, percentage, amount, due_date, status, receipt_number, custom_fields, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '{}', ?)`
+          ).run(
+            createId('sch'),
+            req.auth!.company.id,
+            targetId,
+            unitNum,
+            buyerId,
+            buyerName,
+            m.name,
+            m.pct,
+            amount,
+            dueDate,
+            m.status,
+            m.receipt,
+            now
+          );
+        }
+      }
+    }
+
+    recordAuditLog(db, {
+      companyId: req.auth!.company.id,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'unit_status_updated',
+      moduleKey: 'verticals',
+      targetId,
+      summary: `Unit ${existing.unit_number} transitioned to ${status}`,
+      ipAddress: getClientIp(req),
+    });
+
+    const updated = db.prepare('SELECT * FROM re_units WHERE id = ?').get(targetId);
+    res.json({ ok: true, unit: updated });
+  };
+
+  app.patch('/api/verticals/real-estate/units/:id/status', requireAuth, updateUnitStatusHandler);
+  app.put('/api/verticals/real-estate/units/:id/status', requireAuth, updateUnitStatusHandler);
+
+  app.post('/api/verticals/real-estate/broker-leads', requireAuth, (req, res) => {
+    const role = req.auth!.user.role;
+    const allowed = ['broker', 'admin', 'manager', 'staff'];
+    if (!allowed.includes(role)) {
+      res.status(403).json({ error: 'Access denied: role not permitted to register leads.' });
+      return;
+    }
+
+    const {
+      leadName,
+      leadEmail,
+      leadPhone,
+      interestedProject,
+      unitId,
+      dealValue,
+      commissionPct,
+      customFields,
+    } = req.body as {
+      leadName?: string;
+      leadEmail?: string;
+      leadPhone?: string;
+      interestedProject?: string;
+      unitId?: string;
+      dealValue?: number;
+      commissionPct?: number;
+      customFields?: Record<string, unknown>;
+    };
+
+    if (!leadName?.trim() || !leadEmail?.trim() || !leadPhone?.trim()) {
+      res.status(400).json({ error: 'leadName, leadEmail, and leadPhone are required.' });
+      return;
+    }
+
+    const normalizedEmail = leadEmail.trim().toLowerCase();
+    const digitsOnlyPhone = leadPhone.replace(/\D/g, '');
+
+    if (digitsOnlyPhone.length < 7) {
+      res.status(400).json({ error: 'Valid phone number with at least 7 digits is required.' });
+      return;
+    }
+
+    const phoneParam = digitsOnlyPhone || '___invalid_phone___';
+    const dupLead = db
+      .prepare(
+        `SELECT id FROM re_broker_leads
+         WHERE company_id = ? AND (
+           lower(lead_email) = ? OR
+           (length(?) >= 7 AND (
+             replace(replace(replace(replace(replace(lead_phone, ' ', ''), '-', ''), '(', ''), ')', ''), '+', '') = ? OR
+             replace(replace(replace(replace(replace(lead_phone, ' ', ''), '-', ''), '(', ''), ')', ''), '+', '') LIKE '%' || ? OR
+             ? LIKE '%' || replace(replace(replace(replace(replace(lead_phone, ' ', ''), '-', ''), '(', ''), ')', ''), '+', '')
+           ))
+         )`
+      )
+      .get(req.auth!.company.id, normalizedEmail, phoneParam, phoneParam, phoneParam, phoneParam);
+
+    const dupContact = db
+      .prepare(
+        `SELECT id FROM crm_contacts
+         WHERE company_id = ? AND (
+           lower(email) = ? OR
+           (length(?) >= 7 AND (
+             replace(replace(replace(replace(replace(phone, ' ', ''), '-', ''), '(', ''), ')', ''), '+', '') = ? OR
+             replace(replace(replace(replace(replace(phone, ' ', ''), '-', ''), '(', ''), ')', ''), '+', '') LIKE '%' || ? OR
+             ? LIKE '%' || replace(replace(replace(replace(replace(phone, ' ', ''), '-', ''), '(', ''), ')', ''), '+', '')
+           ))
+         )`
+      )
+      .get(req.auth!.company.id, normalizedEmail, phoneParam, phoneParam, phoneParam, phoneParam);
+
+    if (dupLead || dupContact) {
+      res.status(409).json({
+        error: 'Duplicate lead conflict: Phone or email is already registered in this workspace.',
+      });
+      return;
+    }
+
+    const id = createId('lead');
+    const now = new Date().toISOString();
+    const dVal = dealValue || 0;
+    const cPct = commissionPct !== undefined ? commissionPct : 2.0;
+    const cAmt = dVal * (cPct / 100);
+
+    db.prepare(
+      `INSERT INTO re_broker_leads (
+        id, company_id, broker_user_id, broker_name, lead_name, lead_email, lead_phone,
+        interested_project, unit_id, stage, deal_value, commission_pct, commission_amount,
+        commission_status, custom_fields, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Registered', ?, ?, ?, 'Pending', ?, ?)`
+    ).run(
+      id,
+      req.auth!.company.id,
+      req.auth!.user.id,
+      req.auth!.user.fullName,
+      leadName.trim(),
+      normalizedEmail,
+      leadPhone.trim(),
+      interestedProject?.trim() || '',
+      unitId?.trim() || '',
+      dVal,
+      cPct,
+      cAmt,
+      JSON.stringify(customFields || {}),
+      now
+    );
+
+    recordAuditLog(db, {
+      companyId: req.auth!.company.id,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'broker_lead_registered',
+      moduleKey: 'verticals',
+      targetId: id,
+      summary: `Registered broker lead ${leadName.trim()} (${leadPhone.trim()})`,
+      ipAddress: getClientIp(req),
+    });
+
+    const lead = db.prepare('SELECT * FROM re_broker_leads WHERE id = ?').get(id);
+    res.status(201).json({ ok: true, lead });
+  });
+
+  app.post('/api/verticals/real-estate/payment-schedules', requireAuth, (req, res) => {
+    if (!isInternalRole(req.auth!.user.role)) {
+      res.status(403).json({ error: 'Administrator or Staff role required.' });
+      return;
+    }
+    const {
+      unitId,
+      unitNumber,
+      buyerUserId,
+      buyerName,
+      milestoneName,
+      percentage,
+      amount,
+      dueDate,
+      status,
+      customFields,
+    } = req.body as {
+      unitId?: string;
+      unitNumber?: string;
+      buyerUserId?: string;
+      buyerName?: string;
+      milestoneName?: string;
+      percentage?: number;
+      amount?: number;
+      dueDate?: string;
+      status?: string;
+      customFields?: Record<string, unknown>;
+    };
+
+    if (!unitId || !unitNumber || !buyerUserId || !milestoneName || !dueDate) {
+      res.status(400).json({ error: 'unitId, unitNumber, buyerUserId, milestoneName, and dueDate are required.' });
+      return;
+    }
+
+    const id = createId('sch');
+    const now = new Date().toISOString();
+    const validStatus = ['Pending', 'Demand_Raised', 'Paid', 'Overdue'].includes(status || '')
+      ? status!
+      : 'Pending';
+
+    db.prepare(
+      `INSERT INTO re_payment_schedules (
+        id, company_id, unit_id, unit_number, buyer_user_id, buyer_name, milestone_name,
+        percentage, amount, due_date, status, receipt_number, custom_fields, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?)`
+    ).run(
+      id,
+      req.auth!.company.id,
+      unitId,
+      unitNumber,
+      buyerUserId,
+      buyerName || 'Buyer',
+      milestoneName,
+      percentage || 10,
+      amount || 0,
+      dueDate,
+      validStatus,
+      JSON.stringify(customFields || {}),
+      now
+    );
+
+    const schedule = db.prepare('SELECT * FROM re_payment_schedules WHERE id = ?').get(id);
+    res.status(201).json({ ok: true, schedule });
+  });
+
+  const updatePaymentScheduleHandler: RequestHandler = (req, res) => {
+    if (!isInternalRole(req.auth!.user.role)) {
+      res.status(403).json({ error: 'Administrator or Staff role required.' });
+      return;
+    }
+    const targetId = String(req.params.id);
+    const existing = db
+      .prepare('SELECT * FROM re_payment_schedules WHERE id = ? AND company_id = ?')
+      .get(targetId, req.auth!.company.id) as Record<string, unknown> | undefined;
+
+    if (!existing) {
+      res.status(404).json({ error: 'Payment schedule not found.' });
+      return;
+    }
+
+    const { status, amount, dueDate } = req.body as {
+      status?: 'Pending' | 'Demand_Raised' | 'Paid' | 'Overdue';
+      amount?: number;
+      dueDate?: string;
+    };
+
+    const validStatuses = ['Pending', 'Demand_Raised', 'Paid', 'Overdue'];
+    if (status && !validStatuses.includes(status)) {
+      res.status(400).json({ error: 'Invalid status.' });
+      return;
+    }
+
+    let receiptNumber = existing.receipt_number as string;
+    if (status === 'Paid' && !receiptNumber) {
+      receiptNumber = 'REC-' + createId('rc').slice(-8).toUpperCase();
+    }
+
+    db.prepare(
+      `UPDATE re_payment_schedules SET
+        status = COALESCE(?, status),
+        amount = COALESCE(?, amount),
+        due_date = COALESCE(?, due_date),
+        receipt_number = ?
+       WHERE id = ? AND company_id = ?`
+    ).run(
+      status || null,
+      amount !== undefined ? amount : null,
+      dueDate || null,
+      receiptNumber || '',
+      targetId,
+      req.auth!.company.id
+    );
+
+    const updated = db.prepare('SELECT * FROM re_payment_schedules WHERE id = ?').get(targetId);
+    res.json({ ok: true, schedule: updated });
+  };
+
+  app.patch('/api/verticals/real-estate/payment-schedules/:id', requireAuth, updatePaymentScheduleHandler);
+  app.put('/api/verticals/real-estate/payment-schedules/:id', requireAuth, updatePaymentScheduleHandler);
+
+  app.post('/api/verticals/real-estate/snags', requireAuth, (req, res) => {
+    const role = req.auth!.user.role;
+    const allowed = ['buyer', 'admin', 'manager', 'staff'];
+    if (!allowed.includes(role)) {
+      res.status(403).json({ error: 'Access denied: role not permitted to submit snag tickets.' });
+      return;
+    }
+
+    const { unitId, unitNumber, category, description, customFields } = req.body as {
+      unitId?: string;
+      unitNumber?: string;
+      category?: string;
+      description?: string;
+      customFields?: Record<string, unknown>;
+    };
+
+    if (!unitId || !description?.trim()) {
+      res.status(400).json({ error: 'unitId and description are required.' });
+      return;
+    }
+
+    const unit = db
+      .prepare('SELECT id, unit_number, booked_by_buyer_id FROM re_units WHERE id = ? AND company_id = ?')
+      .get(unitId, req.auth!.company.id) as { id: string; unit_number: string; booked_by_buyer_id: string } | undefined;
+
+    if (!unit) {
+      res.status(404).json({ error: 'Unit not found in your company workspace.' });
+      return;
+    }
+
+    if (role === 'buyer' && unit.booked_by_buyer_id !== req.auth!.user.id) {
+      res.status(403).json({ error: 'You can only submit snag tickets for your own booked unit.' });
+      return;
+    }
+
+    const id = createId('sng');
+    const now = new Date().toISOString();
+
+    db.prepare(
+      `INSERT INTO re_snag_tickets (
+        id, company_id, unit_id, unit_number, buyer_user_id, buyer_name,
+        category, description, status, custom_fields, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Open', ?, ?)`
+    ).run(
+      id,
+      req.auth!.company.id,
+      unit.id,
+      unitNumber || unit.unit_number,
+      req.auth!.user.id,
+      req.auth!.user.fullName,
+      category || 'Civil',
+      description.trim(),
+      JSON.stringify(customFields || {}),
+      now
+    );
+
+    const snag = db.prepare('SELECT * FROM re_snag_tickets WHERE id = ?').get(id);
+    res.status(201).json({ ok: true, snag });
+  });
+
+  // --- 3. Construction Vertical Endpoints ---
+
+  app.get('/api/verticals/construction/overview', requireAuth, (req, res) => {
+    const role = req.auth!.user.role;
+    const allowed = [
+      'admin',
+      'manager',
+      'staff',
+      'site_engineer',
+      'vendor_subcontractor',
+      'architect_consultant',
+    ];
+    if (!allowed.includes(role)) {
+      res.status(403).json({ error: 'Access denied: role not permitted for Construction Suite.' });
+      return;
+    }
+
+    const companyId = req.auth!.company.id;
+    const userId = req.auth!.user.id;
+    const userName = req.auth!.user.fullName;
+
+    let boqItems: Array<Record<string, unknown>> = [];
+    let dprs: Array<Record<string, unknown>> = [];
+    let raBills: Array<Record<string, unknown>> = [];
+    let rfis: Array<Record<string, unknown>> = [];
+    let purchaseOrders: Array<Record<string, unknown>> = [];
+
+    if (isInternalRole(role)) {
+      boqItems = db
+        .prepare('SELECT * FROM const_boq_items WHERE company_id = ? ORDER BY item_code')
+        .all(companyId) as Array<Record<string, unknown>>;
+      dprs = db
+        .prepare('SELECT * FROM const_dprs WHERE company_id = ? ORDER BY report_date DESC, created_at DESC')
+        .all(companyId) as Array<Record<string, unknown>>;
+      raBills = db
+        .prepare('SELECT * FROM const_ra_bills WHERE company_id = ? ORDER BY created_at DESC')
+        .all(companyId) as Array<Record<string, unknown>>;
+      rfis = db
+        .prepare('SELECT * FROM const_rfis WHERE company_id = ? ORDER BY created_at DESC')
+        .all(companyId) as Array<Record<string, unknown>>;
+      purchaseOrders = db
+        .prepare('SELECT * FROM inv_purchase_orders WHERE company_id = ? ORDER BY expected_date DESC')
+        .all(companyId) as Array<Record<string, unknown>>;
+    } else if (role === 'site_engineer') {
+      boqItems = db
+        .prepare('SELECT * FROM const_boq_items WHERE company_id = ? ORDER BY item_code')
+        .all(companyId) as Array<Record<string, unknown>>;
+      dprs = db
+        .prepare('SELECT * FROM const_dprs WHERE company_id = ? ORDER BY report_date DESC, created_at DESC')
+        .all(companyId) as Array<Record<string, unknown>>;
+      rfis = db
+        .prepare('SELECT * FROM const_rfis WHERE company_id = ? ORDER BY created_at DESC')
+        .all(companyId) as Array<Record<string, unknown>>;
+    } else if (role === 'vendor_subcontractor') {
+      purchaseOrders = db
+        .prepare('SELECT * FROM inv_purchase_orders WHERE company_id = ? AND supplier_name = ? ORDER BY expected_date DESC')
+        .all(companyId, userName) as Array<Record<string, unknown>>;
+      raBills = db
+        .prepare('SELECT * FROM const_ra_bills WHERE company_id = ? AND vendor_user_id = ? ORDER BY created_at DESC')
+        .all(companyId, userId) as Array<Record<string, unknown>>;
+    } else if (role === 'architect_consultant') {
+      boqItems = db
+        .prepare('SELECT * FROM const_boq_items WHERE company_id = ? ORDER BY item_code')
+        .all(companyId) as Array<Record<string, unknown>>;
+      rfis = db
+        .prepare('SELECT * FROM const_rfis WHERE company_id = ? ORDER BY created_at DESC')
+        .all(companyId) as Array<Record<string, unknown>>;
+    }
+
+    res.json({
+      boqItems,
+      dprs,
+      raBills,
+      rfis,
+      purchaseOrders,
+    });
+  });
+
+  app.post('/api/verticals/construction/boq', requireAuth, (req, res) => {
+    if (!isInternalRole(req.auth!.user.role)) {
+      res.status(403).json({ error: 'Administrator or Staff role required.' });
+      return;
+    }
+
+    const {
+      projectName,
+      itemCode,
+      description,
+      uom,
+      totalEstimatedQty,
+      executedQty,
+      unitRate,
+      siteStoreStock,
+      customFields,
+    } = req.body as {
+      projectName?: string;
+      itemCode?: string;
+      description?: string;
+      uom?: string;
+      totalEstimatedQty?: number;
+      executedQty?: number;
+      unitRate?: number;
+      siteStoreStock?: number;
+      customFields?: Record<string, unknown>;
+    };
+
+    if (!projectName?.trim() || !itemCode?.trim() || !description?.trim()) {
+      res.status(400).json({ error: 'projectName, itemCode, and description are required.' });
+      return;
+    }
+
+    const id = createId('boq');
+    const now = new Date().toISOString();
+
+    db.prepare(
+      `INSERT INTO const_boq_items (
+        id, company_id, project_name, item_code, description, uom,
+        total_estimated_qty, executed_qty, unit_rate, site_store_stock,
+        custom_fields, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      id,
+      req.auth!.company.id,
+      projectName.trim(),
+      itemCode.trim(),
+      description.trim(),
+      uom?.trim() || 'CUM',
+      totalEstimatedQty || 0,
+      executedQty || 0,
+      unitRate || 0,
+      siteStoreStock || 0,
+      JSON.stringify(customFields || {}),
+      now
+    );
+
+    const boqItem = db.prepare('SELECT * FROM const_boq_items WHERE id = ?').get(id);
+    res.status(201).json({ ok: true, boqItem });
+  });
+
+  app.post('/api/verticals/construction/dprs', requireAuth, (req, res) => {
+    const role = req.auth!.user.role;
+    const allowed = ['site_engineer', 'admin', 'manager', 'staff'];
+    if (!allowed.includes(role)) {
+      res.status(403).json({ error: 'Access denied: role not permitted to submit DPRs.' });
+      return;
+    }
+
+    const {
+      projectName,
+      reportDate,
+      weather,
+      workSummary,
+      completedQty,
+      boqItemId,
+      skilledLabourCount,
+      unskilledLabourCount,
+      materialRequested,
+      materialQty,
+      photoUrls,
+      customFields,
+    } = req.body as {
+      projectName?: string;
+      reportDate?: string;
+      weather?: string;
+      workSummary?: string;
+      completedQty?: number;
+      boqItemId?: string;
+      skilledLabourCount?: number;
+      unskilledLabourCount?: number;
+      materialRequested?: string;
+      materialQty?: number;
+      photoUrls?: string[];
+      customFields?: Record<string, unknown>;
+    };
+
+    if (!projectName?.trim() || !workSummary?.trim()) {
+      res.status(400).json({ error: 'projectName and workSummary are required.' });
+      return;
+    }
+
+    const id = createId('dpr');
+    const now = new Date().toISOString();
+    const cQty = completedQty || 0;
+
+    db.prepare(
+      `INSERT INTO const_dprs (
+        id, company_id, project_name, engineer_user_id, engineer_name, report_date,
+        weather, work_summary, completed_qty, boq_item_id, skilled_labour_count,
+        unskilled_labour_count, material_requested, material_qty, photo_urls,
+        custom_fields, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      id,
+      req.auth!.company.id,
+      projectName.trim(),
+      req.auth!.user.id,
+      req.auth!.user.fullName,
+      reportDate || now.slice(0, 10),
+      weather || 'Clear',
+      workSummary.trim(),
+      cQty,
+      boqItemId?.trim() || '',
+      skilledLabourCount || 0,
+      unskilledLabourCount || 0,
+      materialRequested?.trim() || '',
+      materialQty || 0,
+      JSON.stringify(photoUrls || []),
+      JSON.stringify(customFields || {}),
+      now
+    );
+
+    if (boqItemId && cQty > 0) {
+      db.prepare(
+        'UPDATE const_boq_items SET executed_qty = executed_qty + ? WHERE id = ? AND company_id = ?'
+      ).run(cQty, boqItemId, req.auth!.company.id);
+    }
+
+    recordAuditLog(db, {
+      companyId: req.auth!.company.id,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'dpr_submitted',
+      moduleKey: 'verticals',
+      targetId: id,
+      summary: `Logged Daily Progress Report for ${projectName.trim()} (${cQty} executed)`,
+      ipAddress: getClientIp(req),
+    });
+
+    const dpr = db.prepare('SELECT * FROM const_dprs WHERE id = ?').get(id);
+    res.status(201).json({ ok: true, dpr });
+  });
+
+  app.post('/api/verticals/construction/ra-bills', requireAuth, (req, res) => {
+    const role = req.auth!.user.role;
+    const allowed = ['vendor_subcontractor', 'admin', 'manager', 'staff'];
+    if (!allowed.includes(role)) {
+      res.status(403).json({ error: 'Access denied: role not permitted to submit RA bills.' });
+      return;
+    }
+
+    const {
+      poNumber,
+      projectName,
+      billNumber,
+      workDescription,
+      measuredQty,
+      uom,
+      grossAmount,
+      retentionPct,
+      customFields,
+    } = req.body as {
+      poNumber?: string;
+      projectName?: string;
+      billNumber?: string;
+      workDescription?: string;
+      measuredQty?: number;
+      uom?: string;
+      grossAmount?: number;
+      retentionPct?: number;
+      customFields?: Record<string, unknown>;
+    };
+
+    if (!poNumber?.trim() || !projectName?.trim() || !billNumber?.trim() || !workDescription?.trim()) {
+      res.status(400).json({ error: 'poNumber, projectName, billNumber, and workDescription are required.' });
+      return;
+    }
+
+    const id = createId('ra');
+    const now = new Date().toISOString();
+    const gross = grossAmount || 0;
+    const retPct = retentionPct !== undefined ? retentionPct : 5.0;
+    const net = gross * (1 - retPct / 100);
+
+    db.prepare(
+      `INSERT INTO const_ra_bills (
+        id, company_id, vendor_user_id, vendor_name, po_number, project_name,
+        bill_number, work_description, measured_qty, uom, gross_amount, retention_pct,
+        net_payable, status, custom_fields, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Submitted', ?, ?)`
+    ).run(
+      id,
+      req.auth!.company.id,
+      req.auth!.user.id,
+      req.auth!.user.fullName,
+      poNumber.trim(),
+      projectName.trim(),
+      billNumber.trim(),
+      workDescription.trim(),
+      measuredQty || 0,
+      uom?.trim() || 'CUM',
+      gross,
+      retPct,
+      net,
+      JSON.stringify(customFields || {}),
+      now
+    );
+
+    recordAuditLog(db, {
+      companyId: req.auth!.company.id,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'ra_bill_submitted',
+      moduleKey: 'verticals',
+      targetId: id,
+      summary: `Submitted RA Bill ${billNumber.trim()} ($${net.toFixed(2)} net payable)`,
+      ipAddress: getClientIp(req),
+    });
+
+    const raBill = db.prepare('SELECT * FROM const_ra_bills WHERE id = ?').get(id);
+    res.status(201).json({ ok: true, raBill });
+  });
+
+  const updateRaBillStatusHandler: RequestHandler = (req, res) => {
+    const targetId = String(req.params.id);
+    const existing = db
+      .prepare('SELECT * FROM const_ra_bills WHERE id = ? AND company_id = ?')
+      .get(targetId, req.auth!.company.id) as Record<string, unknown> | undefined;
+
+    if (!existing) {
+      res.status(404).json({ error: 'RA bill not found.' });
+      return;
+    }
+
+    const { status } = req.body as { status?: 'Submitted' | 'Verified' | 'Approved' | 'Paid' | 'Rejected' };
+    const valid = ['Submitted', 'Verified', 'Approved', 'Paid', 'Rejected'];
+    if (!status || !valid.includes(status)) {
+      res.status(400).json({ error: 'Invalid status.' });
+      return;
+    }
+
+    db.prepare('UPDATE const_ra_bills SET status = ? WHERE id = ? AND company_id = ?').run(
+      status,
+      targetId,
+      req.auth!.company.id
+    );
+
+    recordAuditLog(db, {
+      companyId: req.auth!.company.id,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'ra_bill_status_updated',
+      moduleKey: 'verticals',
+      targetId,
+      summary: `RA Bill ${existing.bill_number} marked as ${status}`,
+      ipAddress: getClientIp(req),
+    });
+
+    const updated = db.prepare('SELECT * FROM const_ra_bills WHERE id = ?').get(targetId);
+    res.json({ ok: true, raBill: updated });
+  };
+
+  app.patch('/api/verticals/construction/ra-bills/:id/status', requireAuth, requireManagerOrAdmin, updateRaBillStatusHandler);
+  app.put('/api/verticals/construction/ra-bills/:id/status', requireAuth, requireManagerOrAdmin, updateRaBillStatusHandler);
+
+  app.post('/api/verticals/construction/rfis', requireAuth, (req, res) => {
+    const role = req.auth!.user.role;
+    const allowed = ['architect_consultant', 'site_engineer', 'admin', 'manager', 'staff'];
+    if (!allowed.includes(role)) {
+      res.status(403).json({ error: 'Access denied: role not permitted to create RFIs.' });
+      return;
+    }
+
+    const {
+      projectName,
+      rfiCode,
+      drawingNumber,
+      revisionCode,
+      title,
+      locationGrid,
+      checklistJson,
+      customFields,
+    } = req.body as {
+      projectName?: string;
+      rfiCode?: string;
+      drawingNumber?: string;
+      revisionCode?: string;
+      title?: string;
+      locationGrid?: string;
+      checklistJson?: unknown[];
+      customFields?: Record<string, unknown>;
+    };
+
+    if (!projectName?.trim() || !rfiCode?.trim() || !title?.trim()) {
+      res.status(400).json({ error: 'projectName, rfiCode, and title are required.' });
+      return;
+    }
+
+    const id = createId('rfi');
+    const now = new Date().toISOString();
+
+    db.prepare(
+      `INSERT INTO const_rfis (
+        id, company_id, project_name, rfi_code, drawing_number, revision_code,
+        title, location_grid, checklist_json, architect_user_id, architect_name,
+        status, signoff_notes, signed_off_at, custom_fields, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', 'Pending_Inspection', '', '', ?, ?)`
+    ).run(
+      id,
+      req.auth!.company.id,
+      projectName.trim(),
+      rfiCode.trim(),
+      drawingNumber?.trim() || '',
+      revisionCode?.trim() || 'Rev-0',
+      title.trim(),
+      locationGrid?.trim() || '',
+      JSON.stringify(checklistJson || []),
+      JSON.stringify(customFields || {}),
+      now
+    );
+
+    const rfi = db.prepare('SELECT * FROM const_rfis WHERE id = ?').get(id);
+    res.status(201).json({ ok: true, rfi });
+  });
+
+  const signoffRfiHandler: RequestHandler = (req, res) => {
+    const role = req.auth!.user.role;
+    const allowed = ['architect_consultant', 'admin', 'manager'];
+    if (!allowed.includes(role)) {
+      res.status(403).json({ error: 'Access denied: Architect, Manager or Administrator role required.' });
+      return;
+    }
+
+    const targetId = String(req.params.id);
+    const existing = db
+      .prepare('SELECT * FROM const_rfis WHERE id = ? AND company_id = ?')
+      .get(targetId, req.auth!.company.id) as Record<string, unknown> | undefined;
+
+    if (!existing) {
+      res.status(404).json({ error: 'RFI not found.' });
+      return;
+    }
+
+    const { status, signoffNotes } = req.body as {
+      status?: 'Approved' | 'Corrections_Required' | 'Rejected';
+      signoffNotes?: string;
+    };
+
+    const valid = ['Approved', 'Corrections_Required', 'Rejected'];
+    if (!status || !valid.includes(status)) {
+      res.status(400).json({ error: 'Invalid sign-off status.' });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    db.prepare(
+      `UPDATE const_rfis SET
+        status = ?,
+        signoff_notes = ?,
+        architect_user_id = ?,
+        architect_name = ?,
+        signed_off_at = ?
+       WHERE id = ? AND company_id = ?`
+    ).run(
+      status,
+      signoffNotes?.trim() || '',
+      req.auth!.user.id,
+      req.auth!.user.fullName,
+      now,
+      targetId,
+      req.auth!.company.id
+    );
+
+    recordAuditLog(db, {
+      companyId: req.auth!.company.id,
+      actorUserId: req.auth!.user.id,
+      actorName: req.auth!.user.fullName,
+      actorRole: req.auth!.user.role,
+      action: 'rfi_signed_off',
+      moduleKey: 'verticals',
+      targetId,
+      summary: `Architect signed off RFI ${existing.rfi_code} (${status})`,
+      ipAddress: getClientIp(req),
+    });
+
+    const updated = db.prepare('SELECT * FROM const_rfis WHERE id = ?').get(targetId);
+    res.json({ ok: true, rfi: updated });
+  };
+
+  app.put('/api/verticals/construction/rfis/:id/signoff', requireAuth, signoffRfiHandler);
+  app.patch('/api/verticals/construction/rfis/:id/signoff', requireAuth, signoffRfiHandler);
+
   // Shared by every /api/modules route: the user must have the module, and the entity must exist.
   // Replies 403/404 itself and returns null when the request cannot go on.
   const resolveEntity = (req: Request, res: Response) => {
+    if (!isInternalRole(req.auth!.user.role)) {
+      res.status(403).json({ error: 'Access denied: external roles cannot access internal modules.' });
+      return null;
+    }
     const moduleKey = req.params.moduleKey as ModuleKey;
     const entityKey = String(req.params.entityKey);
     if (!req.auth!.user.allowedModules.includes(moduleKey)) {

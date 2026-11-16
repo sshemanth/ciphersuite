@@ -13,6 +13,7 @@ import { BizModuleView } from './components/BizModuleView';
 import { BizSidebar, WorkspaceView } from './components/BizSidebar';
 import { BizTeamView } from './components/BizTeamView';
 import { BizTopBar } from './components/BizTopBar';
+import { BizVerticalsView } from './components/BizVerticalsView';
 import { CipherLogo } from './components/CipherLogo';
 import { ContactPaymentModal } from './components/ContactPaymentModal';
 import { EnterpriseLoader } from './components/EnterpriseLoader';
@@ -58,6 +59,9 @@ function BusinessApp() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const pickDefaultView = useCallback((user: UserProfile): WorkspaceView => {
+    if (['broker', 'buyer', 'site_engineer', 'vendor_subcontractor', 'architect_consultant'].includes(user.role)) {
+      return 'verticals';
+    }
     if (user.allowedModules.includes('analytics')) return 'analytics';
     return user.allowedModules[0] ?? 'analytics';
   }, []);
@@ -81,6 +85,10 @@ function BusinessApp() {
           unreadNotifications: data.unreadNotifications,
         });
         setActiveView((curr) => {
+          if (['broker', 'buyer', 'site_engineer', 'vendor_subcontractor', 'architect_consultant'].includes(data.user.role)) {
+            return 'verticals';
+          }
+          if (curr === 'verticals') return 'verticals';
           if (curr === 'team' && data.user.role === 'admin' && data.user.allowedModules.includes('automation')) return 'team';
           if (data.user.allowedModules.includes(curr as ModuleKey)) return curr;
           return pickDefaultView(data.user);
@@ -251,11 +259,21 @@ function BusinessApp() {
         />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
-          {!user.allowedModules.length && (
+          {!user.allowedModules.length && !['broker', 'buyer', 'site_engineer', 'vendor_subcontractor', 'architect_consultant'].includes(user.role) && (
             <section className="rounded-xl border border-slate-200 bg-white p-6 text-slate-900">
               <h1 className="text-lg font-semibold">No departments enabled</h1>
               <p className="mt-2 text-sm text-slate-700">Ask your company administrator to select departments in the autonomous workspace settings.</p>
             </section>
+          )}
+
+          {activeView === 'verticals' && (
+            <BizVerticalsView
+              user={user}
+              company={company}
+              onCompanyUpdated={(updated) =>
+                setSession((prev) => (prev ? { ...prev, company: { ...prev.company, ...updated } } : prev))
+              }
+            />
           )}
           {activeView === 'analytics' && user.allowedModules.includes('analytics') && (
             <BizAnalyticsView
