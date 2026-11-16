@@ -1,7 +1,7 @@
 # Graph Report - CipherSuite-main  (2026-11-16)
 
 ## Corpus Check
-- 232 files · ~208,627 words
+- 232 files · ~208,899 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 21 file(s) not represented in the graph (top: (none) 9, .css 2, .wasm 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d6c67c3b`
+- Built from commit: `7024126d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

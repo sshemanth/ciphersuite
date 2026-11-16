@@ -330,3 +330,131 @@ export function seedDemoData(db: DatabaseSync): void {
     'INSERT INTO crm_deals (id, company_id, title, account_name, value, stage, owner_name, close_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
   ).run('deal-nordic-1', secondCompanyId, 'Confidential Cryo Vault Deal', 'Oslo Pharma', 990000, 'Negotiation', 'Astrid Solberg', '2026-12-20');
 }
+
+/**
+ * Seeds a comprehensive demo business dataset for any tenant company (e.g., for investor demos, sandboxes, and AI testing).
+ */
+export function seedCompanyDemoData(db: DatabaseSync, companyId: string, companyName: string): {
+  deals: number;
+  invoices: number;
+  expenses: number;
+  products: number;
+  contacts: number;
+  employees: number;
+  tickets: number;
+  tasks: number;
+} {
+  const now = new Date().toISOString().slice(0, 10);
+  const prefix = companyId.replace(/[^a-zA-Z0-9]/g, '').slice(-4) || 'demo';
+
+  // 1. CRM Contacts
+  const contacts = [
+    [`cnt-${prefix}-1`, 'Dr. Marcus Vance', 'Global Freight Alliance', 'm.vance@gfa-logistics.com', '+1 415 555 0192', 'Executive Lead'],
+    [`cnt-${prefix}-2`, 'Elena Rostova', 'Aether Dynamics AG', 'e.rostova@aetherdynamics.ch', '+41 44 668 1200', 'Account Executive'],
+    [`cnt-${prefix}-3`, 'Sophia Chen', 'Pacific Telemetry Ltd', 's.chen@pacifictelemetry.sg', '+65 6777 0188', 'Regional Director'],
+  ];
+  for (const [id, name, acct, email, phone, owner] of contacts) {
+    db.prepare(
+      'INSERT OR IGNORE INTO crm_contacts (id, company_id, full_name, account_name, email, phone, owner_name) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    ).run(id, companyId, name, acct, email, phone, owner);
+  }
+
+  // 2. CRM Deals
+  const deals = [
+    [`deal-${prefix}-1`, `${companyName} Enterprise License Core`, 'Global Freight Alliance', 420000, 'Negotiation', 'Account Executive', '2026-12-15'],
+    [`deal-${prefix}-2`, 'APAC Telemetry Infrastructure Expansion', 'Pacific Telemetry Ltd', 280000, 'Won', 'Regional Director', now],
+    [`deal-${prefix}-3`, 'High-Frequency Settlement Engine', 'Aether Dynamics AG', 650000, 'Proposal', 'Executive Lead', '2026-12-28'],
+    [`deal-${prefix}-4`, 'Edge Compute Sensor Array', 'Nordic Logistics AB', 175000, 'Qualified', 'Account Executive', '2027-01-10'],
+  ];
+  for (const [id, title, acct, val, stage, owner, closeDate] of deals) {
+    db.prepare(
+      'INSERT OR IGNORE INTO crm_deals (id, company_id, title, account_name, value, stage, owner_name, close_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    ).run(id, companyId, title, acct, val, stage, owner, closeDate);
+  }
+
+  // 3. Finance Invoices
+  const invoices = [
+    [`inv-${prefix}-1`, 'INV-2026-801', 'Pacific Telemetry Ltd', 280000, 10, 28000, 308000, '2026-12-05', 'paid'],
+    [`inv-${prefix}-2`, 'INV-2026-802', 'Global Freight Alliance', 140000, 10, 14000, 154000, now, 'sent'],
+    [`inv-${prefix}-3`, 'INV-2026-803', 'Nordic Logistics AB', 85000, 10, 8500, 93500, '2026-11-01', 'overdue'],
+  ];
+  for (const [id, num, client, net, rate, tax, total, due, status] of invoices) {
+    db.prepare(
+      'INSERT OR IGNORE INTO fin_invoices (id, company_id, invoice_number, client_name, net_amount, tax_rate_pct, tax_amount, total_amount, due_date, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    ).run(id, companyId, num, client, net, rate, tax, total, due, status);
+  }
+
+  // 4. Finance Expenses
+  const expenses = [
+    [`exp-${prefix}-1`, 'Tier-4 Bare Metal Cloud Node Hosting', 'Cloud & Infrastructure', 14500, now, 'approved'],
+    [`exp-${prefix}-2`, 'Q4 Third-Party Pentest & Cryptographic Audit', 'Security & Compliance', 22000, now, 'pending'],
+    [`exp-${prefix}-3`, 'APAC Solutions Engineering Deployment', 'Travel & Logistics', 6800, now, 'approved'],
+  ];
+  for (const [id, desc, cat, amt, dt, status] of expenses) {
+    db.prepare(
+      'INSERT OR IGNORE INTO fin_expenses (id, company_id, description, category, amount, expense_date, status) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    ).run(id, companyId, desc, cat, amt, dt, status);
+  }
+
+  // 5. Inventory Products
+  const products = [
+    [`prd-${prefix}-1`, 'QSH-100', 'Quantum Sensor Hub', 'Hardware', 50, 10, 1200],
+    [`prd-${prefix}-2`, 'HW-BLADE-900', 'High-Density Compute Blade', 'Hardware', 25, 8, 24500],
+    [`prd-${prefix}-3`, 'OPT-400G-TX', '400G Fiber Optical Transceiver', 'Networking', 40, 15, 3200],
+    [`prd-${prefix}-4`, 'EDGE-GW-50', 'Ruggedized Industrial Gateway', 'Hardware', 30, 5, 4800],
+  ];
+  for (const [id, sku, name, cat, qty, reorder, price] of products) {
+    db.prepare(
+      'INSERT OR IGNORE INTO inv_products (id, company_id, sku, name, category, stock_qty, reorder_level, unit_price) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    ).run(id, companyId, sku, name, cat, qty, reorder, price);
+  }
+
+  // 6. HR Employees
+  const employees = [
+    [`emp-${prefix}-1`, 'Kenji Takahashi', 'k.takahashi@example.com', 'Staff Security Architect', 'Engineering', 'active', 210000, '2026-01-15'],
+    [`emp-${prefix}-2`, 'Claire Beaumont', 'c.beaumont@example.com', 'Enterprise Solutions Lead', 'Sales', 'active', 185000, '2026-03-01'],
+    [`emp-${prefix}-3`, 'Devon Zhao', 'd.zhao@example.com', 'Site Reliability Engineer', 'Operations', 'active', 165000, '2026-06-20'],
+  ];
+  for (const [id, fullName, email, title, dept, status, salary, hiredDate] of employees) {
+    db.prepare(
+      'INSERT OR IGNORE INTO hr_employees (id, company_id, full_name, email, role_title, department_name, status, salary, hired_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    ).run(id, companyId, fullName, email, title, dept, status, salary, hiredDate);
+  }
+
+  // 7. Support Tickets
+  const tickets = [
+    [`tkt-${prefix}-1`, 'SUP-101', 'API gateway latency spike under load test', 'Global Freight Alliance', 'Claire Beaumont', 'high', 'in_progress', now],
+    [`tkt-${prefix}-2`, 'SUP-102', 'SAML SSO signing certificate renewal verification', 'Pacific Telemetry Ltd', 'Kenji Takahashi', 'critical', 'open', now],
+  ];
+  for (const [id, code, subj, cust, ass, pri, st, dt] of tickets) {
+    db.prepare(
+      'INSERT OR IGNORE INTO sup_tickets (id, company_id, ticket_code, subject, customer_name, assignee_name, priority, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    ).run(id, companyId, code, subj, cust, ass, pri, st, dt);
+  }
+
+  // 8. Projects & Tasks
+  db.prepare(
+    'INSERT OR IGNORE INTO proj_projects (id, company_id, code, name, lead_name, due_date, status) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ).run(`prj-${prefix}-1`, companyId, 'PRJ-101', 'Autonomous Production Rollout', 'Kenji Takahashi', '2026-12-31', 'active');
+
+  const tasks = [
+    [`tsk-${prefix}-1`, 'Autonomous Production Rollout', 'Complete ISO/SOC2 zero-trust compliance review', 'Kenji Takahashi', 'high', '2026-12-10', 'in_progress'],
+    [`tsk-${prefix}-2`, 'Autonomous Production Rollout', 'Provision dual 400G cross-connect redundancy', 'Devon Zhao', 'critical', '2026-12-05', 'todo'],
+  ];
+  for (const [id, prj, title, ass, pri, due, st] of tasks) {
+    db.prepare(
+      'INSERT OR IGNORE INTO proj_tasks (id, company_id, project_name, title, assignee_name, priority, due_date, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    ).run(id, companyId, prj, title, ass, pri, due, st);
+  }
+
+  return {
+    deals: deals.length,
+    invoices: invoices.length,
+    expenses: expenses.length,
+    products: products.length,
+    contacts: contacts.length,
+    employees: employees.length,
+    tickets: tickets.length,
+    tasks: tasks.length,
+  };
+}
