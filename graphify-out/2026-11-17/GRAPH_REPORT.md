@@ -1,23 +1,23 @@
 # Graph Report - CipherSuite-main  (2026-11-17)
 
 ## Corpus Check
-- 247 files · ~290,717 words
+- 250 files · ~296,088 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 21 file(s) not represented in the graph (top: (none) 9, .css 2, .wasm 2)
 
 ## Summary
-- 1638 nodes · 4016 edges · 96 communities (78 shown, 18 thin omitted)
+- 1653 nodes · 4057 edges · 104 communities (86 shown, 18 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 58 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1f836b82`
+- Built from commit: `5b80a2d5`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - lib/server.ts
-- db.ts
+- createId
 - verify-all.mjs
 - attestation.test.ts
 - Contracts & Schema
@@ -35,14 +35,14 @@
 - Deployment & Infrastructure
 - execution.test.ts
 - bridge.ts
-- execution.ts
+- ExecutionReceiptCard.tsx
 - Graph Intelligence & Cypher
 - Model Adaptation & LoRA
 - contracts.test.ts
 - BizAssistantView.tsx
 - package.json / express
 - contracts.test.ts
-- ref_node_assert
+- db.ts
 - DealCloseInput
 - bizsuite.ts
 - scripts / ai:graph
@@ -53,7 +53,7 @@
 - BizAnalyticsView.tsx
 - Workflow Orchestration & Sagas
 - orchestrator/package.json
-- FileeImportModal.tsx
+- BizModuleView.tsx
 - node.ts
 - Contracts & Schema
 - Contracts & Schema
@@ -65,11 +65,14 @@
 - Graph Intelligence & Cypher
 - Workflow Orchestration & Sagas
 - Wasm Agent Sandbox
+- ref_node_os
 - Security & RBAC Controls
 - dependencies / compression
+- execution.ts
 - Wasm Agent Sandbox
 - Security & RBAC Controls
 - devDependencies / esbuild
+- schema.ts
 - schema.ts
 - Web Client & Edge AI
 - Model Adaptation & LoRA
@@ -81,6 +84,7 @@
 - Contracts & Schema
 - Security & RBAC Controls
 - Security & RBAC Controls
+- verify-light.mjs
 - Model Adaptation & LoRA
 - BizVerticalsView.tsx
 - vaultExporter.ts / buildCompanyObsidi...
@@ -101,15 +105,19 @@
 - Model Adaptation & LoRA
 - Deployment & Infrastructure
 - Deployment & Infrastructure
+- build-classifier.mjs
 - ref_node_fs
-- ref_node_test
+- production.ts
+- openDatabase
+- executionSecurity.test.ts
 - test-recovery.ts
+- build-context-graph.mjs
+- provision-company.ts
 - activities.ts
 - mineruService.ts
 - UserProfile
-- PolicyGateError
+- dialogueManager.ts
 - cipherAi.ts
-- check-headers.mjs
 
 ## God Nodes (most connected - your core abstractions)
 1. `createApp()` - 114 edges
@@ -146,39 +154,39 @@
 - **Multi-Tenant Enterprise Isolation and Privacy Boundary Architecture** — docs_django_version_notes_tenant_model_isolation, packages_contracts_readme_privacy_boundary, docs_autonomous_engine_api_ai_execute, docs_adr_0001_modular_autonomous_services_trust_boundaries [INFERRED 0.85]
 - **Multi-Tenant Isolation and Defense-in-Depth Mechanisms** — agents_multi_tenant_company_filter, readme_zero_trust_multi_tenant, security_spec_threat_control_matrix [INFERRED 0.85]
 
-## Communities (96 total, 18 thin omitted)
+## Communities (104 total, 18 thin omitted)
 
 ### Community 0 - "lib/server.ts"
 Cohesion: 0.06
-Nodes (50): GET(), PUT(), POST(), GET(), dynamic, GET(), GET(), DepartmentPage() (+42 more)
+Nodes (51): GET(), PUT(), POST(), GET(), dynamic, GET(), GET(), DepartmentPage() (+43 more)
 
-### Community 1 - "db.ts"
-Cohesion: 0.13
-Nodes (27): generateLangGraphPythonScript(), generateN8nWorkflowJson(), ChatMessage, db, p, rows, db, [issuer, subject, userId] (+19 more)
+### Community 1 - "createId"
+Cohesion: 0.10
+Nodes (27): db, p, rows, db, prod, results, summary, decideAgentesApproval() (+19 more)
 
 ### Community 2 - "verify-all.mjs"
-Cohesion: 0.05
-Nodes (40): evidence, graph, graphPath, output, raw, root, snapshot, work (+32 more)
+Cohesion: 0.13
+Nodes (19): flagged, report, root, parseScannerJson(), structuredFindings(), zapAlerts(), zapOnlyModernNotice(), blocked() (+11 more)
 
 ### Community 3 - "attestation.test.ts"
-Cohesion: 0.06
-Nodes (30): binary, close, directory, instructions, name, section(), transform, uleb() (+22 more)
+Cohesion: 0.16
+Nodes (13): AttestationError, AttestationPolicy, AttestationVerifier, Challenge, expectedReportData(), fail(), parseAttestationPolicy(), recipientKey() (+5 more)
 
 ### Community 4 - "Contracts & Schema"
-Cohesion: 0.06
-Nodes (34): CONTRACT_VERSION, DEPARTMENT_ENTITIES, DepartmentListInput, DepartmentResource, GRAPH_EDGE_ENDPOINTS, GRAPH_EDGE_TYPES, GRAPH_NODE_TYPES, GRAPH_RPC_METHODS (+26 more)
+Cohesion: 0.07
+Nodes (29): CONTRACT_VERSION, DEPARTMENT_ENTITIES, DepartmentListInput, DepartmentResource, GRAPH_EDGE_TYPES, GRAPH_NODE_TYPES, GRAPH_RPC_METHODS, GraphDealCloseResult (+21 more)
 
 ### Community 5 - "engine.ts"
-Cohesion: 0.16
-Nodes (15): CompensatingAction, executePlanInternal(), executePlanSync(), IdempotencyError, parseIntent(), resolveReferences(), resolveStep(), splitPromptClauses() (+7 more)
+Cohesion: 0.24
+Nodes (10): getEntityTableName(), CompensatingAction, executePlan(), executePlanInternal(), ExecutePlanOptions, executePlanSync(), IdempotencyError, validatePlanPolicy() (+2 more)
 
 ### Community 6 - "fileeImportService.ts"
 Cohesion: 0.10
 Nodes (28): BulkImportPayload, BulkImportResult, cleanDate(), cleanEnum(), CleaningReport, cleanNumber(), convertWithFileeEngine(), escapeDelimitedCell() (+20 more)
 
 ### Community 7 - "PolicyGateError"
-Cohesion: 0.24
-Nodes (10): executePlan(), ExecutePlanOptions, executeReadyDialogue(), createRufloSession(), runFile, scanWithSkillSpector(), memoryKey(), rankRememberedHints() (+2 more)
+Cohesion: 0.17
+Nodes (18): departments, readBusinessConfiguration(), writeBusinessConfiguration(), nouns, routeConversation(), scanUntrustedInput(), executeReadyDialogue(), createRufloSession() (+10 more)
 
 ### Community 8 - "createId"
 Cohesion: 0.12
@@ -189,16 +197,16 @@ Cohesion: 0.13
 Nodes (16): calculate_memory_budget(), load_tools(), main(), validate_sample(), audit_for_leaks(), build_raw_records(), format_qwen35_chatml(), format_qwen35_tool_call() (+8 more)
 
 ### Community 10 - "server/app.ts"
-Cohesion: 0.08
-Nodes (51): decideAgentesApproval(), DecideApprovalResult, ensureDefaultAgentes(), invokeAgentesMcpTool(), InvokeMcpToolParams, McpInvocationResult, McpToolDefinition, VERTICAL_MCP_TOOLS (+43 more)
+Cohesion: 0.12
+Nodes (30): asyncRoute(), clearSessionCookie(), createApp(), CreateAppOptions, Express, getClientIp(), isInternalRole(), parseCookies() (+22 more)
 
 ### Community 11 - "Web Client & Edge AI"
 Cohesion: 0.06
 Nodes (31): dependencies, @mlc-ai/web-llm, next, react, react-dom, server-only, devDependencies, tsx (+23 more)
 
 ### Community 12 - "Web Client & Edge AI"
-Cohesion: 0.16
-Nodes (20): App(), BusinessApp(), CRUD_MODULES, SurfaceMode, AuthScreen(), BizAnalyticsView(), BizAutomationView(), BizModuleView() (+12 more)
+Cohesion: 0.18
+Nodes (18): App(), BusinessApp(), CRUD_MODULES, SurfaceMode, AuthScreen(), BizAnalyticsView(), BizAutomationView(), BizSidebar() (+10 more)
 
 ### Community 13 - "Wasm Agent Sandbox"
 Cohesion: 0.07
@@ -217,16 +225,16 @@ Cohesion: 0.09
 Nodes (25): Keycloak BackendTLSPolicy, CipherSuite Domain HTTPRoute, Envoy Gateway Edge Routing Manifest, Keycloak Identity HTTPRoute, Keycloak Identity Deployment, Keycloak Kubernetes Identity Resources, Keycloak Isolated Network Policies, PostgreSQL Identity StatefulSet (+17 more)
 
 ### Community 17 - "execution.test.ts"
-Cohesion: 0.22
-Nodes (19): RFC-8785, calculatePlanHash(), canonicalJson(), hashState(), sha256Hex(), generateStateDiff(), isSecretKey(), maskSecrets() (+11 more)
+Cohesion: 0.21
+Nodes (20): RFC-8785, calculatePlanHash(), canonicalJson(), hashState(), sha256Hex(), generateStateDiff(), isSecretKey(), maskSecrets() (+12 more)
 
 ### Community 18 - "bridge.ts"
-Cohesion: 0.17
-Nodes (19): DEPARTMENTS, Role, ActivityRecord, backwards, DEPARTMENT_MODULES, effectiveDepartments(), forwards, gateLegacyModules() (+11 more)
+Cohesion: 0.19
+Nodes (20): ActivityRecord, backwards, configurePlatform(), DEPARTMENT_MODULES, effectiveDepartments(), ensurePlatformSchema(), forwards, gateLegacyModules() (+12 more)
 
-### Community 19 - "execution.ts"
-Cohesion: 0.12
-Nodes (25): ThreadState, EngineExecutionResult, Message, Props, ACTION_STYLES, canonicalReceiptValue(), ExecutionReceiptCard(), ExecutionReceiptCardProps (+17 more)
+### Community 19 - "ExecutionReceiptCard.tsx"
+Cohesion: 0.24
+Nodes (11): ACTION_STYLES, canonicalReceiptValue(), ExecutionReceiptCard(), ExecutionReceiptCardProps, formatIsoTimestamp(), isSensitivePath(), MODULE_STYLES, sanitizeObject() (+3 more)
 
 ### Community 20 - "Graph Intelligence & Cypher"
 Cohesion: 0.08
@@ -237,40 +245,40 @@ Cohesion: 0.09
 Nodes (23): Context Resolver Stage, Dialogue State Machine Contracts, Department-Aware Autonomous Execution Architecture Specification, Execution Plan Contract, Five-Stage Execution Pipeline, Local Schema Knowledge Graph, Policy & SkillSpector Gate Stage, Proof Artifact Generator Stage (+15 more)
 
 ### Community 22 - "contracts.test.ts"
-Cohesion: 0.26
-Nodes (22): assertRedactedText(), fail(), nodeType(), object(), parseDepartment(), parseDepartmentList(), parseDepartmentResource(), parseGraphEdge() (+14 more)
+Cohesion: 0.25
+Nodes (23): assertRedactedText(), fail(), nodeType(), object(), parseDealCloseInput(), parseDepartment(), parseDepartmentList(), parseDepartmentResource() (+15 more)
 
 ### Community 23 - "BizAssistantView.tsx"
-Cohesion: 0.18
-Nodes (12): AssistantConfiguration, AssistantSettings(), DEPARTMENT_NAMES, BizAssistantView(), ENTITY_NAMES, ExecutionRequest, FRIENDLY_NODE_LABELS, HitlCheckpoint (+4 more)
+Cohesion: 0.20
+Nodes (10): AssistantConfiguration, AssistantSettings(), DEPARTMENT_NAMES, BizAssistantView(), ENTITY_NAMES, FRIENDLY_NODE_LABELS, HitlCheckpoint, PipelineNodeStep (+2 more)
 
 ### Community 24 - "package.json / express"
 Cohesion: 0.10
 Nodes (20): express, react, react-dom, tsx, @types/express, @types/node, @types/react, @types/react-dom (+12 more)
 
 ### Community 25 - "contracts.test.ts"
-Cohesion: 0.20
-Nodes (13): assertEntitled(), Principal, assertWorkflowOwner(), authorizeIntent(), closeInputFor(), workflowIdFor(), connectGateway(), WorkflowGateway (+5 more)
+Cohesion: 0.16
+Nodes (17): assertEntitled(), Principal, assertWorkflowOwner(), authorizeIntent(), closeInputFor(), workflowIdFor(), connectGateway(), WorkflowGateway (+9 more)
 
-### Community 26 - "ref_node_assert"
-Cohesion: 0.12
-Nodes (14): app, db, address, app, db, tcp, db, extended (+6 more)
+### Community 26 - "db.ts"
+Cohesion: 0.09
+Nodes (14): app, db, address, app, db, tcp, address, app (+6 more)
 
 ### Community 27 - "DealCloseInput"
 Cohesion: 0.44
 Nodes (3): DealCloseInput, DealCloseActivities, runDealCloseSaga()
 
 ### Community 28 - "bizsuite.ts"
-Cohesion: 0.11
-Nodes (26): BriefSection, MatchResult, lucide-react, RecordRef, Props, BizModuleViewProps, formatCellValue(), TicketReply (+18 more)
+Cohesion: 0.15
+Nodes (20): BriefSection, MatchResult, ToolMetadata, Props, BizModuleViewProps, EXTERNAL_ROLE_LABELS, isExternalRole(), MODULE_ICONS (+12 more)
 
 ### Community 29 - "scripts / ai:graph"
 Cohesion: 0.11
 Nodes (19): scripts, ai:graph, ai:reality-check, ai:ui-check, ai:workbench-ui-check, build, build:runtime, clean (+11 more)
 
 ### Community 30 - "assistantWorkbench.ts / assignmentRep..."
-Cohesion: 0.16
-Nodes (21): assignmentReply(), captureRefs(), contextsFor(), currentUser(), onboardingFields, onboardingForm(), onboardingLabels, onboardingReply() (+13 more)
+Cohesion: 0.14
+Nodes (28): assignmentReply(), captureRefs(), contextsFor(), currentUser(), onboardingFields, onboardingForm(), onboardingLabels, onboardingReply() (+20 more)
 
 ### Community 31 - "Web Client & Edge AI"
 Cohesion: 0.11
@@ -285,8 +293,8 @@ Cohesion: 0.14
 Nodes (14): CipherSuite Runtime ConfigMap, Finding F1: Payment Confirmation Forgery & Replay, Finding F2: Unsigned Webhook Status Manipulation, Finding F3: Public Demo Admin Prospect Disclosure, Finding F5: Notification Cross-Module Restriction Bypass, Finding F6: Unbounded Anonymous Contact Write Abuse, Finding F7: Login Rate Limit Bypass via Target Rotation, Finding F8: Malformed Public Payment Process Termination (+6 more)
 
 ### Community 34 - "BizAnalyticsView.tsx"
-Cohesion: 0.15
-Nodes (14): ACTION_LABELS, AutomationRule, BizAutomationViewProps, TRIGGER_LABELS, IsometricImageProps, CURRENCY_CONVERSION, LandingPageProps, LandingPageTab (+6 more)
+Cohesion: 0.11
+Nodes (21): lucide-react, DEAL_STAGES, ROLE_DESCRIPTIONS, ACTION_LABELS, AutomationRule, BizAutomationViewProps, TRIGGER_LABELS, ATTENTION (+13 more)
 
 ### Community 35 - "Workflow Orchestration & Sagas"
 Cohesion: 0.16
@@ -296,12 +304,12 @@ Nodes (14): Caddy Reverse Proxy & TLS Service, CipherSuite Enterprise Applicatio
 Cohesion: 0.14
 Nodes (13): @temporalio/client, @temporalio/common, engines, node, express, tsx, @types/express, @types/node (+5 more)
 
-### Community 37 - "FileeImportModal.tsx"
-Cohesion: 0.20
-Nodes (9): CleaningReport, DONUT_SLICES, FILEE_CATEGORIES, FileeConversionRoute, FileeConvertResponse, FileeImportModalProps, ParseMessyResponse, SAMPLE_MESSY_MAP (+1 more)
+### Community 37 - "BizModuleView.tsx"
+Cohesion: 0.10
+Nodes (31): RFC-4180, BizModuleView(), formatCellValue(), TicketReply, BizRecordModal(), BizRecordModalProps, BizStatusBadge(), CleaningReport (+23 more)
 
 ### Community 38 - "node.ts"
-Cohesion: 0.29
+Cohesion: 0.30
 Nodes (7): ContractError, secretKey(), signPrincipalToken(), TokenOptions, verifyPrincipalToken(), key, principal
 
 ### Community 39 - "Contracts & Schema"
@@ -340,6 +348,10 @@ Nodes (11): compilerOptions, allowImportingTsExtensions, esModuleInterop, module
 Cohesion: 0.17
 Nodes (11): compilerOptions, lib, module, moduleResolution, outDir, rootDir, skipLibCheck, strict (+3 more)
 
+### Community 49 - "ref_node_os"
+Cohesion: 0.12
+Nodes (13): snapshot, work, base, digest, files, list, output, report (+5 more)
+
 ### Community 50 - "Security & RBAC Controls"
 Cohesion: 0.18
 Nodes (11): Executive Enterprise Color System, Low-Contrast Depth and Soft Geometry, Executive Precision Design System, Enterprise Typographic Hierarchy, Twelve-Control Security Assurance Register (CS-01 to CS-12), CipherSuite HTML Entrypoint, System Font Fallback Policy (No External Fonts), Semgrep Rule: no-eval (+3 more)
@@ -347,6 +359,10 @@ Nodes (11): Executive Enterprise Color System, Low-Contrast Depth and Soft Geome
 ### Community 51 - "dependencies / compression"
 Cohesion: 0.18
 Nodes (11): dependencies, compression, express, lucide-react, motion, react, react-dom, @tailwindcss/vite (+3 more)
+
+### Community 52 - "execution.ts"
+Cohesion: 0.16
+Nodes (15): EngineExecutionResult, parseIntent(), resolveReferences(), resolveStep(), splitPromptClauses(), topologicalSort(), Message, Props (+7 more)
 
 ### Community 53 - "Wasm Agent Sandbox"
 Cohesion: 0.27
@@ -360,9 +376,13 @@ Nodes (10): Kyverno Release Signature Verification ClusterPolicy, Sigstore Rekor
 Cohesion: 0.20
 Nodes (10): devDependencies, esbuild, playwright, tailwindcss, @types/compression, @types/express, @types/node, @types/react (+2 more)
 
+### Community 56 - "schema.ts"
+Cohesion: 0.14
+Nodes (17): GRAPH_EDGE_ENDPOINTS, GRAPH_STATUSES, GraphLinkParams, GraphMutationParams, GraphNodeType, GraphTraversalParams, NODE_DEPARTMENTS, EDGE_ENDPOINTS (+9 more)
+
 ### Community 57 - "schema.ts"
-Cohesion: 0.10
-Nodes (32): NODE_DEPARTMENTS, createGraphApp(), readGraphConfiguration(), secretFile(), app, configuration, server, migrateGraph() (+24 more)
+Cohesion: 0.13
+Nodes (21): createGraphApp(), readGraphConfiguration(), secretFile(), app, configuration, server, migrateGraph(), GraphInputError (+13 more)
 
 ### Community 58 - "Web Client & Edge AI"
 Cohesion: 0.31
@@ -404,13 +424,17 @@ Nodes (4): app, codes, db, layer
 Cohesion: 0.33
 Nodes (3): password, suffix, tenants
 
+### Community 68 - "verify-light.mjs"
+Cohesion: 0.14
+Nodes (9): files, forbidden, root, violations, walk(), root, walk(), repository (+1 more)
+
 ### Community 69 - "Model Adaptation & LoRA"
 Cohesion: 0.40
 Nodes (5): GitHub Issue Tracker Operations Guide, Pull Requests Triage Policy, Wayfinding Issue Operations, Canonical Triage Labels Specification, Triage Roles to Labels Mapping
 
 ### Community 70 - "BizVerticalsView.tsx"
-Cohesion: 0.11
-Nodes (39): AgentesAgent, AgentesApproval, AgentesMcpHubView(), AgentesMessage, DEFAULT_TOOL_ARGS, McpToolDef, AddBoqModal(), AddUnitModal() (+31 more)
+Cohesion: 0.13
+Nodes (33): AgentesMcpHubView(), AddBoqModal(), AddUnitModal(), ArchitectRfiManager(), BizVerticalsView(), BrokerLeadsManager(), BuyerSnagDesk(), ConstBoqItem (+25 more)
 
 ### Community 71 - "vaultExporter.ts / buildCompanyObsidi..."
 Cohesion: 0.60
@@ -424,61 +448,77 @@ Nodes (13): 1. System Architecture Overview, 2.1 Core Table Upgrades (`companies
 Cohesion: 0.67
 Nodes (3): Dependabot GitHub Actions Updates, Dependabot Configuration, Dependabot NPM Dependency Updates
 
-### Community 92 - "ref_node_fs"
-Cohesion: 0.11
-Nodes (15): playwright, address, app, db, server, SCREENSHOT_DIR, errors, PORT (+7 more)
+### Community 91 - "build-classifier.mjs"
+Cohesion: 0.20
+Nodes (8): binary, close, directory, instructions, name, section(), transform, uleb()
 
-### Community 94 - "ref_node_test"
-Cohesion: 0.13
-Nodes (21): app, {baseUrl,unregister}, db, fixture(), login(), turn(), loginAs(), loginAs() (+13 more)
+### Community 92 - "ref_node_fs"
+Cohesion: 0.18
+Nodes (9): playwright, SCREENSHOT_DIR, names, output, report, target, errors, prepareScannerArchive() (+1 more)
+
+### Community 93 - "production.ts"
+Cohesion: 0.28
+Nodes (6): app, db, port, server, createProductionApp(), loadRuntimeSecrets()
+
+### Community 94 - "openDatabase"
+Cohesion: 0.11
+Nodes (40): generateLangGraphPythonScript(), generateN8nWorkflowJson(), app, {baseUrl,unregister}, db, fixture(), login(), turn() (+32 more)
+
+### Community 95 - "executionSecurity.test.ts"
+Cohesion: 0.39
+Nodes (4): db, extended, setup(), ensureDialogueSchema()
 
 ### Community 96 - "test-recovery.ts"
-Cohesion: 0.14
-Nodes (11): companyId, db, input, now, userId, output, report, source (+3 more)
+Cohesion: 0.29
+Nodes (4): output, report, source, work
+
+### Community 97 - "build-context-graph.mjs"
+Cohesion: 0.29
+Nodes (6): evidence, graph, graphPath, output, raw, root
+
+### Community 98 - "provision-company.ts"
+Cohesion: 0.33
+Nodes (5): companyId, db, input, now, userId
 
 ### Community 99 - "activities.ts"
-Cohesion: 0.19
-Nodes (12): parseDealCloseInput(), @temporalio/worker, Config, createActivities(), endpoint(), OrchestratorConfig, port(), readConfig() (+4 more)
+Cohesion: 0.22
+Nodes (8): @temporalio/activity, @temporalio/worker, Config, createActivities(), endpoint(), config, health, shutdown()
 
 ### Community 101 - "mineruService.ts"
 Cohesion: 0.38
 Nodes (6): DocCategory, isAllowedMineruUrl(), ParsedDocumentResult, ParseDocumentPayload, parseDocumentWithMinerU(), sanitizeFileName()
 
 ### Community 102 - "UserProfile"
-Cohesion: 0.15
-Nodes (20): AuthenticatedContext, AuthenticatedContext, AuthSession, AgentesMcpHubViewProps, AuthScreenProps, BizAnalyticsViewProps, DEAL_STAGES, ROLE_DESCRIPTIONS (+12 more)
+Cohesion: 0.14
+Nodes (20): AuthenticatedContext, AuthenticatedContext, AuthSession, AgentesAgent, AgentesApproval, AgentesMcpHubViewProps, AgentesMessage, DEFAULT_TOOL_ARGS (+12 more)
 
-### Community 104 - "PolicyGateError"
-Cohesion: 0.18
-Nodes (22): ENTITY_TABLE_MAP, departments, readBusinessConfiguration(), writeBusinessConfiguration(), departments, resolveContext(), nouns, routeConversation() (+14 more)
+### Community 104 - "dialogueManager.ts"
+Cohesion: 0.17
+Nodes (16): ENTITY_TABLE_MAP, departments, dateCandidates(), parseSlots(), processDialogue(), buildSchemaContextGraph(), entityNouns, ScopedSlot (+8 more)
 
 ### Community 105 - "cipherAi.ts"
-Cohesion: 0.18
-Nodes (12): db, prod, results, summary, answerExecutiveQuestion(), buildDeterministicBriefing(), formatMoney(), CipherAiResponse (+4 more)
-
-### Community 108 - "check-headers.mjs"
-Cohesion: 0.40
-Nodes (4): names, output, report, target
+Cohesion: 0.31
+Nodes (8): answerExecutiveQuestion(), buildDeterministicBriefing(), formatMoney(), CipherAiResponse, CitationItem, processZeroHallucinationQuery(), VerifiedClaim, getCompanyAnalytics()
 
 ## Knowledge Gaps
-- **130 isolated node(s):** `react`, `react-dom`, `@types/node`, `@types/react`, `@types/react-dom` (+125 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 734 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **131 isolated node(s):** `react`, `react-dom`, `@types/node`, `@types/react`, `@types/react-dom` (+126 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 737 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **18 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `next` connect `lib/server.ts` to `Web Client & Edge AI`?**
-  _High betweenness centrality (0.047) - this node is a cross-community bridge._
+  _High betweenness centrality (0.048) - this node is a cross-community bridge._
 - **What connects `react`, `react-dom`, `@types/node` to the rest of the system?**
-  _130 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _131 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `lib/server.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.057203956161454156 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.056687565308254965 - nodes in this community are weakly interconnected._
 - **Why does `compression` connect `package.json / express` to `server/app.ts`?**
   _High betweenness centrality (0.024) - this node is a cross-community bridge._
-- **Should `db.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.13333333333333333 - nodes in this community are weakly interconnected._
-- **Why does `createApp()` connect `server/app.ts` to `db.ts`, `engine.ts`, `fileeImportService.ts`, `PolicyGateError`, `createId`, `execution.test.ts`, `bridge.ts`, `contracts.test.ts`, `ref_node_assert`, `bizsuite.ts`, `assistantWorkbench.ts / assignmentRep...`, `Security & RBAC Controls`, `Security & RBAC Controls`, `Security & RBAC Controls`, `vaultExporter.ts / buildCompanyObsidi...`, `ref_node_fs`, `ref_node_test`, `test-recovery.ts`, `mineruService.ts`, `PolicyGateError`, `cipherAi.ts`?**
+- **Should `createId` be split into smaller, more focused modules?**
+  _Cohesion score 0.1010752688172043 - nodes in this community are weakly interconnected._
+- **Why does `createApp()` connect `server/app.ts` to `createId`, `engine.ts`, `fileeImportService.ts`, `PolicyGateError`, `createId`, `execution.test.ts`, `bridge.ts`, `contracts.test.ts`, `db.ts`, `assistantWorkbench.ts / assignmentRep...`, `BizModuleView.tsx`, `Security & RBAC Controls`, `Security & RBAC Controls`, `Security & RBAC Controls`, `vaultExporter.ts / buildCompanyObsidi...`, `production.ts`, `openDatabase`, `executionSecurity.test.ts`, `test-recovery.ts`, `mineruService.ts`, `dialogueManager.ts`, `cipherAi.ts`?**
   _High betweenness centrality (0.021) - this node is a cross-community bridge._
 - **Should `verify-all.mjs` be split into smaller, more focused modules?**
-  _Cohesion score 0.0531986531986532 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.13405797101449277 - nodes in this community are weakly interconnected._

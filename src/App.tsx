@@ -9,6 +9,7 @@ import { AuthScreen } from './components/AuthScreen';
 import { BizAnalyticsView } from './components/BizAnalyticsView';
 import { BizAssistantView } from './components/BizAssistantView';
 import { BizAutomationView } from './components/BizAutomationView';
+import { BizIntegrationsView } from './components/BizIntegrationsView';
 import { BizModuleView } from './components/BizModuleView';
 import { BizSidebar, WorkspaceView } from './components/BizSidebar';
 import { BizTeamView } from './components/BizTeamView';
@@ -92,6 +93,7 @@ function BusinessApp() {
             return 'verticals';
           }
           if (curr === 'verticals') return 'verticals';
+          if (curr === 'integrations') return 'integrations';
           if (curr === 'team' && data.user.role === 'admin' && data.user.allowedModules.includes('automation')) return 'team';
           if (data.user.allowedModules.includes(curr as ModuleKey)) return curr;
           return pickDefaultView(data.user);
@@ -310,6 +312,10 @@ function BusinessApp() {
 
           {activeView === 'automation' && user.allowedModules.includes('automation') && (
             <BizAutomationView userRole={user.role} />
+          )}
+
+          {activeView === 'integrations' && (
+            <BizIntegrationsView />
           )}
 
           {activeView === 'team' && user.role === 'admin' && user.allowedModules.includes('automation') && (

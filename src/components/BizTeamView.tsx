@@ -3,6 +3,7 @@ import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { ALL_MODULE_KEYS, MODULE_REGISTRY } from '../config/moduleRegistry';
 import { AuditLogItem, ModuleKey, UserProfile, UserRole } from '../types/bizsuite';
 import { apiRequest } from '../utils/apiClient';
+import { BizIntegrationsView } from './BizIntegrationsView';
 
 interface BizTeamViewProps {
   currentUserId: string;
@@ -10,7 +11,7 @@ interface BizTeamViewProps {
 }
 
 export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewProps) {
-  const [tab, setTab] = useState<'members' | 'audit'>('members');
+  const [tab, setTab] = useState<'members' | 'audit' | 'channels' | 'spam' | 'passkeys'>('members');
   const [members, setMembers] = useState<UserProfile[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
   const [auditFilter, setAuditFilter] = useState('all');
@@ -182,7 +183,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
       </div>
 
       {/* Tab Switcher */}
-      <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-300 w-fit">
+      <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-300 w-fit">
         <button
           type="button"
           onClick={() => setTab('members')}
@@ -204,6 +205,39 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
           }`}
         >
           Audit log
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('channels')}
+          className={`px-4 py-1.5 text-xs rounded-md transition-colors cursor-pointer ${
+            tab === 'channels'
+              ? 'bg-white text-slate-950 font-bold shadow-xs border border-slate-300'
+              : 'text-slate-700 hover:text-slate-950 hover:bg-slate-200/60 font-semibold'
+          }`}
+        >
+          Integrations &amp; Channels
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('spam')}
+          className={`px-4 py-1.5 text-xs rounded-md transition-colors cursor-pointer ${
+            tab === 'spam'
+              ? 'bg-white text-slate-950 font-bold shadow-xs border border-slate-300'
+              : 'text-slate-700 hover:text-slate-950 hover:bg-slate-200/60 font-semibold'
+          }`}
+        >
+          Spam &amp; Domain Guard
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('passkeys')}
+          className={`px-4 py-1.5 text-xs rounded-md transition-colors cursor-pointer ${
+            tab === 'passkeys'
+              ? 'bg-white text-slate-950 font-bold shadow-xs border border-slate-300'
+              : 'text-slate-700 hover:text-slate-950 hover:bg-slate-200/60 font-semibold'
+          }`}
+        >
+          Passkeys &amp; Security
         </button>
       </div>
 
@@ -426,7 +460,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
             )}
           </section>
         </>
-      ) : (
+      ) : tab === 'audit' ? (
         /* Audit log Tab */
         <section className="ep-card overflow-hidden bg-white border border-slate-300 shadow-xs" aria-label="Audit log">
           <div className="p-4 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
@@ -506,6 +540,8 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
             </div>
           )}
         </section>
+      ) : (
+        <BizIntegrationsView initialTab={tab} embedded={true} />
       )}
     </div>
   );
