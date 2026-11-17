@@ -524,7 +524,13 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
   const handleDownloadInvoice = async (row: Record<string, unknown>, e?: React.MouseEvent) => {
     if (e) e.preventDefault();
     let token = typeof row.public_token === 'string' && row.public_token ? row.public_token : null;
-    if (!token && row.id) {
+    if (token) {
+      window.open(`/portal/invoice/${token}`, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    // For Safari compatibility: open the window reference synchronously before async await
+    const popup = window.open('about:blank', '_blank');
+    if (row.id) {
       try {
         const res = await apiRequest<{ token: string }>(`/api/invoicing/invoices/${encodeURIComponent(String(row.id))}/share-link`, {
           method: 'POST',
@@ -538,8 +544,13 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
       }
     }
     if (token) {
-      window.open(`/portal/invoice/${token}`, '_blank', 'noopener,noreferrer');
+      if (popup) {
+        popup.location.href = `/portal/invoice/${token}`;
+      } else {
+        window.open(`/portal/invoice/${token}`, '_blank', 'noopener,noreferrer');
+      }
     } else {
+      if (popup) popup.close();
       openGstInvoice(row);
     }
   };

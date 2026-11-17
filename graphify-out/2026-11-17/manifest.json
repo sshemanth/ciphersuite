@@ -534,9 +534,9 @@
     "semantic_hash": "8b8cf8b7e24925717a0f7eb2e0a505b7"
   },
   "server/app.ts": {
-    "mtime": 1794916225.7075434,
-    "seen": 1794916499.2327192,
-    "ast_hash": "d8bcc5929720ba4603cf2443b1776335",
+    "mtime": 1794918725.1624296,
+    "seen": 1794919192.179232,
+    "ast_hash": "4aa9f983c17d5839788fe4fa9b28fb8d",
     "semantic_hash": ""
   },
   "server/assistant.ts": {
@@ -570,9 +570,9 @@
     "semantic_hash": "9fb54fb82c5b8eb59054c495fd628434"
   },
   "server/db.ts": {
-    "mtime": 1794916155.566072,
-    "seen": 1794916499.232841,
-    "ast_hash": "7768ae0fc7ae4122da8b404bae957455",
+    "mtime": 1794916694.8246417,
+    "seen": 1794918119.725802,
+    "ast_hash": "1de4b49e1a5344599d306c0eac7029c2",
     "semantic_hash": ""
   },
   "server/dialogue.test.ts": {
@@ -1038,9 +1038,9 @@
     "semantic_hash": "1d696b042fec27f6d64467fb4d67bb96"
   },
   "src/App.tsx": {
-    "mtime": 1794909689.3591576,
-    "seen": 1794912066.1234381,
-    "ast_hash": "27b974be460a323c54c473aa32355013",
+    "mtime": 1794919068.7251241,
+    "seen": 1794919192.1804428,
+    "ast_hash": "875f9a755cfa2df8cbe54aa4a577216d",
     "semantic_hash": ""
   },
   "src/components/AssistantSettings.tsx": {
@@ -1050,9 +1050,9 @@
     "semantic_hash": ""
   },
   "src/components/AuthScreen.tsx": {
-    "mtime": 1794909689.3595111,
-    "seen": 1794912066.123452,
-    "ast_hash": "319bdea1df42ef933373b979647f58c9",
+    "mtime": 1794919155.059401,
+    "seen": 1794919192.180465,
+    "ast_hash": "c282234fb4b5959dbc2ff0be677e6a5e",
     "semantic_hash": ""
   },
   "src/components/BizAnalyticsView.tsx": {
@@ -1086,9 +1086,9 @@
     "semantic_hash": ""
   },
   "src/components/BizSidebar.tsx": {
-    "mtime": 1794915958.958131,
-    "seen": 1794916499.234157,
-    "ast_hash": "c074cdd6f9a5b09318b5f5ba4c8e3b97",
+    "mtime": 1794919044.527985,
+    "seen": 1794919192.180524,
+    "ast_hash": "cdd95429fd21ebc648cfa85eb54a33ca",
     "semantic_hash": ""
   },
   "src/components/BizStatusBadge.tsx": {
@@ -1692,9 +1692,9 @@
     "semantic_hash": ""
   },
   "server/authAndChannels.ts": {
-    "mtime": 1794915724.5253098,
-    "seen": 1794916499.232741,
-    "ast_hash": "32360ef46a0a830fc42b6c67db01c745",
+    "mtime": 1794919120.525407,
+    "seen": 1794919192.179255,
+    "ast_hash": "ef95567ef6c45637f257ef4451356738",
     "semantic_hash": ""
   },
   "server/authChannelsSpam.test.ts": {
@@ -1752,9 +1752,9 @@
     "semantic_hash": ""
   },
   "server/invoicing/invoicingRoutes.ts": {
-    "mtime": 1794916126.619084,
-    "seen": 1794916499.2333791,
-    "ast_hash": "99a358599ee1f0d2f1c7bcb6bd5c0865",
+    "mtime": 1794918184.5243459,
+    "seen": 1794919192.179789,
+    "ast_hash": "d94d4d75419e1aaf83cae91cea93bece",
     "semantic_hash": ""
   },
   "server/invoicing/invoicingSchema.ts": {
@@ -2004,15 +2004,15 @@
     "semantic_hash": ""
   },
   "src/utils/rocketChatFullClient.ts": {
-    "mtime": 1794909689.3664093,
-    "seen": 1794912066.1236658,
-    "ast_hash": "3635055fa0902a92793a73e3c8b10abe",
+    "mtime": 1794918006.79264,
+    "seen": 1794918119.72756,
+    "ast_hash": "08e6b627cf8360d53f5420052200901b",
     "semantic_hash": ""
   },
   "src/components/GSTInvoiceWorkspace.tsx": {
-    "mtime": 1794913914.6536412,
-    "seen": 1794914219.60775,
-    "ast_hash": "e2b0dfa6aa2e4c3b3a3a47d91021dbed",
+    "mtime": 1794918065.5892074,
+    "seen": 1794918119.727245,
+    "ast_hash": "875dc8eedfb0fc47da11e9de1ae809ff",
     "semantic_hash": ""
   },
   "src/utils/gstInvoice.test.ts": {

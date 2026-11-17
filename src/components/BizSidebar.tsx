@@ -12,6 +12,7 @@ import {
   LogOut,
   MessageSquare,
   Package,
+  Pencil,
   Receipt,
   Search,
   ShieldCheck,
@@ -21,8 +22,10 @@ import {
   Workflow,
   X,
 } from 'lucide-react';
+import { useState } from 'react';
 import { MODULE_REGISTRY } from '../config/moduleRegistry';
 import type { Company, ModuleKey, UserProfile, UserRole } from '../types/bizsuite';
+import { apiRequest } from '../utils/apiClient';
 import { CipherLogo } from './CipherLogo';
 
 export type WorkspaceView = ModuleKey | 'team' | 'verticals' | 'integrations' | 'chat';
@@ -41,6 +44,7 @@ interface BizSidebarProps {
   onCloseMobile: () => void;
   onViewLanding?: () => void;
   onLogout: () => void;
+  onUpdateCompany?: (patch: Partial<Company>) => void;
 }
 
 const icons: Record<ModuleKey, typeof BarChart3> = {
@@ -80,7 +84,12 @@ export function BizSidebar({
   onCloseMobile,
   onViewLanding,
   onLogout,
+  onUpdateCompany,
 }: BizSidebarProps) {
+  const [renameModalOpen, setRenameModalOpen] = useState(false);
+  const [newCompanyName, setNewCompanyName] = useState(company.name);
+  const [renaming, setRenaming] = useState(false);
+
   const external = isExternalRole(user.role);
   const industryLabel =
     company.industryVertical === 'real_estate'
@@ -210,8 +219,21 @@ export function BizSidebar({
               </div>
               {!isCompact && (
                 <div className="min-w-0 flex-1">
-                  <div className="font-bold text-xs sm:text-sm text-slate-900 truncate">
-                    {company.name}
+                  <div className="font-bold text-xs sm:text-sm text-slate-900 truncate flex items-center justify-between gap-1">
+                    <span className="truncate">{company.name}</span>
+                    {user.role === 'admin' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNewCompanyName(company.name);
+                          setRenameModalOpen(true);
+                        }}
+                        title="Rename Workspace"
+                        className="p-1 rounded text-slate-400 hover:text-slate-800 hover:bg-slate-200/60 transition-colors shrink-0 cursor-pointer"
+                      >
+                        <Pencil className="w-3 h-3" />
+                      </button>
+                    )}
                   </div>
                   <div className="text-xs font-mono text-slate-600 truncate flex items-center gap-1.5 mt-0.5">
                     <span className="font-bold text-blue-700 bg-blue-50 px-1 py-0.2 rounded border border-blue-200/60">
@@ -387,6 +409,77 @@ export function BizSidebar({
           />
           <div className="relative w-72 max-w-[85vw] h-full shadow-2xl z-10 animate-slide-right">
             {renderContent(true)}
+          </div>
+        </div>
+      )}
+
+      {/* Rename Workspace Modal */}
+      {renameModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="rename-workspace-modal-title"
+        >
+          <div className="w-full max-w-sm rounded-2xl bg-white border border-slate-200 shadow-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 id="rename-workspace-modal-title" className="font-bold text-sm text-slate-900">
+                Rename Enterprise Workspace
+              </h3>
+              <button
+                type="button"
+                onClick={() => setRenameModalOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+                aria-label="Close dialog"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div>
+              <label htmlFor="rename-workspace-input" className="block text-xs font-bold text-slate-700 mb-1">
+                Company / Workspace Name
+              </label>
+              <input
+                id="rename-workspace-input"
+                type="text"
+                value={newCompanyName}
+                autoFocus
+                onChange={(e) => setNewCompanyName(e.target.value)}
+                className="w-full h-9 px-3 rounded-xl border border-slate-200 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setRenameModalOpen(false)}
+                className="px-3 h-8 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!newCompanyName.trim() || renaming}
+                onClick={async () => {
+                  setRenaming(true);
+                  try {
+                    const res = await apiRequest<{ ok: boolean; name: string }>('/api/verticals/config', {
+                      method: 'PUT',
+                      body: JSON.stringify({ companyName: newCompanyName.trim() }),
+                    });
+                    const updatedName = res.name || newCompanyName.trim();
+                    if (onUpdateCompany) onUpdateCompany({ name: updatedName });
+                    setRenameModalOpen(false);
+                  } catch (err) {
+                    alert((err as Error).message);
+                  } finally {
+                    setRenaming(false);
+                  }
+                }}
+                className="px-3.5 h-8 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold disabled:opacity-50 transition-colors shadow-2xs cursor-pointer"
+              >
+                {renaming ? 'Saving…' : 'Save Name'}
+              </button>
+            </div>
           </div>
         </div>
       )}

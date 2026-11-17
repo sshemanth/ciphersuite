@@ -1,17 +1,17 @@
 # Graph Report - CipherSuite-main  (2026-11-17)
 
 ## Corpus Check
-- 297 files · ~503,870 words
+- 297 files · ~504,928 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 23 file(s) not represented in the graph (top: (none) 9, .css 4, .wasm 2)
 
 ## Summary
-- 2061 nodes · 5117 edges · 103 communities (84 shown, 19 thin omitted)
+- 2061 nodes · 5120 edges · 103 communities (84 shown, 19 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 64 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9ab3f81d`
+- Built from commit: `e7232f51`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -126,7 +126,7 @@
 5. `ModuleKey` - 49 edges
 6. `UserProfile` - 46 edges
 7. `seedDemoData()` - 45 edges
-8. `apiRequest()` - 44 edges
+8. `apiRequest()` - 45 edges
 9. `PolicyGateError` - 39 edges
 10. `lucide-react` - 36 edges
 
@@ -264,8 +264,8 @@ Cohesion: 0.32
 Nodes (15): GET(), PUT(), POST(), GET(), dynamic, GET(), GET(), assertSameOrigin() (+7 more)
 
 ### Community 28 - "BizIntegrationsView.tsx"
-Cohesion: 0.13
-Nodes (19): AuthScreen(), CLIENT_DISPOSABLE_DOMAINS, isClientDisposableDomain(), normalizeClientCanonicalEmail(), BizIntegrationsViewProps, CHANNEL_CATALOG, IntegrationConnection, IntegrationsTab (+11 more)
+Cohesion: 0.16
+Nodes (18): AuthScreen(), CLIENT_DISPOSABLE_DOMAINS, isClientDisposableDomain(), normalizeClientCanonicalEmail(), BizIntegrationsViewProps, CHANNEL_CATALOG, IntegrationConnection, IntegrationsTab (+10 more)
 
 ### Community 29 - "scripts / ai:graph"
 Cohesion: 0.11
@@ -424,8 +424,8 @@ Cohesion: 0.40
 Nodes (5): GitHub Issue Tracker Operations Guide, Pull Requests Triage Policy, Wayfinding Issue Operations, Canonical Triage Labels Specification, Triage Roles to Labels Mapping
 
 ### Community 70 - "BizVerticalsView.tsx"
-Cohesion: 0.09
-Nodes (44): BusinessApp(), AgentesAgent, AgentesApproval, AgentesMcpHubView(), AgentesMessage, DEFAULT_TOOL_ARGS, McpToolDef, BizAnalyticsView() (+36 more)
+Cohesion: 0.11
+Nodes (39): BusinessApp(), AgentesMcpHubView(), BizAnalyticsView(), BizAutomationView(), BizIntegrationsView(), BizTeamView(), BizTopBar(), AddBoqModal() (+31 more)
 
 ### Community 71 - "mineruService.ts"
 Cohesion: 0.38
@@ -480,8 +480,8 @@ Cohesion: 0.29
 Nodes (4): app, codes, db, layer
 
 ### Community 102 - "bizsuite.ts"
-Cohesion: 0.08
-Nodes (38): AuthenticatedContext, CipherAiResponse, CitationItem, VerifiedClaim, AuthenticatedContext, departmentModules, KnowledgeDocument, AuthSession (+30 more)
+Cohesion: 0.07
+Nodes (44): AuthenticatedContext, CipherAiResponse, CitationItem, VerifiedClaim, AuthenticatedContext, departmentModules, KnowledgeDocument, AuthSession (+36 more)
 
 ### Community 104 - "build-classifier.mjs"
 Cohesion: 0.20
