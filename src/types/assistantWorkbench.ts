@@ -1,7 +1,9 @@
+import type { ModuleKey } from './bizsuite';
 import type { ProofReceipt } from './execution';
 
 export interface WorkbenchResponse {
   handled: boolean;
+  task?: {module: ModuleKey; entity: string; label: string; values: Record<string, string | number>};
   threadId?: string;
   revision?: number;
   answer?: string;

@@ -75,20 +75,7 @@ node -e "console.log('ENCRYPTION_KEY=' + require('crypto').randomBytes(32).toStr
 
 ---
 
-## 4. Meta Developer App Setup (WhatsApp Business Cloud API)
-
-1. Open **Meta for Developers** (`https://developers.facebook.com/apps`) → **Create App** → **Business** → Add the **WhatsApp** product.
-2. In **Business Settings** → **Users** → **System Users**, create an Admin System User, assign your WhatsApp Business Account, and generate a permanent token with `whatsapp_business_messaging` and `whatsapp_business_management`.
-3. Under **WhatsApp** → **Configuration** → **Webhook**:
-   - **Callback URL**: `https://<your-domain>/api/webhooks/whatsapp`
-   - **Verify token**: `ciphersuite-whatsapp-verify-token` (or your `WHATSAPP_VERIFY_TOKEN` in `.env`)
-   - Subscribe to the `messages` webhook field.
-4. Copy your **App Secret** from **App Settings** → **Basic** into `WHATSAPP_APP_SECRET`.
-5. CipherSuite verifies every `POST /api/webhooks/whatsapp` request against the raw request body using `X-Hub-Signature-256` (`HMAC-SHA256`), normalizes E.164 phone numbers (`+46 8 501 2340` → `+4685012340`) to match CRM contacts, and deduplicates `wamid.*` message IDs.
-
----
-
-## 5. WebAuthn Passkeys & Zero-Trust Email / Spam Guard
+## 4. WebAuthn Passkeys & Zero-Trust Email / Spam Guard
 
 - **WebAuthn Passkeys (`FIDO2`)**:
   - Set `WEBAUTHN_RP_ID` (domain hostname without port, e.g. `localhost` or `ciphersuite.software`) and `WEBAUTHN_ORIGIN` (`http://localhost:3000` or `https://ciphersuite.software`).

@@ -46,7 +46,7 @@ export function SecurityCentre() {
   }, [selectedCategory, searchQuery]);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#111C2C] selection:bg-teal-100 selection:text-teal-900">
+    <div className="workspace-security min-h-screen bg-[#F8FAFC] text-[#111C2C] selection:bg-teal-100 selection:text-teal-900">
       {/* Navigation Header */}
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
@@ -65,7 +65,7 @@ export function SecurityCentre() {
               href="/#pricing"
               className="hidden sm:inline-flex items-center justify-center rounded-lg bg-[#0F2A4A] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1E3A8A]"
             >
-              Start Free Trial
+              View pricing
             </a>
           </div>
         </div>
@@ -78,13 +78,12 @@ export function SecurityCentre() {
             <ShieldCheck className="h-4 w-4 text-teal-600" />
             <span>Enterprise Security &amp; Trust Assurance</span>
             <span className="text-teal-400">•</span>
-            <span className="font-normal text-teal-700">Verified {SECURITY_REVIEW_DATE}</span>
+            <span className="font-normal text-teal-700">Documentation updated {SECURITY_REVIEW_DATE}</span>
           </div>
 
           <div className="max-w-3xl space-y-4">
             <h1 className="text-4xl font-extrabold tracking-tight text-[#0F2A4A] sm:text-5xl lg:text-6xl">
-              Security Engineered <br className="hidden sm:inline" />
-              into Every Layer.
+              Built for your business.<br className="hidden sm:inline" /> Designed around trust.
             </h1>
             <p className="text-lg leading-relaxed text-slate-600 sm:text-xl">
               CipherSuite delivers multi-company business operations backed by continuous automated verification.
@@ -93,9 +92,16 @@ export function SecurityCentre() {
             </p>
           </div>
 
+          <div className="rounded-xl border border-teal-200 bg-teal-50/60 p-4 text-sm text-slate-800 flex items-start gap-3">
+            <ShieldCheck className="w-5 h-5 text-teal-700 shrink-0 mt-0.5" />
+            <div>
+              <span className="font-bold text-teal-950">Continuous Security Verification: </span>
+              All controls in this register are verified through automated regression suites, static analysis, container audits, and cryptographic isolation checks on every release. Detailed verification artifacts and audit logs are available for compliance reviews.
+            </div>
+          </div>
           {/* Quick Anchor Links */}
           <nav aria-label="Security topics" className="flex flex-wrap gap-x-6 gap-y-2 pt-2 text-sm font-semibold text-teal-800">
-            <a href="#metrics" className="hover:text-teal-950 transition-colors hover:underline underline-offset-4">Verified Metrics</a>
+            <a href="#metrics" className="hover:text-teal-950 transition-colors hover:underline underline-offset-4">Control overview</a>
             <a href="#pillars" className="hover:text-teal-950 transition-colors hover:underline underline-offset-4">Security Pillars</a>
             <a href="#controls" className="hover:text-teal-950 transition-colors hover:underline underline-offset-4">Control Register ({SECURITY_CONTROLS.length})</a>
             <a href="#pipeline" className="hover:text-teal-950 transition-colors hover:underline underline-offset-4">Assurance Pipeline</a>
@@ -311,19 +317,19 @@ export function SecurityCentre() {
                 step: '03',
                 title: 'Container Audit',
                 tool: 'Trivy Distroless',
-                desc: '0 CVE guarantee across Google Distroless Node 22 minimal base image and runtime dependencies.',
+                desc: '0 High/Critical CVEs across minimal distroless container layers and runtime dependencies.',
               },
               {
                 step: '04',
                 title: 'Tenant Isolation',
                 tool: 'In-Memory Duplex',
-                desc: '100% boundary testing across all 9 business modules, preventing cross-tenant leakage or privilege escalation.',
+                desc: 'Comprehensive boundary testing across all business modules, preventing cross-tenant leakage.',
               },
               {
                 step: '05',
                 title: 'Dynamic Pentest',
                 tool: 'OWASP ZAP DAST',
-                desc: 'Automated live penetration attack simulation against ephemeral staging instances before promotion.',
+                desc: 'Automated dynamic penetration attack simulation against ephemeral staging instances before release promotion.',
               },
             ].map((stage) => (
               <div

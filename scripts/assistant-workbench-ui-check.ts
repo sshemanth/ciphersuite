@@ -37,11 +37,13 @@ try {
       const type=file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html';
       await route.fulfill({status:200,contentType:type,body:await readFile(file)});return;
     }
-    const headers={...request.headers(),Origin:baseUrl,Cookie:`bizsuite_sid=${token}`};
+    const rawHeaders = { ...request.headers() };
+    delete rawHeaders.origin;
+    const headers = { ...rawHeaders, origin: baseUrl, Cookie: `bizsuite_sid=${token}` };
     const response=await testFetch(baseUrl+url.pathname+url.search,{method:request.method(),headers,body:request.postData()??undefined});
     await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers.entries()),body:Buffer.from(await response.arrayBuffer())});
   });
-  await page.goto(origin,{waitUntil:'networkidle'});await page.getByRole('button',{name:/Assistant/}).first().click();
+  await page.goto(origin,{waitUntil:'networkidle'});await page.getByRole('button',{name:'AI workspace',exact:true}).first().click();
   const waitTurn=()=>page.waitForResponse(response=>response.url().endsWith('/api/ai/assist')&&response.request().method()==='POST');
   const ask=async(prompt:string)=>{
     await page.locator('#assistant-question').fill(prompt);const waiting=waitTurn();

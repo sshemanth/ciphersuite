@@ -3,6 +3,8 @@ import type { ModuleKey, UserProfile } from '../../src/types/bizsuite';
 import type { ExecutionPlan, ExecutionStep, ProofReceipt } from '../../src/types/execution';
 import type { WorkbenchResponse } from '../../src/types/assistantWorkbench';
 import { createId } from '../db';
+import { getModuleDefinition } from '../../src/config/moduleRegistry';
+import { computeInvoiceAmounts } from '../domainServices';
 import { processStatelessChat } from '../../ai/orchestrator';
 import { searchKnowledge, visibleKnowledgeDocuments } from '../knowledge';
 import { hashState } from './canonical';
@@ -15,6 +17,7 @@ interface RecordRef { module: ModuleKey; entity: string; id: string }
 interface PendingAssignment { refs: RecordRef[]; assignee: string; target?: RecordRef; userId?: string }
 interface ThreadState {
   refs: RecordRef[];
+  creation?: {module: 'finance' | 'inventory'; entity: 'invoices' | 'products'; slots: Record<string, string | number>};
   onboarding?: Record<string,string | number>;
   assignment?: PendingAssignment;
   plan?: ExecutionPlan;
@@ -79,6 +82,37 @@ function preview(db:DatabaseSync,user:UserProfile,state:ThreadState,plan:Executi
   });
   return {handled:true,pending:true,answer:`Review the proposed changes:\n${plan.steps.map((s,i)=>`${i+1}. ${s.description}`).join('\n')}\n\nConfirm to execute these steps together, or cancel.`,
     choices:[{label:'Confirm changes',prompt:'confirm'},{label:'Cancel',prompt:'cancel'}]};
+}
+
+function creationReply(db: DatabaseSync, user: UserProfile, state: ThreadState, prompt: string, forceForm = false): WorkbenchResponse {
+  const creation = state.creation!;
+  resolveContext(db, user, creation.module);
+  const entity = getModuleDefinition(creation.module)!.entities!.find(item => item.key === creation.entity)!;
+  for (const pair of prompt.split(/[;\n]/)) {
+    const separator = pair.indexOf('=');
+    if (separator < 0) continue;
+    const key = pair.slice(0, separator).trim();
+    const value = pair.slice(separator + 1).trim();
+    const field = entity.fields.find(item => item.key === key);
+    if (!field) throw new PolicyGateError(`Unknown field ${key}.`, 400);
+    if (!value) { delete creation.slots[key]; continue; }
+    if (field.type === 'number') {
+      const number = Number(value);
+      if (!Number.isFinite(number) || number < 0) throw new PolicyGateError(`${field.label} must be a nonnegative number.`, 400);
+      creation.slots[key] = number;
+    } else {
+      if (value.length > 300) throw new PolicyGateError(`${field.label} is too long.`, 400);
+      if (field.type === 'date' && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value)) throw new PolicyGateError(`${field.label} must be a valid date.`, 400);
+      if (field.options && !field.options.includes(value)) throw new PolicyGateError(`Choose a valid ${field.label}.`, 400);
+      creation.slots[key] = value;
+    }
+  }
+  const task = {module: creation.module, entity: creation.entity, label: entity.singularLabel, values: {...creation.slots}};
+  const missing = entity.fields.filter(field => field.required && (creation.slots[field.key] === undefined || creation.slots[field.key] === ''));
+  if (missing.length || forceForm) return {handled: true, pending: true, task, answer: `Let’s get the ${entity.singularLabel.toLowerCase()} details together. Complete the fields below, then review before anything is created.`, fields: entity.fields.map(field => ({key: field.key, label: field.label, type: ['number', 'date', 'email'].includes(field.type) ? field.type as 'number' | 'date' | 'email' : 'text', value: String(creation.slots[field.key] ?? ''), options: field.options}))};
+  const result = preview(db, user, state, planFor(user, `Create ${entity.singularLabel}`, [{stepId: 'create-record', moduleKey: creation.module, entityKey: creation.entity, action: 'create', payload: {...creation.slots}, description: `Create ${entity.singularLabel.toLowerCase()}: ${Object.entries(creation.slots).map(([key, value]) => `${key}=${value}`).join('; ')}`} ]));
+  if (creation.module === 'finance') Object.assign(task.values, computeInvoiceAmounts(Number(creation.slots.net_amount), Number(creation.slots.tax_rate_pct), String(creation.slots.due_date), String(creation.slots.status)));
+  return {...result, task, choices: [{label: 'Confirm changes', prompt: 'confirm'}, {label: 'Edit details', prompt: 'edit details'}, {label: 'Cancel', prompt: 'cancel'}]};
 }
 
 const onboardingLabels:Record<string,string>={contact_name:'Contact name',account_name:'Customer / account',email:'Contact email',deal_title:'Deal title',deal_value:'Deal value',close_date:'Expected close date',project_name:'Project name',project_code:'Project code',due_date:'Onboarding due date',owner_name:'Owner'};
@@ -217,7 +251,7 @@ export async function runWorkbenchTurn(db:DatabaseSync,sessionUser:UserProfile,i
   let response:WorkbenchResponse;
   let planToExecute:ExecutionPlan|undefined;
   if(/^(?:cancel|never mind|nevermind)$/i.test(prompt)) {
-    delete state.plan;delete state.contexts;delete state.preconditions;delete state.onboarding;delete state.assignment;
+    delete state.plan;delete state.contexts;delete state.preconditions;delete state.onboarding;delete state.assignment;delete state.creation;
     response={handled:true,answer:'Cancelled. No pending changes were executed.'};
   } else if(/^confirm$/i.test(prompt) && state.plan) {
     for(const context of state.contexts??[]) if(hashState(resolveContext(db,user,context.department))!==context.hash) throw new PolicyGateError('Business configuration changed. Cancel and prepare the request again.',409);
@@ -245,9 +279,13 @@ export async function runWorkbenchTurn(db:DatabaseSync,sessionUser:UserProfile,i
     }
     planToExecute=state.plan;
     response={handled:true};
+  } else if (/^edit details$/i.test(prompt) && state.creation && state.plan) {
+    delete state.plan; delete state.contexts; delete state.preconditions;
+    response = creationReply(db, user, state, '', true);
   } else if(state.plan) {
     response={handled:true,pending:true,answer:'A reviewed plan is pending. Confirm to execute it, or cancel before changing the request.',choices:[{label:'Confirm changes',prompt:'confirm'},{label:'Cancel',prompt:'cancel'}]};
-  } else if(state.onboarding) response=onboardingReply(db,user,state,prompt);
+  } else if(state.creation) response=creationReply(db,user,state,prompt);
+  else if(state.onboarding) response=onboardingReply(db,user,state,prompt);
   else if(state.assignment) response=assignmentReply(db,user,state,prompt);
   else if(/^onboard\s+(?:(?:a|an|the|new)\s+)*customer\b/i.test(prompt)) {
     state.onboarding={};response=onboardingReply(db,user,state,prompt);
@@ -260,6 +298,14 @@ export async function runWorkbenchTurn(db:DatabaseSync,sessionUser:UserProfile,i
   } else if(/\b(?:policy|policies|sop|sops|runbook|knowledge|procedure|procedures)\b/i.test(prompt)) {
     state.refs=[];
     response={handled:true,...searchKnowledge(db,user,prompt)};
+  } else if(/^(?:add|create)\s+(?:a\s+|an\s+|new\s+)*(?:invoice|product)\b/i.test(prompt)) {
+    const invoice = /\binvoice\b/i.test(prompt);
+    state.creation = {module: invoice ? 'finance' : 'inventory', entity: invoice ? 'invoices' : 'products', slots: {}};
+    const entity = getModuleDefinition(state.creation.module)!.entities!.find(item => item.key === state.creation!.entity)!;
+    for (const field of entity.fields) if (field.defaultValue !== undefined && field.type !== 'date') state.creation.slots[field.key] = typeof field.defaultValue === 'boolean' ? String(field.defaultValue) : field.defaultValue;
+    const customer = /\binvoice\s+for\s+([^;=\n]+)$/i.exec(prompt);
+    if (customer) state.creation.slots.client_name = customer[1].trim();
+    response = creationReply(db, user, state, prompt.includes('=') ? prompt.replace(/^(?:add|create)\s+(?:a\s+|an\s+|new\s+)*(?:invoice|product)\s*/i, '') : '');
   } else if(/^(?:add|create|register|open|log|update|delete|remove|send|change|edit)\b/i.test(prompt)) return {handled:false};
   else {
     // This conversational path exposes read-only tools. Writes use reviewed transactional plans.
@@ -277,7 +323,7 @@ export async function runWorkbenchTurn(db:DatabaseSync,sessionUser:UserProfile,i
       const result=executePlanSync(db,user.companyId,fresh,planToExecute);
       if(result.success) state.refs=readableRefs(db,user,result.receipt.stepProofs.map(step=>({module:step.moduleKey,entity:step.entityKey,id:step.targetId})));
       response={handled:true,answer:result.success?'Completed the reviewed changes.':`The workflow failed and its business changes were rolled back: ${result.error}`,receipt:result.receipt};
-      delete state.plan;delete state.contexts;delete state.preconditions;delete state.onboarding;delete state.assignment;
+      delete state.plan;delete state.contexts;delete state.preconditions;delete state.onboarding;delete state.assignment;delete state.creation;
     }
     const threadId=row?.id??createId('thread');const revision=(row?.revision??0)+1;
     response={...response,threadId,revision};

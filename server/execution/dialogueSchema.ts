@@ -20,6 +20,7 @@ export function ensureDialogueSchema(db: DatabaseSync): void {
       billing_cycle TEXT NOT NULL CHECK(billing_cycle IN ('monthly','yearly')),
       catalog_id TEXT NOT NULL REFERENCES ai_catalogs(id), currency TEXT NOT NULL
     );
+    CREATE VIEW IF NOT EXISTS ai_saas_plans AS SELECT * FROM crm_subscription_plans;
     CREATE TABLE IF NOT EXISTS ai_dialogues (
       id TEXT PRIMARY KEY, company_id TEXT NOT NULL REFERENCES companies(id), user_id TEXT NOT NULL,
       revision INTEGER NOT NULL, idempotency_key TEXT NOT NULL, original_prompt TEXT NOT NULL,

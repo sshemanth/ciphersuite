@@ -1,4 +1,13 @@
-import { Bell, Check, Menu, Search, X } from 'lucide-react';
+import {
+  Bell,
+  Check,
+  CheckCircle2,
+  Menu,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { getModuleDefinition } from '../config/moduleRegistry';
 import { Company, ModuleKey, NotificationItem, SearchResultItem } from '../types/bizsuite';
@@ -31,17 +40,23 @@ export function BizTopBar({
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
   const viewTitle =
-    activeView === 'team'
+    activeView === 'chat'
+      ? 'Team Chat'
+      : activeView === 'team'
       ? 'Team & Access'
       : activeView === 'integrations'
-      ? 'Integrations & Security'
+      ? 'Integrations & Vault'
       : activeView === 'verticals'
       ? (company.industryVertical === 'real_estate'
           ? 'Real Estate Hub'
           : company.industryVertical === 'construction'
           ? 'Construction Hub'
-          : 'Smart Scanner & AI Team')
-      : getModuleDefinition(activeView as ModuleKey)?.label ?? 'Workspace';
+          : 'Industry Solutions Hub')
+      : activeView === 'analytics'
+      ? 'Executive Overview'
+      : activeView === 'assistant'
+      ? 'AI Workspace'
+      : getModuleDefinition(activeView as ModuleKey)?.shortLabel ?? 'Workspace';
 
   // Global keyboard shortcut for search (⌘K / Ctrl+K) and Escape
   useEffect(() => {
@@ -116,39 +131,42 @@ export function BizTopBar({
   };
 
   return (
-    <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-      <div className="flex items-center gap-2 sm:gap-3.5 min-w-0">
+    <header className="sticky top-0 z-30 h-16 bg-white/80 backdrop-blur-xl border-b border-white/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 transition-all shadow-xs">
+      {/* Left: Mobile Toggle & Breadcrumb */}
+      <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
           onClick={onOpenMobileMenu}
-          aria-label="Open navigation menu"
-          className="md:hidden inline-flex items-center justify-center w-10 h-10 -ml-2 rounded-lg text-[#0F2A4A] hover:bg-[#F1F5F9] shrink-0"
+          aria-label="Open mobile navigation menu"
+          className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 shrink-0 cursor-pointer"
         >
           <Menu className="w-5 h-5" />
         </button>
 
-        <nav aria-label="Breadcrumb" className="flex items-center gap-2.5 text-sm min-w-0">
-          <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200/90 text-xs font-semibold text-slate-800 max-w-[240px] shadow-2xs">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-emerald-100 shrink-0" title="Active Tenant" />
-            <span className="truncate font-display font-medium text-slate-900">{company.name}</span>
-            <span className="text-[10px] font-mono text-slate-500 font-bold px-1 py-0.2 rounded bg-white border border-slate-200 shrink-0">
+        <nav aria-label="Breadcrumb" className="flex items-center gap-2.5 text-xs sm:text-sm min-w-0">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-white/80 border border-purple-200/50 text-xs font-semibold text-slate-800 shadow-2xs">
+            <span className="w-2 h-2 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 shrink-0" title="Live Tenant Partition" />
+            <span className="truncate font-bold text-slate-900">{company.name}</span>
+            <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded-full bg-gradient-to-r from-pink-100 via-purple-100 to-sky-100 text-purple-700 border border-purple-200/50 shrink-0">
               {company.currency || 'USD'}
             </span>
           </div>
-          <span className="hidden sm:inline text-slate-400 font-medium select-none" aria-hidden="true">
+
+          <span className="text-slate-400 font-semibold select-none" aria-hidden="true">
             /
           </span>
-          <h1 className="font-display font-bold text-slate-900 text-[16px] sm:text-[18px] tracking-tight truncate">
+
+          <span className="text-slate-900 font-extrabold text-xs sm:text-sm tracking-tight truncate font-display">
             {viewTitle}
-          </h1>
+          </span>
         </nav>
       </div>
 
+      {/* Center: Global Tenant Search with ⌘K Badge */}
       <div className="flex items-center gap-3 shrink-0">
-        {/* Global Tenant Search with Cmd+K hint */}
-        <div className="relative hidden sm:block w-64 md:w-80">
+        <div className="relative hidden sm:block w-64 md:w-80 lg:w-96">
           <Search
-            className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <label htmlFor="global-tenant-search" className="sr-only">
@@ -163,8 +181,8 @@ export function BizTopBar({
               if (searchResults.length > 0) setSearchOpen(true);
             }}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search records, accounts, invoices..."
-            className="w-full h-9 pl-9 pr-14 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-900 placeholder:text-slate-500 transition-all focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
+            placeholder="Search records, invoices, deals…"
+            className="w-full h-9 pl-9.5 pr-14 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white focus:bg-white text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-500 transition-all focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 shadow-2xs"
           />
           {searchTerm ? (
             <button
@@ -173,34 +191,35 @@ export function BizTopBar({
                 setSearchTerm('');
                 setSearchOpen(false);
               }}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 p-0.5"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 p-0.5 cursor-pointer"
               aria-label="Clear search"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           ) : (
-            <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-slate-300 bg-slate-50 text-[10px] font-mono font-semibold text-slate-700 shadow-2xs pointer-events-none">
+            <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 hidden md:inline-flex items-center gap-0.5 px-2 py-0.5 rounded border border-slate-200 bg-white text-xs font-mono font-semibold text-slate-600 shadow-2xs pointer-events-none">
               <span className="text-xs">⌘</span>K
             </kbd>
           )}
 
+          {/* Search Dropdown Popover */}
           {searchOpen && searchTerm.trim() && (
-            <div className="absolute right-0 mt-2 w-88 ep-popover z-40 overflow-hidden">
-              <div className="px-3.5 py-2.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between">
-                <span className="font-mono text-[11px] font-semibold text-[#0F2A4A]">
-                  Results ({searchResults.length})
+            <div className="absolute right-0 mt-2 w-96 rounded-2xl bg-white border border-slate-200 shadow-2xl z-40 overflow-hidden animate-fade-in">
+              <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                <span className="font-mono text-xs font-bold text-slate-900">
+                  Matches ({searchResults.length})
                 </span>
-                <span className="text-[11px] text-[#64748B]">
-                  Press <kbd className="px-1 py-0.5 rounded bg-white border border-[#CBD5E1]">esc</kbd> to close
+                <span className="text-xs text-slate-600">
+                  Press <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-xs">esc</kbd> to dismiss
                 </span>
               </div>
               {searchResults.length === 0 ? (
-                <div className="p-5 text-center">
-                  <p className="text-xs font-semibold text-slate-700">No records found matching "{searchTerm}"</p>
-                  <p className="text-xs text-slate-600 mt-1">Try searching by client name, invoice ID, or SKU</p>
+                <div className="p-6 text-center">
+                  <p className="text-xs font-bold text-slate-800">No records found matching "{searchTerm}"</p>
+                  <p className="text-xs text-slate-500 mt-1">Try searching by client name, invoice number, or project title</p>
                 </div>
               ) : (
-                <div className="max-h-80 overflow-y-auto divide-y divide-[#E2E8F0]">
+                <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
                   {searchResults.map((item) => (
                     <button
                       key={`${item.moduleKey}-${item.id}`}
@@ -210,13 +229,13 @@ export function BizTopBar({
                         setSearchTerm('');
                         onSelectView(item.moduleKey);
                       }}
-                      className="w-full text-left px-4 py-2.5 hover:bg-[#F0F3FF] transition-colors group"
+                      className="w-full text-left px-4 py-3 hover:bg-blue-50/60 transition-colors group cursor-pointer"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[#111C2C] group-hover:text-[#0284C7] truncate">
+                        <span className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-blue-700 truncate">
                           {item.title}
                         </span>
-                        <span className="font-mono text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#E0F2FE] text-[#0369A1] font-semibold shrink-0">
+                        <span className="font-mono text-xs uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-100/70 text-blue-800 font-bold shrink-0">
                           {item.moduleKey}
                         </span>
                       </div>
@@ -231,53 +250,57 @@ export function BizTopBar({
           )}
         </div>
 
+        {/* Zero-Knowledge Vault Status Pill */}
+        <div className="hidden lg:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/80 border border-purple-200/50 text-xs font-semibold text-purple-900 shadow-2xs">
+          <ShieldCheck className="w-3.5 h-3.5 text-purple-600" />
+          <span className="text-xs">Zero-Knowledge Vault</span>
+        </div>
+
         {/* Notifications Popover */}
         <div className="relative">
           <button
             type="button"
             onClick={handleToggleNotif}
-            aria-label={`Notifications (${unreadCount} unread)`}
-            className={`relative inline-flex items-center justify-center w-9 h-9 rounded-lg border transition-all ${
-              unreadCount > 0
-                ? 'border-[#0284C7]/40 bg-[#F0F9FF] text-[#0284C7]'
-                : 'border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-[#0F2A4A]'
-            }`}
+            aria-label="View notifications"
+            className="relative w-9 h-9 rounded-xl border border-white/90 bg-white/85 hover:bg-white flex items-center justify-center text-slate-700 hover:text-slate-900 transition-colors cursor-pointer shadow-2xs"
           >
-            <Bell className="w-4 h-4" aria-hidden="true" />
+            <Bell className="w-4 h-4 text-slate-600" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white font-mono text-[10px] font-bold flex items-center justify-center tabular-nums shadow-xs animate-pulse">
-                {unreadCount}
+              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 text-white font-mono text-xs font-bold flex items-center justify-center ring-2 ring-white shadow-xs">
+                {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
           </button>
 
           {notifOpen && (
-            <div className="absolute right-0 mt-2 w-80 sm:w-96 ep-popover z-40 overflow-hidden">
-              <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="font-display text-xs font-bold text-[#0F2A4A]">
-                    Activity & Alerts
-                  </span>
-                  {unreadCount > 0 && (
-                    <span className="px-1.5 py-0.2 rounded-full bg-orange-100 text-[#EA580C] text-[10px] font-bold">
-                      {unreadCount} new
-                    </span>
-                  )}
+            <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white border border-slate-200 shadow-2xl z-40 overflow-hidden animate-fade-in">
+              <div className="p-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                  <h4 className="text-xs sm:text-sm font-extrabold text-slate-900">Notifications</h4>
+                  <p className="text-xs text-slate-600">
+                    {unreadCount > 0 ? `${unreadCount} unread alerts` : 'All caught up'}
+                  </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleMarkAllRead}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#0284C7] hover:text-[#0369A1] transition-colors"
-                >
-                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Mark all read</span>
-                </button>
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleMarkAllRead}
+                    className="text-xs font-semibold text-blue-600 hover:text-blue-800 cursor-pointer flex items-center gap-1"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Mark all read</span>
+                  </button>
+                )}
               </div>
-              <div className="max-h-80 overflow-y-auto divide-y divide-[#E2E8F0]">
+
+              <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
                 {notifications.length === 0 ? (
-                  <div className="p-8 text-center">
-                    <p className="text-xs font-semibold text-slate-800">All caught up!</p>
-                    <p className="text-xs text-slate-600 mt-1">No pending operational alerts</p>
+                  <div className="p-8 text-center space-y-2">
+                    <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto" />
+                    <p className="text-xs font-bold text-slate-800">No active notifications</p>
+                    <p className="text-xs text-slate-600">
+                      You are completely up to date across all company modules.
+                    </p>
                   </div>
                 ) : (
                   notifications.map((item) => (
@@ -285,22 +308,31 @@ export function BizTopBar({
                       key={item.id}
                       type="button"
                       onClick={() => handleMarkOneRead(item)}
-                      className={`w-full text-left px-4 py-3 hover:bg-[#F8FAFC] transition-colors ${
-                        item.isRead ? 'opacity-65' : 'bg-[#F0F9FF]/60'
+                      className={`w-full text-left p-3.5 hover:bg-slate-50 transition-colors flex items-start gap-3 cursor-pointer ${
+                        !item.isRead ? 'bg-blue-50/40' : ''
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[#111C2C]">
-                          {item.title}
-                        </span>
-                        <span className="font-mono text-[10px] font-semibold text-[#0284C7] bg-[#E0F2FE] px-1.5 py-0.5 rounded shrink-0 uppercase">
-                          {item.moduleKey}
-                        </span>
+                      <span
+                        className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${
+                          !item.isRead ? 'bg-blue-600' : 'bg-transparent'
+                        }`}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-slate-900 truncate">
+                            {item.title}
+                          </span>
+                          <span className="text-xs font-mono text-slate-500 shrink-0">
+                            {new Date(item.createdAt).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-700 mt-0.5 line-clamp-2">
+                          {item.message}
+                        </p>
                       </div>
-                      <p className="text-xs text-slate-700 mt-1 leading-snug">{item.message}</p>
-                      <span className="block font-mono text-[10px] text-slate-600 mt-1.5">
-                        {item.createdAt}
-                      </span>
                     </button>
                   ))
                 )}

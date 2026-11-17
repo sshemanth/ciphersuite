@@ -23,9 +23,9 @@ export const MODULE_REGISTRY: ModuleDefinition[] = [
   },
   {
     key: 'assistant',
-    label: 'AI Business Assistant',
-    shortLabel: 'AI Assistant',
-    description: 'Executive Q&A grounded strictly in permitted company summary numbers.',
+    label: 'DEKAE-MIL Engine',
+    shortLabel: 'DEKAE-MIL',
+    description: 'Deterministic Enterprise Knowledge & Action Engine: formal verification, symbolic cleaning & Merkle audit.',
     group: 'intelligence',
     entities: [
       {
@@ -122,7 +122,7 @@ export const MODULE_REGISTRY: ModuleDefinition[] = [
           { key: 'occurred_at', label: 'Date', format: 'date' },
         ],
         fields: [
-          { key: 'channel', label: 'Channel', type: 'select', required: true, options: ['email', 'whatsapp', 'call', 'meeting', 'sms'], defaultValue: 'email' },
+          { key: 'channel', label: 'Channel', type: 'select', required: true, options: ['email', 'call', 'meeting', 'sms'], defaultValue: 'email' },
           { key: 'direction', label: 'Direction', type: 'select', required: true, options: ['inbound', 'outbound'], defaultValue: 'inbound' },
           { key: 'subject', label: 'Subject / Title', type: 'text', required: true, placeholder: 'e.g., Contract terms review' },
           { key: 'sender', label: 'Sender', type: 'text', required: true, placeholder: 'client@company.com' },

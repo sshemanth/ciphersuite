@@ -1,3 +1,4 @@
+import { WorkspaceHeading } from './WorkspaceUI';
 import {
   AlertCircle,
   Bot,
@@ -44,8 +45,6 @@ import { apiRequest } from '../utils/apiClient';
 import { formatCurrency, getCurrencySymbol, WORLD_CURRENCIES } from '../utils/format';
 import { exportTableInFormat, ExportFormat } from '../utils/pdfExport';
 import { isExternalRole } from './BizSidebar';
-import { MineruDocumentAiView } from './MineruDocumentAiView';
-import { AgentesMcpHubView } from './AgentesMcpHubView';
 import { FileeImportModal } from './FileeImportModal';
 
 // =========================================================================
@@ -232,20 +231,17 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
   // Navigation / Tab state
   const isUserInternal = isInternal(user.role);
   const isTechnicalConstruction = ['site_engineer', 'vendor_subcontractor', 'architect_consultant'].includes(user.role);
-  const isMineruAllowed = isUserInternal || isTechnicalConstruction;
-  const isAgentesAllowed = isUserInternal;
-
   const isCompanyRealEstate = company.industryVertical === 'real_estate';
   const isCompanyConstruction = company.industryVertical === 'construction';
 
-  const defaultTab: 'real_estate' | 'construction' | 'customizer' | 'mineru' | 'agentes' =
+  const defaultTab: 'real_estate' | 'construction' | 'customizer' =
     isTechnicalConstruction || isCompanyConstruction
       ? 'construction'
       : isCompanyRealEstate
       ? 'real_estate'
-      : 'mineru';
+      : 'customizer';
 
-  const [activeSuiteTab, setActiveSuiteTab] = useState<'real_estate' | 'construction' | 'customizer' | 'mineru' | 'agentes'>(
+  const [activeSuiteTab, setActiveSuiteTab] = useState<'real_estate' | 'construction' | 'customizer'>(
     defaultTab
   );
 
@@ -254,8 +250,6 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
       setActiveSuiteTab('real_estate');
     } else if (isCompanyConstruction && activeSuiteTab === 'real_estate') {
       setActiveSuiteTab('construction');
-    } else if (company.industryVertical === 'general' && (activeSuiteTab === 'real_estate' || activeSuiteTab === 'construction')) {
-      setActiveSuiteTab('mineru');
     }
   }, [company.industryVertical, activeSuiteTab, isCompanyRealEstate, isCompanyConstruction]);
 
@@ -678,7 +672,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
           ? 'construction'
           : newVertical === 'real_estate'
           ? 'real_estate'
-          : 'mineru'
+          : 'customizer'
       );
       setChangeCategoryModalOpen(false);
       await refreshAllData();
@@ -776,52 +770,11 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
   };
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="workspace-industry workspace-page space-y-6 pb-12">
       {/* Top Banner & Control Bar */}
-      <header className="ep-card p-6 bg-white border border-slate-300 shadow-xs space-y-4">
+      <header className="workspace-industry-header space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-900 shadow-xs">
-              <Building2 className="w-6 h-6 text-sky-700" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900">
-                  {isUserInternal
-                    ? isCompanyRealEstate
-                      ? 'Real Estate Hub'
-                      : isCompanyConstruction
-                      ? 'Construction Hub'
-                      : 'Smart Scanner & AI Team'
-                    : user.role === 'broker'
-                    ? 'Channel Partner Broker Portal'
-                    : user.role === 'buyer'
-                    ? 'Allottee & Buyer Portal'
-                    : user.role === 'site_engineer'
-                    ? 'Site Engineer DPR & Muster Roll'
-                    : user.role === 'vendor_subcontractor'
-                    ? 'Vendor & Subcontractor Portal'
-                    : 'Architect & Consultant Portal'}
-                </h1>
-                <span className="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-100 text-slate-800 border border-slate-300">
-                  {isCompanyRealEstate
-                    ? `Real Estate Suite · ${company.currency || 'USD'} (${getCurrencySymbol(company.currency)})`
-                    : isCompanyConstruction
-                    ? `Construction Suite · ${company.currency || 'USD'} (${getCurrencySymbol(company.currency)})`
-                    : `General ERP · ${company.currency || 'USD'} (${getCurrencySymbol(company.currency)})`}
-                </span>
-              </div>
-              <p className="text-xs text-slate-600 mt-1 font-medium">
-                {isUserInternal
-                  ? isCompanyRealEstate
-                    ? 'Manage residential & commercial towers, unit inventory, broker leads, payment schedules, and handover snags.'
-                    : isCompanyConstruction
-                    ? 'Manage bill of quantities, daily progress reports, subcontractor RA bills, and drawing RFIs.'
-                    : 'Process invoices, extract data from documents, and collaborate with AI copilots.'
-                  : `Signed in as ${user.fullName} (${user.email}) · Strict company isolation enforced.`}
-              </p>
-            </div>
-          </div>
+          <div className="workspace-industry-title"><WorkspaceHeading eyebrow={isUserInternal ? 'Industry workspace' : 'Your stakeholder portal'} title={isUserInternal ? isCompanyRealEstate ? 'Real estate, all together' : isCompanyConstruction ? 'Keep every site moving' : 'Built around your business' : user.role === 'broker' ? 'Your broker workspace' : user.role === 'buyer' ? 'Your property journey' : user.role === 'site_engineer' ? 'Your site workspace' : user.role === 'vendor_subcontractor' ? 'Your contractor workspace' : 'Your design workspace'} description={isCompanyRealEstate ? 'Properties, partners and buyers. A connected view of every opportunity.' : isCompanyConstruction ? 'Bring progress, costs, contractors and approvals into one clear view.' : 'Choose the industry tools that match the way your business works.'} icon={Building2} /></div>
 
           {/* Quick Actions / Refresh / Category Settings */}
           <div className="flex items-center gap-2 flex-wrap">
@@ -972,18 +925,18 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
 
         {/* Suite Tabs (Internal & Technical Construction Stakeholders) - Category Isolated */}
         {(isUserInternal || isTechnicalConstruction) && (
-          <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-slate-200">
+          <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-purple-100/60">
             {isUserInternal && isCompanyRealEstate && (
               <button
                 type="button"
                 onClick={() => setActiveSuiteTab('real_estate')}
-                className={`px-4 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center gap-2 ${
+                className={`px-4 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center gap-2 ${
                   activeSuiteTab === 'real_estate'
-                    ? 'bg-emerald-50 text-emerald-900 border border-emerald-300 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium'
+                    ? 'bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-purple-900 hover:bg-purple-50/60 font-medium'
                 }`}
               >
-                <Building2 className="w-3.5 h-3.5 text-emerald-600" />
+                <Building2 className={`w-3.5 h-3.5 ${activeSuiteTab === 'real_estate' ? 'text-white' : 'text-purple-600'}`} />
                 <span>Real Estate Suite</span>
               </button>
             )}
@@ -992,44 +945,14 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
               <button
                 type="button"
                 onClick={() => setActiveSuiteTab('construction')}
-                className={`px-4 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center gap-2 ${
+                className={`px-4 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center gap-2 ${
                   activeSuiteTab === 'construction'
-                    ? 'bg-amber-50 text-amber-900 border border-amber-300 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium'
+                    ? 'bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-purple-900 hover:bg-purple-50/60 font-medium'
                 }`}
               >
-                <HardHat className="w-3.5 h-3.5 text-amber-600" />
+                <HardHat className={`w-3.5 h-3.5 ${activeSuiteTab === 'construction' ? 'text-white' : 'text-amber-600'}`} />
                 <span>Construction Suite</span>
-              </button>
-            )}
-
-            {isMineruAllowed && (
-              <button
-                type="button"
-                onClick={() => setActiveSuiteTab('mineru')}
-                className={`px-4 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center gap-2 ${
-                  activeSuiteTab === 'mineru'
-                    ? 'bg-sky-50 text-sky-900 border border-sky-300 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium'
-                }`}
-              >
-                <Cpu className="w-3.5 h-3.5 text-sky-600" />
-                <span>Smart Document Scanner</span>
-              </button>
-            )}
-
-            {isAgentesAllowed && (
-              <button
-                type="button"
-                onClick={() => setActiveSuiteTab('agentes')}
-                className={`px-4 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center gap-2 ${
-                  activeSuiteTab === 'agentes'
-                    ? 'bg-indigo-50 text-indigo-900 border border-indigo-300 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium'
-                }`}
-              >
-                <Bot className="w-3.5 h-3.5 text-indigo-600" />
-                <span>Team &amp; AI Copilot Chat</span>
               </button>
             )}
 
@@ -1037,13 +960,13 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
               <button
                 type="button"
                 onClick={() => setActiveSuiteTab('customizer')}
-                className={`px-4 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center gap-2 ${
+                className={`px-4 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center gap-2 ${
                   activeSuiteTab === 'customizer'
-                    ? 'bg-blue-50 text-blue-900 border border-blue-300 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium'
+                    ? 'bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-purple-900 hover:bg-purple-50/60 font-medium'
                 }`}
               >
-                <Sliders className="w-3.5 h-3.5 text-blue-600" />
+                <Sliders className={`w-3.5 h-3.5 ${activeSuiteTab === 'customizer' ? 'text-white' : 'text-sky-600'}`} />
                 <span>Custom Fields &amp; Templates</span>
               </button>
             )}
@@ -1052,11 +975,11 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
       </header>
 
       {/* 4-Step Plain-English Guided UX Banner */}
-      <section className="bg-gradient-to-r from-slate-50 via-sky-50/50 to-slate-50 border border-slate-300 rounded-xl p-5 shadow-xs">
+      <section className="glow-card rounded-2xl p-5 shadow-xs border border-white/80">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-lg bg-sky-600 text-white flex items-center justify-center font-bold text-sm shadow-xs">
-              ✓
+            <span className="w-8 h-8 rounded-xl bg-gradient-to-tr from-pink-400 via-purple-500 to-indigo-500 text-white flex items-center justify-center font-bold text-sm shadow-xs">
+              ✦
             </span>
             <div>
               <h2 className="text-sm font-bold text-slate-900">
@@ -1071,7 +994,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                   ? 'Follow these 4 simple steps to manage property inventory, broker leads, buyer payments, and snags.'
                   : isCompanyConstruction
                   ? 'Follow these 4 simple steps to track site progress, material quantities, contractor bills, and drawings.'
-                  : 'Follow these 4 simple steps to scan documents, chat with AI copilot helpers, and configure templates.'}
+                  : 'Follow these steps to customize business schemas, define custom fields, and configure document templates.'}
               </p>
             </div>
           </div>
@@ -1173,26 +1096,19 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                   <div>
                     <div className="flex items-center gap-2 mb-1.5">
                       <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold flex items-center justify-center">4</span>
-                      <span className="text-xs font-bold text-slate-900">Scan Docs or Ask AI</span>
+                      <span className="text-xs font-bold text-slate-900">Custom Schema &amp; Templates</span>
                     </div>
                     <p className="text-[11px] text-slate-600 leading-snug">
-                      Scan agreements to extract tables, or chat with AI copilot for instant assistance.
+                      Configure custom real estate fields and branded handover agreement templates.
                     </p>
                   </div>
                   <div className="pt-3 mt-2 border-t border-slate-100 flex gap-2">
                     <button
                       type="button"
-                      onClick={() => setActiveSuiteTab('mineru')}
-                      className="text-[11px] font-bold text-sky-700 hover:text-sky-900 bg-sky-50 px-2 py-1 rounded"
+                      onClick={() => setActiveSuiteTab('customizer')}
+                      className="text-[11px] font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 px-2 py-1 rounded cursor-pointer"
                     >
-                      Scan Doc →
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveSuiteTab('agentes')}
-                      className="text-[11px] font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 px-2 py-1 rounded"
-                    >
-                      Ask AI →
+                      Open Customizer →
                     </button>
                   </div>
                 </div>
@@ -1284,10 +1200,10 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                   <div>
                     <div className="flex items-center gap-2 mb-1.5">
                       <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold flex items-center justify-center">4</span>
-                      <span className="text-xs font-bold text-slate-900">Drawings &amp; Document AI</span>
+                      <span className="text-xs font-bold text-slate-900">Drawings &amp; Custom Fields</span>
                     </div>
                     <p className="text-[11px] text-slate-600 leading-snug">
-                      Track architect inspection checklists and scan supplier invoices to stock.
+                      Track architect inspection checklists and custom bill of quantity fields.
                     </p>
                   </div>
                   <div className="pt-3 mt-2 border-t border-slate-100 flex gap-2">
@@ -1297,16 +1213,16 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                         setActiveSuiteTab('construction');
                         setConstSubTab('rfis');
                       }}
-                      className="text-[11px] font-bold text-amber-700 hover:text-amber-900 bg-amber-50 px-2 py-1 rounded"
+                      className="text-[11px] font-bold text-amber-700 hover:text-amber-900 bg-amber-50 px-2 py-1 rounded cursor-pointer"
                     >
                       Drawings RFIs →
                     </button>
                     <button
                       type="button"
-                      onClick={() => setActiveSuiteTab('mineru')}
-                      className="text-[11px] font-bold text-sky-700 hover:text-sky-900 bg-sky-50 px-2 py-1 rounded"
+                      onClick={() => setActiveSuiteTab('customizer')}
+                      className="text-[11px] font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 px-2 py-1 rounded cursor-pointer"
                     >
-                      Scan Bills →
+                      Customizer →
                     </button>
                   </div>
                 </div>
@@ -1338,48 +1254,6 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                   <div>
                     <div className="flex items-center gap-2 mb-1.5">
                       <span className="w-5 h-5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-bold flex items-center justify-center">2</span>
-                      <span className="text-xs font-bold text-slate-900">Smart Document Scanner</span>
-                    </div>
-                    <p className="text-[11px] text-slate-600 leading-snug">
-                      Extract structured data from PDF invoices, bills, and contracts in seconds.
-                    </p>
-                  </div>
-                  <div className="pt-3 mt-2 border-t border-slate-100">
-                    <button
-                      type="button"
-                      onClick={() => setActiveSuiteTab('mineru')}
-                      className="text-[11px] font-bold text-sky-700 hover:text-sky-900 bg-sky-50 px-2 py-1 rounded"
-                    >
-                      Scan Document →
-                    </button>
-                  </div>
-                </div>
-
-                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <span className="w-5 h-5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-bold flex items-center justify-center">3</span>
-                      <span className="text-xs font-bold text-slate-900">Team &amp; AI Copilot Chat</span>
-                    </div>
-                    <p className="text-[11px] text-slate-600 leading-snug">
-                      Coordinate with staff and AI helpers with strict approval gates for money and stock.
-                    </p>
-                  </div>
-                  <div className="pt-3 mt-2 border-t border-slate-100">
-                    <button
-                      type="button"
-                      onClick={() => setActiveSuiteTab('agentes')}
-                      className="text-[11px] font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 px-2 py-1 rounded"
-                    >
-                      Open AI Chat →
-                    </button>
-                  </div>
-                </div>
-
-                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-bold flex items-center justify-center">4</span>
                       <span className="text-xs font-bold text-slate-900">Custom Fields &amp; Templates</span>
                     </div>
                     <p className="text-[11px] text-slate-600 leading-snug">
@@ -1390,9 +1264,9 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                     <button
                       type="button"
                       onClick={() => setActiveSuiteTab('customizer')}
-                      className="text-[11px] font-bold text-blue-700 hover:text-blue-900 bg-blue-50 px-2 py-1 rounded"
+                      className="text-[11px] font-bold text-sky-700 hover:text-sky-900 bg-sky-50 px-2 py-1 rounded cursor-pointer"
                     >
-                      Customize Fields →
+                      Open Customizer →
                     </button>
                   </div>
                 </div>
@@ -2073,30 +1947,6 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
             />
           )}
         </section>
-      )}
-
-      {/* ========================================================================= */}
-      {/* 4. MINERU DOCUMENT AI (Internal Staff + Technical Construction Stakeholders)*/}
-      {/* ========================================================================= */}
-      {isMineruAllowed && activeSuiteTab === 'mineru' && (
-        <MineruDocumentAiView
-          user={user}
-          company={company}
-          onNotice={setNotice}
-          onError={setError}
-        />
-      )}
-
-      {/* ========================================================================= */}
-      {/* 5. AGENTES-CHAT & MCP HUB (Internal Staff)                                 */}
-      {/* ========================================================================= */}
-      {isAgentesAllowed && activeSuiteTab === 'agentes' && (
-        <AgentesMcpHubView
-          user={user}
-          company={company}
-          onNotice={setNotice}
-          onError={setError}
-        />
       )}
 
       {/* ========================================================================= */}
@@ -4067,7 +3917,7 @@ function TerminologyMapCustomizer({
             <div>
               <span className="font-mono text-xs font-bold text-blue-900 block uppercase">{dept.key}</span>
               <span className="text-xs font-semibold text-slate-800">{dept.defaultLabel}</span>
-              <span className="text-[11px] text-slate-500 block">{dept.hint}</span>
+              <span className="text-xs text-slate-600 block">{dept.hint}</span>
             </div>
             <div className="w-full sm:w-72">
               <input

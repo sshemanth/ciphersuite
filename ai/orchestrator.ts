@@ -365,7 +365,7 @@ export function executeScopedTool(
       // Finance Invoices
       case 'finance_list_invoices': {
         const rows = db
-          .prepare('SELECT id, invoice_number, client_name, net_amount, tax_amount, total_amount, status, due_date FROM fin_invoices WHERE company_id = ?')
+          .prepare('SELECT id, invoice_number, client_name, net_amount, tax_amount, total_amount, status, due_date, public_token FROM fin_invoices WHERE company_id = ?')
           .all(companyId);
         return { success: true, tool_name: toolName, data: filterToolRows(rows, rawArgs.q) };
       }
@@ -847,16 +847,20 @@ function formatToolResultSummary(
           total_amount: number;
           status: string;
           due_date: string;
+          public_token?: string;
         }>;
         const list = rows
           .slice(0, 8)
-          .map(
-            (r) =>
-              `• **Invoice #${r.invoice_number}** (${r.client_name}) — $${Number(r.total_amount).toLocaleString()} · *${r.status}*`
-          )
+          .map((r) => {
+            const portalLink = r.public_token
+              ? ` · [Open Portal & Download](/portal/invoice/${r.public_token})`
+              : '';
+            return `• **Invoice #${r.invoice_number}** (${r.client_name}) — $${Number(r.total_amount).toLocaleString()} · *${r.status}*${portalLink}`;
+          })
           .join('\n');
         const overflow = rows.length > 8 ? `\n*...and ${rows.length - 8} more invoice(s)*` : '';
-        sections.push(`### Invoices (${rows.length} invoices)\n${list}${overflow}`);
+        const exportHint = '\n\n💡 **Download & Export:**\n• To download a PDF copy or print an individual invoice, open **Finance & Invoicing** in the left sidebar, select the invoice, and choose **Print / Export PDF**.\n• To export the full ledger, use the **Export** button in the Finance table.';
+        sections.push(`### Invoices (${rows.length} invoices)\n${list}${overflow}${exportHint}`);
       } else if (call.name === 'crm_list_contacts') {
         const rows = data as Array<{
           id: string;
@@ -1215,7 +1219,19 @@ export async function processStatelessChat(
     toolArgs = { id: idMatch ? idMatch[1] : '', confirmed: options.confirmed };
   } else if (promptLower.includes('list contacts') || promptLower.includes('show contacts') || promptLower.includes('view contacts')) {
     matchedToolName = 'crm_list_contacts';
-  } else if (promptLower.includes('list invoices') || promptLower.includes('show invoices') || promptLower.includes('view invoices')) {
+  } else if (
+    !/\b(?:create|add|new|issue|generate|delete|remove)\b/i.test(promptLower) &&
+    (
+      promptLower.includes('list invoices') ||
+      promptLower.includes('show invoices') ||
+      promptLower.includes('view invoices') ||
+      promptLower.includes('download invoice') ||
+      promptLower.includes('download invoices') ||
+      promptLower.includes('export invoice') ||
+      promptLower.includes('export invoices') ||
+      /\b(?:invoices|invoice)\b/i.test(promptLower)
+    )
+  ) {
     matchedToolName = 'finance_list_invoices';
   } else if (promptLower.includes('list expenses') || promptLower.includes('show expenses') || promptLower.includes('view expenses')) {
     matchedToolName = 'finance_list_expenses';

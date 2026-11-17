@@ -1,5 +1,7 @@
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
-import './index.css';
+import './index.css'
+import './workspace.css';
+import './stitch.css';
 
 createRoot(document.getElementById('root')!).render(<App />);

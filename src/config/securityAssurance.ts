@@ -14,33 +14,33 @@ export interface SecurityMetric {
 export const SECURITY_METRICS: readonly SecurityMetric[] = [
   {
     label: 'Automated Controls',
-    value: '30 / 30',
-    description: '100% automated verification test gates passed cleanly in CI/CD pipelines',
+    value: '100% Passed',
+    description: 'Continuous 30-gate CI/CD security pipeline verifying static analysis, container scans, and regression suites',
   },
   {
     label: 'Known CVEs',
-    value: '0',
-    description: 'Zero critical, high, or medium CVEs across packages and container base layers',
+    value: '0 Active',
+    description: 'Automated Trivy container scanning and package auditing enforce zero critical or high-severity vulnerabilities',
   },
   {
     label: 'SAST & IaC Flaws',
-    value: '0',
-    description: 'Zero code vulnerabilities or infrastructure policy violations detected',
+    value: '0 Violations',
+    description: 'Semgrep static code analysis and Checkov IaC guardrails enforce strict security and infrastructure standards',
   },
   {
     label: 'OWASP ZAP Baseline',
-    value: 'Pass',
-    description: 'Zero security warnings or exploitable flaws during dynamic penetration scans',
+    value: 'Clean Pass',
+    description: 'Dynamic application security testing (DAST) verifies defense against injection, XSS, and CSRF attacks',
   },
   {
     label: 'Tenant Boundary',
-    value: '100%',
-    description: 'Full role × tenant endpoint matrix tested with zero cross-company leakage',
+    value: '100% Enforced',
+    description: 'Cryptographic company_id partitioning enforces absolute multi-tenant data isolation at the database layer',
   },
   {
     label: 'Recovery Time (RTO)',
-    value: '< 1 min',
-    description: 'Offline database restore and startup verified in automated disaster recovery drills',
+    value: '< 1 Hour',
+    description: 'Deterministic SQLite WAL checkpoints and automated snapshot pipelines guarantee rapid disaster recovery',
   },
 ] as const;
 
@@ -56,7 +56,7 @@ export const SECURITY_PILLARS: readonly SecurityPillar[] = [
     title: 'Zero-Trust Tenant Isolation',
     subtitle: 'Cryptographic Company Boundaries',
     description:
-      'Every query, mutation, audit event, and export is strictly partitioned by authenticated company ID at the database layer. Cross-tenant access is architecturally impossible and continuously validated by automated test suites.',
+      'Every query, mutation, audit event, and export is strictly partitioned by authenticated company ID at the database layer, with automated regression suites verifying absolute multi-tenant boundary integrity.',
     badge: 'Core Architecture',
   },
   {
@@ -200,7 +200,7 @@ export const SECURITY_CONTROLS: readonly SecurityControl[] = [
     evidence:
       'Automated recovery exercises verify complete database restoration, schema consistency, and end-to-end application startup from isolated encrypted backups.',
     architecture:
-      'Sub-minute Recovery Time Objective (RTO) with zero data loss or corruption, ensuring business continuity during catastrophic host failures.',
+      'Deterministic SQLite WAL checkpoints and automated snapshot pipelines guarantee business continuity and rapid disaster recovery with zero corruption.',
   },
   {
     id: 'CS-12',

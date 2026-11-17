@@ -980,7 +980,9 @@ export function verifyPasskeyLogin(
     }
   }
 
-  if (reportedCounter !== undefined && (passkey.counter > 0 || reportedCounter > 0)) {
+  // WebAuthn signature counter regression check (for authenticators supporting monotonically increasing counters like YubiKeys).
+  // Note: Synced multi-device passkeys (Apple Touch ID / iCloud Keychain, Google Password Manager) report counter = 0 per W3C WebAuthn spec.
+  if (reportedCounter !== undefined && reportedCounter > 0 && passkey.counter > 0) {
     if (reportedCounter <= passkey.counter) {
       throw new HttpError(
         401,
@@ -1080,10 +1082,10 @@ export function deleteUserPasskey(
 }
 
 // ============================================================================
-// External Channel Connectors (Gmail, Outlook, WhatsApp Cloud API)
+// External Channel Connectors (Gmail, Outlook)
 // ============================================================================
 
-export type IntegrationProvider = 'gmail' | 'outlook' | 'whatsapp';
+export type IntegrationProvider = 'gmail' | 'outlook';
 
 export function listIntegrationConnections(db: DatabaseSync, companyId: string) {
   const rows = db
@@ -1124,12 +1126,12 @@ export function upsertIntegrationConnection(
   }
 ) {
   const provider = payload.provider;
-  if (!['gmail', 'outlook', 'whatsapp'].includes(provider)) {
-    throw new HttpError(400, 'Provider must be "gmail", "outlook", or "whatsapp".');
+  if (!['gmail', 'outlook'].includes(provider)) {
+    throw new HttpError(400, 'Provider must be "gmail" or "outlook".');
   }
   const accountIdentifier = String(payload.accountIdentifier ?? '').trim();
   if (!accountIdentifier) {
-    throw new HttpError(400, 'accountIdentifier (email or WhatsApp phone number) is required.');
+    throw new HttpError(400, 'accountIdentifier (connected mailbox email) is required.');
   }
 
   const rawAccessToken =
@@ -1358,20 +1360,11 @@ function resolveTenantForWebhook(
   if (anyConn) return anyConn.tenant_id;
 
   if (senderEmailOrPhone) {
-    if (provider === 'whatsapp') {
-      const digits = senderEmailOrPhone.replace(/\D/g, '');
-      const allContacts = db
-        .prepare('SELECT company_id, phone FROM crm_contacts')
-        .all() as Array<{ company_id: string; phone: string }>;
-      const match = allContacts.find((c) => c.phone.replace(/\D/g, '') === digits);
-      if (match) return match.company_id;
-    } else {
-      const cleanEmail = senderEmailOrPhone.replace(/^.*<([^>]+)>.*$/, '$1').trim().toLowerCase();
-      const match = db
-        .prepare('SELECT company_id FROM crm_contacts WHERE lower(email) = ? LIMIT 1')
-        .get(cleanEmail) as { company_id: string } | undefined;
-      if (match) return match.company_id;
-    }
+    const cleanEmail = senderEmailOrPhone.replace(/^.*<([^>]+)>.*$/, '$1').trim().toLowerCase();
+    const match = db
+      .prepare('SELECT company_id FROM crm_contacts WHERE lower(email) = ? LIMIT 1')
+      .get(cleanEmail) as { company_id: string } | undefined;
+    if (match) return match.company_id;
   }
 
   const fallback = db.prepare('SELECT id FROM companies ORDER BY created_at ASC LIMIT 1').get() as
@@ -1663,165 +1656,6 @@ export function handleOutlookWebhook(
   return { ok: true, ingested, ignored, deduplicated, communicationIds };
 }
 
-export function verifyWhatsappSignature(
-  rawBody: string | Buffer,
-  signatureHeader: string | undefined,
-  appSecret: string
-): boolean {
-  if (!signatureHeader || typeof signatureHeader !== 'string' || !appSecret) {
-    return false;
-  }
-  const trimmed = signatureHeader.trim();
-  const prefix = 'sha256=';
-  if (!trimmed.startsWith(prefix)) {
-    return false;
-  }
-  const providedHex = trimmed.slice(prefix.length).toLowerCase();
-  const expectedHex = crypto
-    .createHmac('sha256', appSecret)
-    .update(rawBody)
-    .digest('hex')
-    .toLowerCase();
-
-  return timingSafeEqualStr(providedHex, expectedHex);
-}
-
-export function handleWhatsappWebhook(
-  db: DatabaseSync,
-  body: Record<string, unknown>,
-  options: {
-    rawBody?: string | Buffer;
-    signatureHeader?: string;
-  } = {}
-): {
-  ok: boolean;
-  ingested: number;
-  deduplicated: number;
-  communicationIds: string[];
-} {
-  // Determine if signature check is required
-  const envSecret = process.env.WHATSAPP_APP_SECRET;
-  if (envSecret || options.signatureHeader) {
-    const secretToUse = envSecret || 'whatsapp-test-secret';
-    const raw = options.rawBody ?? JSON.stringify(body);
-    if (!verifyWhatsappSignature(raw, options.signatureHeader, secretToUse)) {
-      throw new HttpError(401, 'Invalid WhatsApp X-Hub-Signature-256 header.');
-    }
-  }
-
-  interface ExtractedWaMessage {
-    externalMessageId: string;
-    fromPhone: string;
-    toPhone: string;
-    text: string;
-    timestampIso: string;
-    companyId?: string;
-  }
-
-  const extracted: ExtractedWaMessage[] = [];
-
-  if (Array.isArray(body.entry)) {
-    for (const entry of body.entry as Array<Record<string, unknown>>) {
-      const changes = Array.isArray(entry.changes)
-        ? (entry.changes as Array<Record<string, unknown>>)
-        : [];
-      for (const change of changes) {
-        const value = (change.value as Record<string, unknown> | undefined) ?? {};
-        const metadata = (value.metadata as Record<string, unknown> | undefined) ?? {};
-        const displayPhone = String(
-          metadata.display_phone_number ?? metadata.phone_number_id ?? ''
-        );
-        const messages = Array.isArray(value.messages)
-          ? (value.messages as Array<Record<string, unknown>>)
-          : [];
-        for (const m of messages) {
-          const textObj = (m.text as Record<string, unknown> | undefined) ?? {};
-          const bodyText = String(textObj.body ?? m.body ?? '').trim();
-          const ts = m.timestamp
-            ? new Date(Number(m.timestamp) * 1000).toISOString()
-            : new Date().toISOString();
-          extracted.push({
-            externalMessageId: String(m.id ?? '').trim(),
-            fromPhone: normalizeE164Phone(String(m.from ?? '')),
-            toPhone: normalizeE164Phone(displayPhone),
-            text: bodyText,
-            timestampIso: ts,
-            companyId: typeof body.companyId === 'string' ? body.companyId : undefined,
-          });
-        }
-      }
-    }
-  } else if (body.from || body.sender || body.text || body.body) {
-    extracted.push({
-      externalMessageId: String(body.externalMessageId ?? body.id ?? '').trim(),
-      fromPhone: normalizeE164Phone(String(body.from ?? body.sender ?? '')),
-      toPhone: normalizeE164Phone(String(body.to ?? body.recipient ?? '')),
-      text: String(body.text ?? body.body ?? '').trim(),
-      timestampIso: new Date().toISOString(),
-      companyId: typeof body.companyId === 'string' ? body.companyId : undefined,
-    });
-  }
-
-  let ingested = 0;
-  let deduplicated = 0;
-  const communicationIds: string[] = [];
-
-  for (const msg of extracted) {
-    const companyId = resolveTenantForWebhook(
-      db,
-      'whatsapp',
-      msg.companyId,
-      msg.toPhone,
-      msg.fromPhone
-    );
-
-    if (msg.externalMessageId) {
-      const dup = db
-        .prepare(
-          "SELECT id FROM communications WHERE company_id = ? AND provider = 'whatsapp' AND external_message_id = ?"
-        )
-        .get(companyId, msg.externalMessageId) as { id: string } | undefined;
-      if (dup) {
-        deduplicated++;
-        continue;
-      }
-    }
-
-    const contact = resolveContactByPhone(db, companyId, msg.fromPhone);
-    const id = createId('com');
-    const nowIso = new Date().toISOString();
-
-    db.prepare(
-      `INSERT INTO communications (
-        id, company_id, tenant_id, contact_id, deal_id, channel, provider, direction,
-        external_message_id, thread_id, subject, body, body_text, body_html,
-        sender, recipient, provider_message_id, status, sent_at, occurred_at, created_at
-      ) VALUES (?, ?, ?, ?, NULL, 'whatsapp', 'whatsapp', 'inbound', ?, ?, ?, ?, ?, '', ?, ?, ?, 'received', ?, ?, ?)`
-    ).run(
-      id,
-      companyId,
-      companyId,
-      contact?.id ?? null,
-      msg.externalMessageId,
-      msg.fromPhone,
-      `WhatsApp from ${contact?.full_name ?? msg.fromPhone}`,
-      msg.text,
-      msg.text,
-      msg.fromPhone,
-      msg.toPhone || '+10000000000',
-      msg.externalMessageId,
-      msg.timestampIso,
-      msg.timestampIso,
-      nowIso
-    );
-
-    ingested++;
-    communicationIds.push(id);
-  }
-
-  return { ok: true, ingested, deduplicated, communicationIds };
-}
-
 export function getContactTimeline(
   db: DatabaseSync,
   companyId: string,
@@ -1900,8 +1734,8 @@ export async function sendContactCommunication(
   auth: { user: UserProfile; company: Company },
   contactId: string,
   payload: {
-    channel?: 'email' | 'whatsapp';
-    provider?: 'gmail' | 'outlook' | 'whatsapp' | 'internal';
+    channel?: 'email';
+    provider?: 'gmail' | 'outlook' | 'internal';
     subject?: string;
     body?: string;
     dealId?: string;
@@ -1923,14 +1757,12 @@ export async function sendContactCommunication(
     throw new HttpError(404, 'CRM contact not found in your company.');
   }
 
-  const channel = payload.channel === 'whatsapp' ? 'whatsapp' : 'email';
   const bodyText = String(payload.body ?? '').trim();
   if (!bodyText) {
     throw new HttpError(400, 'Message body cannot be empty.');
   }
 
-  let provider: string =
-    payload.provider ?? (channel === 'whatsapp' ? 'whatsapp' : 'gmail');
+  let provider: string = payload.provider ?? 'gmail';
 
   // If a matching integration connection exists for this tenant, automatically validate/refresh its token
   const conn = db
@@ -1951,15 +1783,9 @@ export async function sendContactCommunication(
     provider = conn.provider;
   }
 
-  const recipientAddress =
-    channel === 'whatsapp'
-      ? normalizeE164Phone(contact.phone) || contact.phone || contact.email
-      : contact.email;
-
-  const subject =
-    channel === 'whatsapp'
-      ? `WhatsApp to ${contact.full_name}`
-      : String(payload.subject ?? `Message to ${contact.full_name}`).trim();
+  const recipientAddress = contact.email;
+  const subject = String(payload.subject ?? `Message to ${contact.full_name}`).trim();
+  const channel = 'email';
 
   const id = createId('com');
   const externalMessageId = `out_${provider}_${crypto.randomBytes(8).toString('hex')}`;
