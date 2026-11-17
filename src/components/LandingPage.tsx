@@ -689,7 +689,7 @@ export function LandingPage({
                   <div className="p-5 rounded-xl bg-white border border-slate-200 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
                       <div>
-                        <span className="font-mono text-[11px] font-bold text-[#2563EB] uppercase">INVOICE PREVIEW</span>
+                        <span className="font-mono text-xs font-bold text-[#2563EB] uppercase">INVOICE PREVIEW</span>
                         <h4 className="font-bold text-base text-slate-900">INV-2026-0089 · Sovereign Enterprise Ltd</h4>
                       </div>
                       <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-mono font-bold">
@@ -716,7 +716,7 @@ export function LandingPage({
                       </div>
                     </div>
 
-                    <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-600">
+                    <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-600">
                       <span>Digital Seal: RSA-SHA256 (X.509 Validated)</span>
                       <span>Peppol UBL 2.1 Ready</span>
                       <span className="text-emerald-700 font-bold">MATCHES AUDIT LOG</span>

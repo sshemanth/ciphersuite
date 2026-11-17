@@ -1,0 +1,93 @@
+/* Shared screen scale for the signed-in application. Printed documents retain their own sizing. */
+.app-interface {
+  --app-sidebar-width: 17rem;
+  --app-caption: var(--text-xs);
+  --app-body: var(--text-sm);
+  --app-control: calc(var(--spacing) * 11);
+  font-size: var(--app-body);
+  line-height: 1.5;
+}
+@media (min-width: 1280px) {
+  .app-interface { --app-sidebar-width: 18rem; }
+}
+@media screen {
+  .app-interface main { min-width: 0; }
+  .app-interface :is(.workspace-heading, .stitch-page-header) { gap: calc(var(--spacing) * 5); flex-wrap: wrap; align-items: center; }
+  .app-interface :is(.workspace-heading h1, .stitch-page-header h1) { font-size: var(--text-3xl); line-height: 1.25; font-weight: var(--font-weight-bold); letter-spacing: -.025em; }
+  .app-interface :is(.workspace-heading p, .stitch-page-header p) { font-size: var(--app-body); line-height: 1.6; margin-top: calc(var(--spacing) * 2); }
+  .app-interface .workspace-eyebrow { font-size: var(--app-caption); font-weight: var(--font-weight-bold); letter-spacing: .08em; }
+  .app-interface .workspace-heading-actions { flex-wrap: wrap; gap: calc(var(--spacing) * 3); }
+  .app-interface :is(.cs-button, .stitch-button, .workspace-heading .cs-button) { font-size: var(--app-body) !important; min-height: var(--app-control); padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 4); line-height: 1.4; }
+  .app-interface :is(.cs-button, .stitch-button) > svg { width: 1.125rem; height: 1.125rem; flex-shrink: 0; }
+  .app-interface :is(.workspace-stat-top, .workspace-record-summary span, .stitch-metric > div > span) { font-size: var(--app-caption); line-height: 1.5; font-weight: var(--font-weight-semibold); color: var(--color-slate-600); }
+  .app-interface :is(.workspace-stat > strong, .workspace-record-summary strong, .stitch-metric > strong) { font-size: var(--text-4xl); font-weight: var(--font-weight-bold); line-height: 1.2; letter-spacing: -.025em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .app-interface :is(.workspace-stat > small, .workspace-record-summary small, .stitch-metric > small) { font-size: var(--app-body); line-height: 1.5; color: var(--color-slate-500); }
+  .app-interface :is(.workspace-stat, .stitch-metric) { padding: calc(var(--spacing) * 6); min-width: 0; }
+  .app-interface .workspace-record-summary > div { min-width: 0; padding: calc(var(--spacing) * 6); }
+  .app-interface :is(.workspace-panel-heading h2, .stitch-panel-heading h2, .workspace-workflow-builder > h2, .workspace-record-card h3) { font-size: var(--text-lg); font-weight: var(--font-weight-semibold); line-height: 1.4; }
+  .app-interface :is(.workspace-panel-heading p, .stitch-panel-heading p, .workspace-record-card p, .workspace-record-card dl > div, .workspace-record-card dt, .workspace-record-card dd > span) { font-size: var(--app-body); line-height: 1.5; }
+  .app-interface :is(.workspace-record-actions, .workspace-record-toolbar, .workspace-record-viewbar) { gap: calc(var(--spacing) * 4); flex-wrap: wrap; align-items: center; }
+  .app-interface :is(.workspace-record-toolbar [role=tab], .workspace-record-viewbar button, .workspace-actions-menu > summary, .workspace-actions-menu > div > a, .workspace-actions-menu > div > button) { font-size: var(--app-body); min-height: var(--app-control); padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3.5); display: inline-flex; align-items: center; gap: calc(var(--spacing) * 2); }
+  .app-interface .workspace-actions-menu > div { top: calc(100% + calc(var(--spacing) * 2)); z-index: 40; }
+  .app-interface .workspace-record-viewbar { font-size: var(--app-body); }
+  .app-interface :is(.workspace-record-toolbar input, .workspace-workflow-builder input, .workspace-workflow-builder select) { min-height: var(--app-control); font-size: var(--app-body); }
+  .app-interface .workspace-workflow-builder label { font-size: var(--app-body); font-weight: 600; }
+  .app-interface :is(.workspace-record-actions, .workspace-automation) :is(button.h-8, button.h-9, a.h-9) { min-height: var(--app-control); height: auto; font-size: var(--app-body); }
+  .app-interface :is(.workspace-record-actions, .workspace-record-toolbar) svg { flex-shrink: 0; }
+  .app-interface :is(.workspace-record-grid, .workspace-stats) { gap: calc(var(--spacing) * 5); }
+  .app-interface table th { font-size: var(--app-caption); line-height: 1.5; color: var(--color-slate-600); font-weight: var(--font-weight-bold); }
+  .app-interface table td { font-size: var(--app-body); line-height: 1.5; }
+  .app-interface :is(button, a, input, select, textarea, summary):focus-visible { outline: 2px solid var(--color-indigo-500); outline-offset: 3px; }
+}
+@media screen and (max-width: 767px) {
+  .app-interface :is(.workspace-stat, .stitch-metric, .workspace-record-summary > div) { padding: calc(var(--spacing) * 4); }
+  .app-interface .workspace-record-summary { grid-template-columns: 1fr; }
+  .app-interface .workspace-record-summary > div { border-right: 0; border-bottom: 1px solid var(--color-slate-200); }
+  .app-interface :is(.workspace-stat > strong, .workspace-record-summary strong, .stitch-metric > strong) { font-size: var(--text-3xl); }
+  .app-interface .workspace-heading-actions { width: 100%; }
+  .app-interface .workspace-record-toolbar > div { max-width: 100%; }
+  .app-interface .workspace-stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+}
+@media screen {
+  .app-interface .stitch-sales-summary span { font-size: var(--app-body); line-height: 1.5; }
+  .app-interface .stitch-sales-summary strong { font-size: var(--text-4xl); font-weight: var(--font-weight-bold); line-height: 1.2; }
+  .app-interface :is(.stitch-sales-toolbar select, .stitch-search, .stitch-segment button, .stitch-tabs button) { min-height: var(--app-control); font-size: var(--app-body); }
+  .app-interface .stitch-search input { font-size: var(--app-body); }
+  .app-interface .stitch-deal-board { grid-auto-columns: 16rem; gap: calc(var(--spacing) * 4); }
+  .app-interface .stitch-deal-column h2 { font-size: var(--text-sm); font-weight: var(--font-weight-semibold); }
+  .app-interface .stitch-deal { padding: calc(var(--spacing) * 4); }
+  .app-interface .stitch-deal > strong { font-size: var(--text-base); line-height: 1.5; }
+  .app-interface .stitch-deal > b { font-size: var(--text-lg); }
+  .app-interface :is(.stitch-deal > div:first-child, .stitch-deal-owner small, .stitch-deal-close, .stitch-column-total, .stitch-column-empty, .stitch-caption) { font-size: var(--app-caption); line-height: 1.5; }
+  .app-interface .stitch-deal-table :is(th, td) { font-size: var(--app-body) !important; }
+  .app-interface .stitch-header-actions { flex-wrap: wrap; gap: calc(var(--spacing) * 3); }
+  .app-interface .stitch-deal-quick-actions button { min-height: var(--app-control); }
+}
+@media screen and (max-width: 1100px) {
+  .app-interface .stitch-sales-layout.has-detail { grid-template-columns: minmax(0, 1fr); }
+}
+/* One rhythm for controls across departments, settings, drawers and chat. */
+@media screen {
+  .app-interface :is(button.h-8, button.h-9, a.h-8, a.h-9, input.h-8, input.h-9, select.h-8, select.h-9) {
+    min-height: var(--app-control);
+    height: auto;
+  }
+  .app-interface button:is(.w-8, .w-9) {
+    min-width: var(--app-control);
+  }
+  .app-interface main :is(.workspace-page, .cs-records, .stitch-page) {
+    line-height: var(--text-sm--line-height);
+  }
+  .app-interface :is(.workspace-heading, .workspace-panel-heading, .workspace-record-toolbar, .stitch-page-header, .stitch-sales-toolbar) {
+    row-gap: calc(var(--spacing) * 4);
+  }
+  .app-interface :is(.workspace-panel-heading h2, .stitch-panel-heading h2) {
+    overflow-wrap: anywhere;
+  }
+  .app-interface .stitch-sales-summary > div { min-width: 0; }
+  .app-interface .stitch-sales-summary strong { overflow-wrap: anywhere; }
+}
+@media screen and (max-width: 767px) {
+  .app-interface :is(.workspace-heading h1, .stitch-page-header h1) { font-size: var(--text-2xl); }
+  .app-interface .stitch-sales-toolbar > .stitch-segment { margin-left: 0; }
+}

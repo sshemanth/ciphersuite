@@ -173,7 +173,7 @@ export function BizRecordModal({
           {error && (
             <div
               role="alert"
-              className="px-3.5 py-2.5 rounded-lg border border-red-300 bg-red-50 text-xs font-semibold text-red-800"
+              className="px-3.5 py-2.5 rounded-lg border border-red-300 bg-red-50 text-sm font-semibold text-red-800"
             >
               {error}
             </div>
@@ -188,7 +188,7 @@ export function BizRecordModal({
             >
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-sky-600" />
-                <span className="text-xs font-bold text-sky-950">
+                <span className="text-sm font-bold text-sky-950">
                   ✨ Auto-Fill Form from Messy File or Text
                 </span>
               </div>
@@ -201,7 +201,7 @@ export function BizRecordModal({
 
             {autoFillExpanded && (
               <div className="p-3.5 pt-0 space-y-2.5 border-t border-sky-100 mt-1">
-                <p className="text-xs text-slate-700">
+                <p className="text-sm text-slate-700">
                   Paste an unformatted email line, WhatsApp receipt, or drop a file to automatically populate this form.
                 </p>
                 <textarea
@@ -209,7 +209,7 @@ export function BizRecordModal({
                   value={autoFillSnippet}
                   onChange={(e) => setAutoFillSnippet(e.target.value)}
                   placeholder="Paste messy snippet or note here (e.g. Client: Apex | Amount: $14,000 | Date: 15/12/2026)..."
-                  className="w-full rounded-lg border border-slate-300 bg-white p-2 text-xs font-mono text-slate-900 focus:outline-none focus:ring-1 focus:ring-sky-500 resize-none"
+                  className="w-full rounded-lg border border-slate-300 bg-white p-2 text-sm font-mono text-slate-900 focus:outline-none focus:ring-1 focus:ring-sky-500 resize-none"
                 />
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -225,7 +225,7 @@ export function BizRecordModal({
                     <button
                       type="button"
                       onClick={() => autoFillFileInputRef.current?.click()}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 cursor-pointer shadow-2xs"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-800 cursor-pointer shadow-2xs"
                     >
                       <UploadCloud className="w-3.5 h-3.5 text-slate-500" />
                       <span>Attach File</span>
@@ -235,7 +235,7 @@ export function BizRecordModal({
                     type="button"
                     onClick={handleAutoFill}
                     disabled={autoFillLoading || !autoFillSnippet.trim()}
-                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-semibold disabled:opacity-50 cursor-pointer shadow-2xs transition-all"
+                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold disabled:opacity-50 cursor-pointer shadow-2xs transition-all"
                   >
                     <Sparkles className={`w-3.5 h-3.5 ${autoFillLoading ? 'animate-spin' : ''}`} />
                     <span>{autoFillLoading ? 'Auto-Filling...' : 'Auto-Fill Fields'}</span>
@@ -248,7 +248,7 @@ export function BizRecordModal({
           {autoFillSuccess && (
             <div
               role="status"
-              className="px-3.5 py-2 rounded-lg border border-emerald-300 bg-emerald-50 text-xs font-semibold text-emerald-900 flex items-center gap-2"
+              className="px-3.5 py-2 rounded-lg border border-emerald-300 bg-emerald-50 text-sm font-semibold text-emerald-900 flex items-center gap-2"
             >
               <Check className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>{autoFillSuccess}</span>
@@ -261,7 +261,7 @@ export function BizRecordModal({
 
             return (
               <div key={field.key}>
-                <label htmlFor={inputId} className="block text-xs font-bold text-slate-900 mb-1">
+                <label htmlFor={inputId} className="block text-sm font-bold text-slate-900 mb-1">
                   {field.label}
                 </label>
                 {field.type === 'select' ? (
@@ -319,7 +319,7 @@ export function BizRecordModal({
             <button
               type="submit"
               disabled={saving}
-              className="btn-rainbow h-9 px-4 rounded-xl disabled:opacity-50 text-white text-xs font-bold shadow-xs hover:shadow-md cursor-pointer transition-all"
+              className="btn-rainbow h-9 px-4 rounded-xl disabled:opacity-50 text-white text-sm font-bold shadow-xs hover:shadow-md cursor-pointer transition-all"
             >
               {saving ? 'Saving…' : initialRecord ? 'Save changes' : `Create ${entity.singularLabel.toLowerCase()}`}
             </button>

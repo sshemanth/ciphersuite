@@ -194,7 +194,7 @@ export function ContactPaymentModal({
             <div>
               <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
                 <span>Enterprise Consultation &amp; Inquiry</span>
-                <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-[#10B981]/20 text-[#34D399] border border-[#34D399]/30 font-semibold uppercase">
+                <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-[#10B981]/20 text-[#34D399] border border-[#34D399]/30 font-semibold uppercase">
                   Verified Contact
                 </span>
               </h2>
@@ -297,7 +297,7 @@ export function ContactPaymentModal({
                     <div>
                       <span className="font-semibold text-[#0F2A4A] block">Business Headquarters</span>
                       <span className="text-[#64748B] block">Enterprise software engineering &amp; cloud architecture</span>
-                      <span className="text-[#64748B] font-mono text-[11px]">Sydney, New South Wales</span>
+                      <span className="text-[#64748B] font-mono text-xs">Sydney, New South Wales</span>
                     </div>
                   </div>
 
@@ -372,7 +372,7 @@ export function ContactPaymentModal({
                         }`}
                       />
                       {fieldErrors.name && (
-                        <p className="text-[11px] text-red-600 mt-1 font-medium flex items-center gap-1">
+                        <p className="text-xs text-red-600 mt-1 font-medium flex items-center gap-1">
                           <AlertCircle className="w-3 h-3 shrink-0" />
                           <span>{fieldErrors.name}</span>
                         </p>
@@ -398,7 +398,7 @@ export function ContactPaymentModal({
                         }`}
                       />
                       {fieldErrors.email && (
-                        <p className="text-[11px] text-red-600 mt-1 font-medium flex items-center gap-1">
+                        <p className="text-xs text-red-600 mt-1 font-medium flex items-center gap-1">
                           <AlertCircle className="w-3 h-3 shrink-0" />
                           <span>{fieldErrors.email}</span>
                         </p>
@@ -426,7 +426,7 @@ export function ContactPaymentModal({
                         }`}
                       />
                       {fieldErrors.companyName && (
-                        <p className="text-[11px] text-red-600 mt-1 font-medium flex items-center gap-1">
+                        <p className="text-xs text-red-600 mt-1 font-medium flex items-center gap-1">
                           <AlertCircle className="w-3 h-3 shrink-0" />
                           <span>{fieldErrors.companyName}</span>
                         </p>
@@ -452,7 +452,7 @@ export function ContactPaymentModal({
                         }`}
                       />
                       {fieldErrors.phone && (
-                        <p className="text-[11px] text-red-600 mt-1 font-medium flex items-center gap-1">
+                        <p className="text-xs text-red-600 mt-1 font-medium flex items-center gap-1">
                           <AlertCircle className="w-3 h-3 shrink-0" />
                           <span>{fieldErrors.phone}</span>
                         </p>
@@ -479,7 +479,7 @@ export function ContactPaymentModal({
                       }`}
                     />
                     {fieldErrors.message && (
-                      <p className="text-[11px] text-red-600 mt-1 font-medium flex items-center gap-1">
+                      <p className="text-xs text-red-600 mt-1 font-medium flex items-center gap-1">
                         <AlertCircle className="w-3 h-3 shrink-0" />
                         <span>{fieldErrors.message}</span>
                       </p>
@@ -502,7 +502,7 @@ export function ContactPaymentModal({
                         </>
                       )}
                     </button>
-                    <p className="text-center font-mono text-[10px] text-[#64748B] mt-2">
+                    <p className="text-center font-mono text-xs text-[#64748B] mt-2">
                       Verified Enterprise Contact • Direct Architect Follow-Up
                     </p>
                   </div>

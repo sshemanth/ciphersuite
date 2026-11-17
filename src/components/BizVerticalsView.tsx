@@ -803,7 +803,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
 
               {verticalExportMenuOpen && (
                 <div className="absolute right-0 mt-1.5 w-60 rounded-xl bg-white border border-slate-200 shadow-xl py-1.5 z-40 text-xs divide-y divide-slate-100">
-                  <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  <div className="px-3 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-wider">
                     Download {getActiveVerticalTarget().label}
                   </div>
                   <div className="py-1">
@@ -816,7 +816,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                         <span className="w-2 h-2 rounded-full bg-red-500" />
                         <span>High-Res PDF Report</span>
                       </span>
-                      <span className="font-mono text-[10px] text-slate-400 font-bold">.pdf · 300 DPI</span>
+                      <span className="font-mono text-xs text-slate-400 font-bold">.pdf · 300 DPI</span>
                     </button>
                     <button
                       type="button"
@@ -827,7 +827,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                         <span className="w-2 h-2 rounded-full bg-emerald-600" />
                         <span>Excel Spreadsheet</span>
                       </span>
-                      <span className="font-mono text-[10px] text-slate-400 font-bold">.xls</span>
+                      <span className="font-mono text-xs text-slate-400 font-bold">.xls</span>
                     </button>
                     <button
                       type="button"
@@ -838,7 +838,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                         <span className="w-2 h-2 rounded-full bg-blue-600" />
                         <span>Word Document</span>
                       </span>
-                      <span className="font-mono text-[10px] text-slate-400 font-bold">.doc</span>
+                      <span className="font-mono text-xs text-slate-400 font-bold">.doc</span>
                     </button>
                     <button
                       type="button"
@@ -849,7 +849,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                         <span className="w-2 h-2 rounded-full bg-sky-600" />
                         <span>CSV Spreadsheet</span>
                       </span>
-                      <span className="font-mono text-[10px] text-slate-400 font-bold">.csv</span>
+                      <span className="font-mono text-xs text-slate-400 font-bold">.csv</span>
                     </button>
                   </div>
                   <div className="py-1">
@@ -862,7 +862,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                         <span className="w-2 h-2 rounded-full bg-amber-500" />
                         <span>Structured JSON Data</span>
                       </span>
-                      <span className="font-mono text-[10px] text-slate-400 font-bold">.json</span>
+                      <span className="font-mono text-xs text-slate-400 font-bold">.json</span>
                     </button>
                     <button
                       type="button"
@@ -873,7 +873,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                         <span className="w-2 h-2 rounded-full bg-purple-500" />
                         <span>Printable HTML Report</span>
                       </span>
-                      <span className="font-mono text-[10px] text-slate-400 font-bold">.html</span>
+                      <span className="font-mono text-xs text-slate-400 font-bold">.html</span>
                     </button>
                     <button
                       type="button"
@@ -884,7 +884,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                         <span className="w-2 h-2 rounded-full bg-slate-600" />
                         <span>Markdown Table</span>
                       </span>
-                      <span className="font-mono text-[10px] text-slate-400 font-bold">.md</span>
+                      <span className="font-mono text-xs text-slate-400 font-bold">.md</span>
                     </button>
                     <button
                       type="button"
@@ -895,7 +895,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                         <span className="w-2 h-2 rounded-full bg-teal-600" />
                         <span>SQL INSERT Script</span>
                       </span>
-                      <span className="font-mono text-[10px] text-slate-400 font-bold">.sql</span>
+                      <span className="font-mono text-xs text-slate-400 font-bold">.sql</span>
                     </button>
                   </div>
                 </div>
@@ -1014,10 +1014,10 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                 <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
                   <div>
                     <div className="flex items-center gap-2 mb-1.5">
-                      <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold flex items-center justify-center">1</span>
+                      <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-center">1</span>
                       <span className="text-xs font-bold text-slate-900">Browse or Add Units</span>
                     </div>
-                    <p className="text-[11px] text-slate-600 leading-snug">
+                    <p className="text-xs text-slate-600 leading-snug">
                       Review towers, flat inventory, carpet area sq.ft., and base pricing.
                     </p>
                   </div>
@@ -1028,7 +1028,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                         setActiveSuiteTab('real_estate');
                         setReSubTab('units');
                       }}
-                      className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-2 py-1 rounded"
+                      className="text-xs font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-2 py-1 rounded"
                     >
                       View Units →
                     </button>
@@ -1036,7 +1036,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                       <button
                         type="button"
                         onClick={() => setAddUnitModalOpen(true)}
-                        className="text-[11px] font-bold text-slate-700 hover:text-slate-900 px-2 py-1 rounded hover:bg-slate-100"
+                        className="text-xs font-bold text-slate-700 hover:text-slate-900 px-2 py-1 rounded hover:bg-slate-100"
                       >
                         + Add Unit
                       </button>
@@ -1047,10 +1047,10 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                 <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
                   <div>
                     <div className="flex items-center gap-2 mb-1.5">
-                      <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold flex items-center justify-center">2</span>
+                      <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-center">2</span>
                       <span className="text-xs font-bold text-slate-900">Register Broker Leads</span>
                     </div>
-                    <p className="text-[11px] text-slate-600 leading-snug">
+                    <p className="text-xs text-slate-600 leading-snug">
                       Record channel partner prospective buyers and calculate brokerage commission.
                     </p>
                   </div>
@@ -1061,7 +1061,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                         setActiveSuiteTab('real_estate');
                         setReSubTab('leads');
                       }}
-                      className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-2 py-1 rounded"
+                      className="text-xs font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-2 py-1 rounded"
                     >
                       Go to Broker Leads →
                     </button>
@@ -1071,10 +1071,10 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                 <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
                   <div>
                     <div className="flex items-center gap-2 mb-1.5">
-                      <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold flex items-center justify-center">3</span>
+                      <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-center">3</span>
                       <span className="text-xs font-bold text-slate-900">Payments &amp; Cost Sheets</span>
                     </div>
-                    <p className="text-[11px] text-slate-600 leading-snug">
+                    <p className="text-xs text-slate-600 leading-snug">
                       Inspect buyer milestone schedules and 1-click print official quotation cost sheets.
                     </p>
                   </div>
@@ -1085,7 +1085,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                         setActiveSuiteTab('real_estate');
                         setReSubTab('schedules');
                       }}
-                      className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-2 py-1 rounded"
+                      className="text-xs font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-2 py-1 rounded"
                     >
                       Payment Schedules →
                     </button>
@@ -1095,10 +1095,10 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                 <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
                   <div>
                     <div className="flex items-center gap-2 mb-1.5">
-                      <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold flex items-center justify-center">4</span>
+                      <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-center">4</span>
                       <span className="text-xs font-bold text-slate-900">Custom Schema &amp; Templates</span>
                     </div>
-                    <p className="text-[11px] text-slate-600 leading-snug">
+                    <p className="text-xs text-slate-600 leading-snug">
                       Configure custom real estate fields and branded handover agreement templates.
                     </p>
                   </div>
@@ -1106,7 +1106,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                     <button
                       type="button"
                       onClick={() => setActiveSuiteTab('customizer')}
-                      className="text-[11px] font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 px-2 py-1 rounded cursor-pointer"
+                      className="text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 px-2 py-1 rounded cursor-pointer"
                     >
                       Open Customizer →
                     </button>
@@ -1118,10 +1118,10 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                 <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
                   <div>
                     <div className="flex items-center gap-2 mb-1.5">
-                      <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold flex items-center justify-center">1</span>
+                      <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold flex items-center justify-center">1</span>
                       <span className="text-xs font-bold text-slate-900">Review BOQ Materials</span>
                     </div>
-                    <p className="text-[11px] text-slate-600 leading-snug">
+                    <p className="text-xs text-slate-600 leading-snug">
                       Inspect structural materials (Concrete, Steel, PCC) and site store stock.
                     </p>
                   </div>
@@ -1132,7 +1132,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                         setActiveSuiteTab('construction');
                         setConstSubTab('boq');
                       }}
-                      className="text-[11px] font-bold text-amber-700 hover:text-amber-900 bg-amber-50 px-2 py-1 rounded"
+                      className="text-xs font-bold text-amber-700 hover:text-amber-900 bg-amber-50 px-2 py-1 rounded"
                     >
                       View BOQ →
                     </button>
@@ -1140,7 +1140,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                       <button
                         type="button"
                         onClick={() => setAddBoqModalOpen(true)}
-                        className="text-[11px] font-bold text-slate-700 hover:text-slate-900 px-2 py-1 rounded hover:bg-slate-100"
+                        className="text-xs font-bold text-slate-700 hover:text-slate-900 px-2 py-1 rounded hover:bg-slate-100"
                       >
                         + Add BOQ
                       </button>
@@ -1151,10 +1151,10 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                 <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
                   <div>
                     <div className="flex items-center gap-2 mb-1.5">
-                      <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold flex items-center justify-center">2</span>
+                      <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold flex items-center justify-center">2</span>
                       <span className="text-xs font-bold text-slate-900">Daily Site Progress (DPR)</span>
                     </div>
-                    <p className="text-[11px] text-slate-600 leading-snug">
+                    <p className="text-xs text-slate-600 leading-snug">
                       Submit site execution, labour muster roll, weather, and photos daily.
                     </p>
                   </div>
@@ -1165,7 +1165,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                         setActiveSuiteTab('construction');
                         setConstSubTab('dpr');
                       }}
-                      className="text-[11px] font-bold text-amber-700 hover:text-amber-900 bg-amber-50 px-2 py-1 rounded"
+                      className="text-xs font-bold text-amber-700 hover:text-amber-900 bg-amber-50 px-2 py-1 rounded"
                     >
                       Log Progress →
                     </button>
@@ -1175,10 +1175,10 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                 <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
                   <div>
                     <div className="flex items-center gap-2 mb-1.5">
-                      <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold flex items-center justify-center">3</span>
+                      <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold flex items-center justify-center">3</span>
                       <span className="text-xs font-bold text-slate-900">Contractor Bills (RA)</span>
                     </div>
-                    <p className="text-[11px] text-slate-600 leading-snug">
+                    <p className="text-xs text-slate-600 leading-snug">
                       Certify measurement sheets with automatic 5% retention deductions.
                     </p>
                   </div>
@@ -1189,7 +1189,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                         setActiveSuiteTab('construction');
                         setConstSubTab('ra_bills');
                       }}
-                      className="text-[11px] font-bold text-amber-700 hover:text-amber-900 bg-amber-50 px-2 py-1 rounded"
+                      className="text-xs font-bold text-amber-700 hover:text-amber-900 bg-amber-50 px-2 py-1 rounded"
                     >
                       Review RA Bills →
                     </button>
@@ -1199,10 +1199,10 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                 <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
                   <div>
                     <div className="flex items-center gap-2 mb-1.5">
-                      <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold flex items-center justify-center">4</span>
+                      <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold flex items-center justify-center">4</span>
                       <span className="text-xs font-bold text-slate-900">Drawings &amp; Custom Fields</span>
                     </div>
-                    <p className="text-[11px] text-slate-600 leading-snug">
+                    <p className="text-xs text-slate-600 leading-snug">
                       Track architect inspection checklists and custom bill of quantity fields.
                     </p>
                   </div>
@@ -1213,14 +1213,14 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                         setActiveSuiteTab('construction');
                         setConstSubTab('rfis');
                       }}
-                      className="text-[11px] font-bold text-amber-700 hover:text-amber-900 bg-amber-50 px-2 py-1 rounded cursor-pointer"
+                      className="text-xs font-bold text-amber-700 hover:text-amber-900 bg-amber-50 px-2 py-1 rounded cursor-pointer"
                     >
                       Drawings RFIs →
                     </button>
                     <button
                       type="button"
                       onClick={() => setActiveSuiteTab('customizer')}
-                      className="text-[11px] font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 px-2 py-1 rounded cursor-pointer"
+                      className="text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 px-2 py-1 rounded cursor-pointer"
                     >
                       Customizer →
                     </button>
@@ -1232,10 +1232,10 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                 <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
                   <div>
                     <div className="flex items-center gap-2 mb-1.5">
-                      <span className="w-5 h-5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-bold flex items-center justify-center">1</span>
+                      <span className="w-5 h-5 rounded-full bg-sky-100 text-sky-800 text-xs font-bold flex items-center justify-center">1</span>
                       <span className="text-xs font-bold text-slate-900">Choose Business Category</span>
                     </div>
-                    <p className="text-[11px] text-slate-600 leading-snug">
+                    <p className="text-xs text-slate-600 leading-snug">
                       Tailor your workspace to Real Estate, Construction, or General Services.
                     </p>
                   </div>
@@ -1243,7 +1243,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                     <button
                       type="button"
                       onClick={() => setChangeCategoryModalOpen(true)}
-                      className="text-[11px] font-bold text-sky-700 hover:text-sky-900 bg-sky-50 px-2 py-1 rounded"
+                      className="text-xs font-bold text-sky-700 hover:text-sky-900 bg-sky-50 px-2 py-1 rounded"
                     >
                       Change Category →
                     </button>
@@ -1253,10 +1253,10 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                 <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
                   <div>
                     <div className="flex items-center gap-2 mb-1.5">
-                      <span className="w-5 h-5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-bold flex items-center justify-center">2</span>
+                      <span className="w-5 h-5 rounded-full bg-sky-100 text-sky-800 text-xs font-bold flex items-center justify-center">2</span>
                       <span className="text-xs font-bold text-slate-900">Custom Fields &amp; Templates</span>
                     </div>
-                    <p className="text-[11px] text-slate-600 leading-snug">
+                    <p className="text-xs text-slate-600 leading-snug">
                       Add custom business attributes and brand your document print templates.
                     </p>
                   </div>
@@ -1264,7 +1264,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                     <button
                       type="button"
                       onClick={() => setActiveSuiteTab('customizer')}
-                      className="text-[11px] font-bold text-sky-700 hover:text-sky-900 bg-sky-50 px-2 py-1 rounded cursor-pointer"
+                      className="text-xs font-bold text-sky-700 hover:text-sky-900 bg-sky-50 px-2 py-1 rounded cursor-pointer"
                     >
                       Open Customizer →
                     </button>
@@ -1430,7 +1430,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                             <span className="font-mono text-xs font-bold text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-300">
                               {unit.tower_name} · Fl {unit.floor_number}
                             </span>
-                            <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold border ${badgeColor}`}>
+                            <span className={`px-2 py-0.5 rounded text-xs font-mono font-bold border ${badgeColor}`}>
                               {unit.status}
                             </span>
                           </div>
@@ -1460,13 +1460,13 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                               </div>
                             )}
                             {Boolean(custom.facing) && (
-                              <div className="flex justify-between text-[11px]">
+                              <div className="flex justify-between text-xs">
                                 <span className="text-slate-500">Facing:</span>
                                 <span className="font-medium text-slate-800">{String(custom.facing)}</span>
                               </div>
                             )}
                             {Boolean(custom.rera_carpet_id) && (
-                              <div className="flex justify-between text-[11px]">
+                              <div className="flex justify-between text-xs">
                                 <span className="text-slate-500">RERA ID:</span>
                                 <span className="font-mono text-slate-800">{String(custom.rera_carpet_id)}</span>
                               </div>
@@ -1490,7 +1490,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                                 <button
                                   type="button"
                                   onClick={() => handleUpdateUnitStatus(unit.id, 'Available')}
-                                  className="h-6 px-1 rounded text-[10px] font-semibold bg-emerald-100 hover:bg-emerald-200 text-emerald-900 cursor-pointer"
+                                  className="h-6 px-1 rounded text-xs font-semibold bg-emerald-100 hover:bg-emerald-200 text-emerald-900 cursor-pointer"
                                 >
                                   Mark Avail
                                 </button>
@@ -1499,7 +1499,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                                 <button
                                   type="button"
                                   onClick={() => handleUpdateUnitStatus(unit.id, 'Blocked')}
-                                  className="h-6 px-1 rounded text-[10px] font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 cursor-pointer"
+                                  className="h-6 px-1 rounded text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 cursor-pointer"
                                 >
                                   Mark Block
                                 </button>
@@ -1508,7 +1508,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                                 <button
                                   type="button"
                                   onClick={() => handleUpdateUnitStatus(unit.id, 'Booked')}
-                                  className="h-6 px-1 rounded text-[10px] font-semibold bg-sky-100 hover:bg-sky-200 text-sky-900 cursor-pointer"
+                                  className="h-6 px-1 rounded text-xs font-semibold bg-sky-100 hover:bg-sky-200 text-sky-900 cursor-pointer"
                                 >
                                   Mark Booked
                                 </button>
@@ -1517,7 +1517,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                                 <button
                                   type="button"
                                   onClick={() => handleUpdateUnitStatus(unit.id, 'Sold')}
-                                  className="h-6 px-1 rounded text-[10px] font-semibold bg-slate-200 hover:bg-slate-300 text-slate-900 cursor-pointer"
+                                  className="h-6 px-1 rounded text-xs font-semibold bg-slate-200 hover:bg-slate-300 text-slate-900 cursor-pointer"
                                 >
                                   Mark Sold
                                 </button>
@@ -1565,7 +1565,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="bg-slate-100 border-b-2 border-slate-300 font-mono text-[11px] font-bold text-slate-900 uppercase">
+                      <tr className="bg-slate-100 border-b-2 border-slate-300 font-mono text-xs font-bold text-slate-900 uppercase">
                         <th className="py-2.5 px-4">Milestone</th>
                         <th className="py-2.5 px-4">Unit #</th>
                         <th className="py-2.5 px-4">Buyer</th>
@@ -1587,7 +1587,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                           <tr key={sched.id} className="hover:bg-slate-50">
                             <td className="py-3 px-4 font-bold text-slate-900">
                               {sched.milestone_name}
-                              <span className="block font-mono text-[11px] text-slate-500 font-normal">
+                              <span className="block font-mono text-xs text-slate-500 font-normal">
                                 {sched.percentage}% Allocation
                               </span>
                             </td>
@@ -1599,7 +1599,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                             </td>
                             <td className="py-3 px-4">
                               <span
-                                className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold border ${
+                                className={`px-2 py-0.5 rounded text-xs font-mono font-bold border ${
                                   sched.status === 'Paid'
                                     ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
                                     : sched.status === 'Demand_Raised'
@@ -1610,7 +1610,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                                 {sched.status}
                               </span>
                               {sched.receipt_number && (
-                                <span className="block font-mono text-[10px] text-emerald-700 mt-0.5">
+                                <span className="block font-mono text-xs text-emerald-700 mt-0.5">
                                   {sched.receipt_number}
                                 </span>
                               )}
@@ -1620,7 +1620,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                                 <button
                                   type="button"
                                   onClick={() => handleRenderDocument('demand_letter', sched.id)}
-                                  className="h-7 px-2.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-semibold text-[11px] inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+                                  className="h-7 px-2.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-semibold text-xs inline-flex items-center gap-1 cursor-pointer shadow-2xs"
                                 >
                                   <FileText className="w-3 h-3 text-sky-600" />
                                   <span>{sched.status === 'Paid' ? 'Receipt PDF' : 'Demand PDF'}</span>
@@ -1636,7 +1636,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                                       setNotice(`Milestone marked as Paid.`);
                                       await loadRealEstateData();
                                     }}
-                                    className="h-7 px-2 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] cursor-pointer"
+                                    className="h-7 px-2 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs cursor-pointer"
                                   >
                                     Mark Paid
                                   </button>
@@ -1759,7 +1759,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="bg-slate-100 border-b-2 border-slate-300 font-mono text-[11px] font-bold text-slate-900 uppercase">
+                      <tr className="bg-slate-100 border-b-2 border-slate-300 font-mono text-xs font-bold text-slate-900 uppercase">
                         <th className="py-2.5 px-4">Item Code</th>
                         <th className="py-2.5 px-4">Project &amp; Description</th>
                         <th className="py-2.5 px-4">UoM</th>
@@ -1787,7 +1787,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                               <td className="py-3 px-4 font-mono font-bold text-blue-900">{item.item_code}</td>
                               <td className="py-3 px-4">
                                 <span className="font-bold text-slate-950 block">{item.description}</span>
-                                <span className="text-[11px] text-slate-500 font-medium">{item.project_name}</span>
+                                <span className="text-xs text-slate-500 font-medium">{item.project_name}</span>
                               </td>
                               <td className="py-3 px-4 font-mono text-slate-700">{item.uom}</td>
                               <td className="py-3 px-4 font-mono font-semibold text-slate-900">
@@ -1795,7 +1795,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                               </td>
                               <td className="py-3 px-4">
                                 <div className="space-y-1">
-                                  <div className="flex justify-between font-mono text-[11px] font-bold text-slate-900">
+                                  <div className="flex justify-between font-mono text-xs font-bold text-slate-900">
                                     <span>{exec.toLocaleString()}</span>
                                     <span>{pct}%</span>
                                   </div>
@@ -2193,7 +2193,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                         )}
                       </div>
                       <div className="text-xs font-bold text-slate-900">General Business</div>
-                      <div className="text-[11px] text-slate-500 mt-1 leading-snug">
+                      <div className="text-xs text-slate-500 mt-1 leading-snug">
                         Sales, Invoicing, Inventory &amp; HR
                       </div>
                     </div>
@@ -2220,7 +2220,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                         )}
                       </div>
                       <div className="text-xs font-bold text-slate-900">Real Estate Suite</div>
-                      <div className="text-[11px] text-slate-500 mt-1 leading-snug">
+                      <div className="text-xs text-slate-500 mt-1 leading-snug">
                         Towers, Units, Leads &amp; Buyer Payments
                       </div>
                     </div>
@@ -2247,7 +2247,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                         )}
                       </div>
                       <div className="text-xs font-bold text-slate-900">Construction Suite</div>
-                      <div className="text-[11px] text-slate-500 mt-1 leading-snug">
+                      <div className="text-xs text-slate-500 mt-1 leading-snug">
                         BOQ, Site DPR, Contractor Bills &amp; RFIs
                       </div>
                     </div>
@@ -2271,7 +2271,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                     </option>
                   ))}
                 </select>
-                <p className="text-[11px] text-slate-500 mt-1">
+                <p className="text-xs text-slate-500 mt-1">
                   Updates currency formatting and symbols across all tables, forms, and documents.
                 </p>
               </div>
@@ -2504,7 +2504,7 @@ function BrokerLeadsManager({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {customFieldsDefs.map((def) => (
                 <div key={def.key}>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">{def.label}</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{def.label}</label>
                   {def.type === 'select' ? (
                     <select
                       value={customFields[def.key] || ''}
@@ -2555,7 +2555,7 @@ function BrokerLeadsManager({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-slate-100 border-b-2 border-slate-300 font-mono text-[11px] font-bold text-slate-900 uppercase">
+              <tr className="bg-slate-100 border-b-2 border-slate-300 font-mono text-xs font-bold text-slate-900 uppercase">
                 <th className="py-2.5 px-4">Client</th>
                 <th className="py-2.5 px-4">Contact</th>
                 <th className="py-2.5 px-4">Project</th>
@@ -2586,16 +2586,16 @@ function BrokerLeadsManager({
                     </td>
                     <td className="py-3 px-4 font-mono font-bold text-emerald-800">
                       {formatCurrency(lead.commission_amount, false, currency)}
-                      <span className="block text-[10px] text-slate-500 font-normal">({lead.commission_pct}%)</span>
+                      <span className="block text-xs text-slate-500 font-normal">({lead.commission_pct}%)</span>
                     </td>
                     <td className="py-3 px-4">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-800 border border-slate-300">
+                      <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-slate-100 text-slate-800 border border-slate-300">
                         {lead.stage}
                       </span>
                     </td>
                     <td className="py-3 px-4">
                       <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold border ${
+                        className={`px-2 py-0.5 rounded text-xs font-mono font-bold border ${
                           lead.commission_status === 'Paid'
                             ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
                             : lead.commission_status === 'Approved'
@@ -2747,7 +2747,7 @@ function BuyerSnagDesk({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-slate-100 border-b-2 border-slate-300 font-mono text-[11px] font-bold text-slate-900 uppercase">
+              <tr className="bg-slate-100 border-b-2 border-slate-300 font-mono text-xs font-bold text-slate-900 uppercase">
                 <th className="py-2.5 px-4">Unit #</th>
                 <th className="py-2.5 px-4">Category</th>
                 <th className="py-2.5 px-4">Description</th>
@@ -2771,7 +2771,7 @@ function BuyerSnagDesk({
                     <td className="py-3 px-4 font-medium text-slate-700">{snag.buyer_name}</td>
                     <td className="py-3 px-4">
                       <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold border ${
+                        className={`px-2 py-0.5 rounded text-xs font-mono font-bold border ${
                           snag.status === 'Resolved' || snag.status === 'Verified'
                             ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
                             : snag.status === 'In_Progress'
@@ -2939,7 +2939,7 @@ function SiteEngineerDprConsole({
           <span className="block text-xs font-bold text-slate-900">Labour Muster Roll (Today's Workforce)</span>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Skilled Trades (Masons, Fitters, Welders)</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Skilled Trades (Masons, Fitters, Welders)</label>
               <input
                 type="number"
                 value={skilledCount}
@@ -2948,7 +2948,7 @@ function SiteEngineerDprConsole({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Unskilled Labour &amp; Helpers</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Unskilled Labour &amp; Helpers</label>
               <input
                 type="number"
                 value={unskilledCount}
@@ -3037,7 +3037,7 @@ function SiteEngineerDprConsole({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-xs font-bold text-slate-900">{dpr.report_date}</span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-700 border border-slate-300">
+                    <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-slate-100 text-slate-700 border border-slate-300">
                       {dpr.weather}
                     </span>
                     <span className="font-semibold text-xs text-slate-900">{dpr.project_name}</span>
@@ -3050,7 +3050,7 @@ function SiteEngineerDprConsole({
                 </div>
                 <p className="text-xs text-slate-800 font-medium leading-relaxed">{dpr.work_summary}</p>
                 {dpr.material_requested && (
-                  <div className="text-[11px] font-mono text-slate-600">
+                  <div className="text-xs font-mono text-slate-600">
                     Material Requisition: {dpr.material_qty} {dpr.material_requested}
                   </div>
                 )}
@@ -3140,7 +3140,7 @@ function VendorRaBillManager({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-slate-100 border-b-2 border-slate-300 font-mono text-[11px] font-bold text-slate-900 uppercase">
+              <tr className="bg-slate-100 border-b-2 border-slate-300 font-mono text-xs font-bold text-slate-900 uppercase">
                 <th className="py-2.5 px-4">PO Number</th>
                 <th className="py-2.5 px-4">Supplier / Subcontractor</th>
                 <th className="py-2.5 px-4">Expected Date</th>
@@ -3166,7 +3166,7 @@ function VendorRaBillManager({
                       {formatCurrency(po.total_amount, false, currency)}
                     </td>
                     <td className="py-3 px-4">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-800 border border-slate-300">
+                      <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-slate-100 text-slate-800 border border-slate-300">
                         {po.status}
                       </span>
                     </td>
@@ -3174,7 +3174,7 @@ function VendorRaBillManager({
                       <button
                         type="button"
                         onClick={() => onRenderDocument('purchase_order', po.id)}
-                        className="h-7 px-2.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-semibold text-[11px] inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+                        className="h-7 px-2.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-semibold text-xs inline-flex items-center gap-1 cursor-pointer shadow-2xs"
                       >
                         <FileText className="w-3 h-3 text-sky-600" />
                         <span>View PO PDF</span>
@@ -3273,7 +3273,7 @@ function VendorRaBillManager({
         <div className="p-3.5 bg-slate-50 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+              <label className="block text-xs font-bold text-slate-700 mb-1">
                 Gross Amount ({getCurrencySymbol(currency).trim()})
               </label>
               <input
@@ -3284,7 +3284,7 @@ function VendorRaBillManager({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">Retention Withheld (%)</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Retention Withheld (%)</label>
               <input
                 type="number"
                 step="0.5"
@@ -3296,7 +3296,7 @@ function VendorRaBillManager({
           </div>
 
           <div className="text-right">
-            <span className="block text-[11px] font-bold text-slate-600">Net Payable Claim:</span>
+            <span className="block text-xs font-bold text-slate-600">Net Payable Claim:</span>
             <span className="text-base font-mono font-bold text-blue-900">
               {formatCurrency(netPayable, false, currency)}
             </span>
@@ -3325,7 +3325,7 @@ function VendorRaBillManager({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-slate-100 border-b-2 border-slate-300 font-mono text-[11px] font-bold text-slate-900 uppercase">
+              <tr className="bg-slate-100 border-b-2 border-slate-300 font-mono text-xs font-bold text-slate-900 uppercase">
                 <th className="py-2.5 px-4">Bill Number</th>
                 <th className="py-2.5 px-4">Subcontractor</th>
                 <th className="py-2.5 px-4">Work Description</th>
@@ -3360,7 +3360,7 @@ function VendorRaBillManager({
                     </td>
                     <td className="py-3 px-4">
                       <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold border ${
+                        className={`px-2 py-0.5 rounded text-xs font-mono font-bold border ${
                           bill.status === 'Paid'
                             ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
                             : bill.status === 'Approved'
@@ -3378,7 +3378,7 @@ function VendorRaBillManager({
                         <button
                           type="button"
                           onClick={() => onRenderDocument('ra_bill', bill.id)}
-                          className="h-7 px-2.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-semibold text-[11px] inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+                          className="h-7 px-2.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-semibold text-xs inline-flex items-center gap-1 cursor-pointer shadow-2xs"
                         >
                           <FileText className="w-3 h-3 text-sky-600" />
                           <span>RA Bill PDF</span>
@@ -3387,7 +3387,7 @@ function VendorRaBillManager({
                           <button
                             type="button"
                             onClick={() => onUpdateStatus(bill.id, 'Verified')}
-                            className="h-7 px-2 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[10px] cursor-pointer"
+                            className="h-7 px-2 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs cursor-pointer"
                           >
                             Verify
                           </button>
@@ -3396,7 +3396,7 @@ function VendorRaBillManager({
                           <button
                             type="button"
                             onClick={() => onUpdateStatus(bill.id, 'Approved')}
-                            className="h-7 px-2 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[10px] cursor-pointer"
+                            className="h-7 px-2 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs cursor-pointer"
                           >
                             Approve
                           </button>
@@ -3572,7 +3572,7 @@ function ArchitectRfiManager({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-slate-100 border-b-2 border-slate-300 font-mono text-[11px] font-bold text-slate-900 uppercase">
+              <tr className="bg-slate-100 border-b-2 border-slate-300 font-mono text-xs font-bold text-slate-900 uppercase">
                 <th className="py-2.5 px-4">RFI Code</th>
                 <th className="py-2.5 px-4">Drawing #</th>
                 <th className="py-2.5 px-4">Inspection Subject</th>
@@ -3595,13 +3595,13 @@ function ArchitectRfiManager({
                     <td className="py-3 px-4 font-mono font-bold text-blue-900">{rfi.rfi_code}</td>
                     <td className="py-3 px-4 font-mono font-bold text-slate-950">
                       {rfi.drawing_number}
-                      <span className="block text-[10px] text-slate-500 font-normal">{rfi.revision_code}</span>
+                      <span className="block text-xs text-slate-500 font-normal">{rfi.revision_code}</span>
                     </td>
                     <td className="py-3 px-4 font-semibold text-slate-900">{rfi.title}</td>
                     <td className="py-3 px-4 font-mono text-slate-600">{rfi.location_grid}</td>
                     <td className="py-3 px-4">
                       <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold border ${
+                        className={`px-2 py-0.5 rounded text-xs font-mono font-bold border ${
                           rfi.status === 'Approved'
                             ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
                             : rfi.status === 'Corrections_Required'
@@ -3622,7 +3622,7 @@ function ArchitectRfiManager({
                         <button
                           type="button"
                           onClick={() => onOpenSignoffModal(rfi)}
-                          className="h-7 px-2.5 rounded bg-blue-900 hover:bg-blue-800 text-white font-semibold text-[11px] inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+                          className="h-7 px-2.5 rounded bg-blue-900 hover:bg-blue-800 text-white font-semibold text-xs inline-flex items-center gap-1 cursor-pointer shadow-2xs"
                         >
                           <FileCheck2 className="w-3.5 h-3.5 text-sky-300" />
                           <span>Sign-off</span>
@@ -3747,7 +3747,7 @@ function CustomFieldSchemaBuilder({
         <span className="text-xs font-bold text-slate-900 block">Add Custom Field to {selectedEntity}</span>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">Field Label</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Field Label</label>
             <input
               type="text"
               required
@@ -3759,7 +3759,7 @@ function CustomFieldSchemaBuilder({
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">Property Key</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Property Key</label>
             <input
               type="text"
               required
@@ -3771,7 +3771,7 @@ function CustomFieldSchemaBuilder({
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">Data Type</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Data Type</label>
             <select
               value={fieldType}
               onChange={(e) => setFieldType(e.target.value as any)}
@@ -3786,7 +3786,7 @@ function CustomFieldSchemaBuilder({
 
           {fieldType === 'select' && (
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">Options (Comma separated)</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Options (Comma separated)</label>
               <input
                 type="text"
                 value={fieldOptions}
@@ -3810,7 +3810,7 @@ function CustomFieldSchemaBuilder({
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="bg-slate-100 border-b-2 border-slate-300 font-mono text-[11px] font-bold text-slate-900 uppercase">
+            <tr className="bg-slate-100 border-b-2 border-slate-300 font-mono text-xs font-bold text-slate-900 uppercase">
               <th className="py-2 px-3">Field Label</th>
               <th className="py-2 px-3">Key</th>
               <th className="py-2 px-3">Type</th>
@@ -3830,8 +3830,8 @@ function CustomFieldSchemaBuilder({
                 <tr key={field.key} className="hover:bg-slate-50">
                   <td className="py-2.5 px-3 font-bold text-slate-900">{field.label}</td>
                   <td className="py-2.5 px-3 font-mono text-slate-700">{field.key}</td>
-                  <td className="py-2.5 px-3 uppercase font-mono text-[10px] text-sky-800 font-bold">{field.type}</td>
-                  <td className="py-2.5 px-3 text-slate-600 font-mono text-[11px]">
+                  <td className="py-2.5 px-3 uppercase font-mono text-xs text-sky-800 font-bold">{field.type}</td>
+                  <td className="py-2.5 px-3 text-slate-600 font-mono text-xs">
                     {field.options ? field.options.join(', ') : '—'}
                   </td>
                   <td className="py-2.5 px-3 text-right">

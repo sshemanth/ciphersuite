@@ -65,6 +65,8 @@ export function ClientInvoicePortal({ token }: ClientInvoicePortalProps) {
   const [verifying, setVerifying] = useState(false);
   const [verificationResult, setVerificationResult] = useState<{
     verified: boolean;
+    state: 'verified' | 'unsigned' | 'signature_mismatch' | 'audit_mismatch' | 'error';
+    message: string;
     signatureValid: boolean;
     auditValid: boolean;
     hash?: string;
@@ -78,6 +80,7 @@ export function ClientInvoicePortal({ token }: ClientInvoicePortalProps) {
   const [showPayDrawer, setShowPayDrawer] = useState(false);
 
   useEffect(() => {
+    setVerificationResult(null);
     fetchInvoice();
   }, [token]);
 
@@ -109,14 +112,20 @@ export function ClientInvoicePortal({ token }: ClientInvoicePortalProps) {
     try {
       const res = await fetch(`/api/portal/invoices/${encodeURIComponent(token)}/verify`);
       const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Verification service unavailable. Please retry.');
+      const state = data.signed === false ? 'unsigned' : data.verified ? 'verified' : !data.signature?.verified ? 'signature_mismatch' : 'audit_mismatch';
       setVerificationResult({
+        state,
+        message: state === 'unsigned' ? 'This invoice has not been digitally signed. Ask the issuer to review and issue it.' : state === 'signature_mismatch' ? 'The current invoice contents do not match its digital signature. Ask the issuer to review the invoice and issue a corrected version.' : state === 'audit_mismatch' ? 'The invoice signature is valid, but the audit trail failed verification. Ask the issuer to investigate.' : 'The signed invoice contents and audit chain passed verification.',
         verified: data.verified,
         signatureValid: data.signature?.verified ?? false,
         auditValid: data.auditChain?.valid ?? false,
         hash: data.signature?.documentHash,
       });
-    } catch {
+    } catch (err) {
       setVerificationResult({
+        state: 'error',
+        message: err instanceof Error ? err.message : 'Unable to verify this invoice. Please retry.',
         verified: false,
         signatureValid: false,
         auditValid: false,
@@ -247,7 +256,7 @@ export function ClientInvoicePortal({ token }: ClientInvoicePortalProps) {
             </div>
             <div className="hidden sm:flex items-center gap-1.5 ml-2 px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[11px] font-semibold">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-              <span>TLS 1.3 · X.509 Sealed</span>
+              <span>{invoice.signature_digest ? 'Digitally signed invoice' : 'Invoice portal'}</span>
             </div>
           </div>
 
@@ -311,11 +320,9 @@ export function ClientInvoicePortal({ token }: ClientInvoicePortalProps) {
             )}
             <div>
               <span className="font-bold">
-                {verificationResult.verified ? 'Cryptographic Integrity 100% Verified:' : 'Signature Mismatch:'}
+                {{verified:'Integrity verified:',unsigned:'Not signed:',signature_mismatch:'Signature mismatch:',audit_mismatch:'Audit trail mismatch:',error:'Verification unavailable:'}[verificationResult.state]}
               </span>{' '}
-              {verificationResult.verified
-                ? 'All document headers, line item extensions, and tax totals strictly match the issuing authority PKI RSA-SHA256 signature.'
-                : 'The document contents or audit chain differ from the issuance seal.'}
+              {verificationResult.message}
             </div>
           </div>
         )}

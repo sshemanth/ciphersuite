@@ -288,7 +288,7 @@ function BusinessApp() {
   const { user, company, unreadNotifications } = session;
 
   return (
-    <div className="min-h-screen flex bg-[#FAFAFE] text-slate-900 font-sans selection:bg-pink-300 selection:text-slate-900 relative">
+    <div className="app-interface min-h-screen flex bg-[#FAFAFE] text-slate-900 font-sans selection:bg-pink-300 selection:text-slate-900 relative">
       {/* Ambient Rainbow Aurora Mesh Background */}
       <div className="fixed inset-0 pointer-events-none rainbow-mesh z-0" />
 
@@ -315,7 +315,7 @@ function BusinessApp() {
         {/* Desktop Fixed Sidebar Spacer */}
         <div
           className={`hidden md:block shrink-0 transition-all duration-200 ease-in-out ${
-            sidebarCollapsed ? 'w-[74px]' : 'w-64'
+            sidebarCollapsed ? 'w-[74px]' : 'w-[var(--app-sidebar-width)]'
           }`}
           aria-hidden="true"
         />

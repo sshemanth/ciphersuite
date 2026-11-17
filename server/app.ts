@@ -5160,6 +5160,12 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       return;
     }
 
+    const sealedInvoice = db.prepare('SELECT signature_digest FROM fin_invoices WHERE id=? AND company_id=?').get(invoiceId,companyId) as {signature_digest?:string};
+    if (sealedInvoice.signature_digest) {
+      res.status(409).json({error:'This invoice is digitally signed. Issue a corrected invoice before changing GST contents.'});
+      return;
+    }
+
     const totals = calculateGST(profile.stateCode, details.placeOfSupplyCode, details.items);
     const savedDetails: GSTInvoiceDetails = {
       ...details,
@@ -5549,6 +5555,14 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       }
     }
 
+    if (moduleKey === 'finance' && entityKey === 'invoices' && existing.signature_digest) {
+      const sealedFields = ['invoice_number','client_name','net_amount','tax_rate_pct','due_date','po_number','currency'];
+      if (sealedFields.some(key => key in updates && String(updates[key] ?? '') !== String(existing[key] ?? ''))) {
+        res.status(409).json({error:'This invoice is digitally signed. Issue a corrected invoice instead of changing its sealed contents.'});
+        return;
+      }
+    }
+
     if (moduleKey === 'finance' && entityKey === 'invoices') {
       const computed = computeInvoiceAmounts(
         Number(updates.net_amount),
@@ -5556,7 +5570,8 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         String(updates.due_date),
         String(updates.status)
       );
-      Object.assign(updates, computed);
+      if (existing.signature_digest) updates.status = computed.status;
+      else Object.assign(updates, computed);
       if (!existing.public_token) {
         const { token, expiresAt } = generatePortalToken(recordId, companyId);
         updates.public_token = token;
@@ -5572,7 +5587,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       `UPDATE ${tableName} SET ${setClauses.join(', ')} WHERE id = ? AND company_id = ?`
     ).run(...values, recordId, companyId);
 
-    if (moduleKey === 'finance' && entityKey === 'invoices') {
+    if (moduleKey === 'finance' && entityKey === 'invoices' && !existing.signature_digest) {
       const lineCount = (
         db.prepare('SELECT COUNT(*) as c FROM fin_invoice_line_items WHERE invoice_id = ?').get(recordId) as { c: number }
       )?.c || 0;

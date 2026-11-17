@@ -61,10 +61,10 @@ export function AssistantSettings({ configuration, allowedModules, onSave, onClo
           <input type="checkbox" checked={departments.includes(key)} onChange={event=>setDepartments(current=>event.target.checked?[...current,key]:current.filter(item=>item!==key))}/>{DEPARTMENT_NAMES[key]}</label>)}
       </div></fieldset>
       {businessType==='saas' && departments.includes('crm') && <label className="block font-bold text-slate-900">Subscription catalogs
-        <span className="block text-xs text-slate-600 font-medium">{configuration.catalogs.map(item=>item.name).join(', ') || 'Add a catalog to organize your plans.'}</span>
+        <span className="block text-sm text-slate-600 font-medium">{configuration.catalogs.map(item=>item.name).join(', ') || 'Add a catalog to organize your plans.'}</span>
         <input value={catalog} onChange={event=>setCatalog(event.target.value)} maxLength={120} placeholder="Add catalog name" className={input}/></label>}
       {businessType==='retail' && departments.includes('inventory') && <label className="block font-bold text-slate-900">Warehouses
-        <span className="block text-xs text-slate-600 font-medium">{configuration.warehouses.map(item=>item.name).join(', ') || 'Add a warehouse for stock products.'}</span>
+        <span className="block text-sm text-slate-600 font-medium">{configuration.warehouses.map(item=>item.name).join(', ') || 'Add a warehouse for stock products.'}</span>
         <input value={warehouse} onChange={event=>setWarehouse(event.target.value)} maxLength={120} placeholder="Add warehouse name" className={input}/></label>}
       {error && <p role="alert" className="text-rose-700 font-bold">{error}</p>}
       <div className="flex justify-end gap-3"><button type="button" disabled={saving} onClick={onClose} className="px-4 py-2 font-semibold text-slate-700 hover:text-slate-950">Cancel</button>
