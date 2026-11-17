@@ -205,27 +205,14 @@ export function registerInvoicingRoutes(
         .all(invoiceId) as Array<{ description: string; quantity: number; unitPrice: number; taxRatePct: number; lineTotal: number }>;
 
       if (!invoice.signature_digest || !invoice.signer_pubkey) {
-        const signature = signInvoiceDocument({
-          invoiceNumber: String(invoice.invoice_number),
-          companyId: String(invoice.company_id),
-          clientName: String(invoice.client_name),
-          netAmount: Number(invoice.net_amount),
-          taxAmount: Number(invoice.tax_amount),
-          totalAmount: Number(invoice.total_amount),
-          currency: String(invoice.currency || 'USD'),
-          dueDate: String(invoice.due_date),
-          poNumber: invoice.po_number ? String(invoice.po_number) : undefined,
-          lineItems,
+        res.json({
+          invoiceId,
+          invoiceNumber: invoice.invoice_number,
+          verified: false,
+          signed: false,
+          message: 'Invoice has not been digitally signed yet.',
         });
-        db.prepare('UPDATE fin_invoices SET signed_pdf_hash = ?, signature_digest = ?, signer_pubkey = ? WHERE id = ?').run(
-          signature.documentHash,
-          signature.signatureDigest,
-          signature.publicKey,
-          invoiceId
-        );
-        invoice.signature_digest = signature.signatureDigest;
-        invoice.signed_pdf_hash = signature.documentHash;
-        invoice.signer_pubkey = signature.publicKey;
+        return;
       }
 
       const verification = verifyInvoiceDocumentSignature(
@@ -248,8 +235,67 @@ export function registerInvoicingRoutes(
       res.json({
         invoiceId,
         invoiceNumber: invoice.invoice_number,
+        verified: verification.verified,
+        signed: true,
         verification,
       });
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  // 4b. Explicit Digital Signing Endpoint (POST - mutates DB safely with audit trail)
+  app.post('/api/invoicing/invoices/:id/sign', requireAuth, requireFinance, (req: Request, res: Response) => {
+    try {
+      const companyId = req.auth!.company.id;
+      const invoiceId = req.params.id;
+
+      const invoice = db
+        .prepare('SELECT * FROM fin_invoices WHERE id = ? AND company_id = ?')
+        .get(invoiceId, companyId) as Record<string, unknown> | undefined;
+
+      if (!invoice) {
+        res.status(404).json({ error: 'Invoice not found.' });
+        return;
+      }
+
+      const lineItems = db
+        .prepare('SELECT description, quantity, unit_price AS unitPrice, tax_rate_pct AS taxRatePct, line_total AS lineTotal FROM fin_invoice_line_items WHERE invoice_id = ? ORDER BY position ASC')
+        .all(invoiceId) as Array<{ description: string; quantity: number; unitPrice: number; taxRatePct: number; lineTotal: number }>;
+
+      const signature = signInvoiceDocument({
+        invoiceNumber: String(invoice.invoice_number),
+        companyId: String(invoice.company_id),
+        clientName: String(invoice.client_name),
+        netAmount: Number(invoice.net_amount),
+        taxAmount: Number(invoice.tax_amount),
+        totalAmount: Number(invoice.total_amount),
+        currency: String(invoice.currency || 'USD'),
+        dueDate: String(invoice.due_date),
+        poNumber: invoice.po_number ? String(invoice.po_number) : undefined,
+        lineItems,
+      });
+
+      db.prepare('UPDATE fin_invoices SET signed_pdf_hash = ?, signature_digest = ?, signer_pubkey = ? WHERE id = ? AND company_id = ?').run(
+        signature.documentHash,
+        signature.signatureDigest,
+        signature.publicKey,
+        invoiceId,
+        companyId
+      );
+
+      appendInvoiceAuditLog(db, {
+        invoiceId,
+        companyId,
+        actorUserId: req.auth!.user.id,
+        action: 'ISSUED',
+        payload: {
+          signedAt: new Date().toISOString(),
+          documentHash: signature.documentHash,
+        },
+      });
+
+      res.json({ success: true, signature });
     } catch (err) {
       res.status(500).json({ error: (err as Error).message });
     }
@@ -543,27 +589,12 @@ export function registerInvoicingRoutes(
         .all(invoiceId) as Array<{ description: string; quantity: number; unitPrice: number; taxRatePct: number; lineTotal: number }>;
 
       if (!invoice.signature_digest || !invoice.signer_pubkey) {
-        const signature = signInvoiceDocument({
-          invoiceNumber: String(invoice.invoice_number),
-          companyId: String(invoice.company_id),
-          clientName: String(invoice.client_name),
-          netAmount: Number(invoice.net_amount),
-          taxAmount: Number(invoice.tax_amount),
-          totalAmount: Number(invoice.total_amount),
-          currency: String(invoice.currency || 'USD'),
-          dueDate: String(invoice.due_date),
-          poNumber: invoice.po_number ? String(invoice.po_number) : undefined,
-          lineItems,
+        res.json({
+          verified: false,
+          signed: false,
+          message: 'Invoice has not been digitally signed yet.',
         });
-        db.prepare('UPDATE fin_invoices SET signed_pdf_hash = ?, signature_digest = ?, signer_pubkey = ? WHERE id = ?').run(
-          signature.documentHash,
-          signature.signatureDigest,
-          signature.publicKey,
-          invoiceId
-        );
-        invoice.signature_digest = signature.signatureDigest;
-        invoice.signed_pdf_hash = signature.documentHash;
-        invoice.signer_pubkey = signature.publicKey;
+        return;
       }
 
       const verification = verifyInvoiceDocumentSignature(

@@ -471,7 +471,7 @@ export function initializeSchema(db: DatabaseSync): void {
     CREATE TABLE IF NOT EXISTS auth_challenges (
       id TEXT PRIMARY KEY,
       challenge TEXT NOT NULL UNIQUE,
-      flow_type TEXT NOT NULL CHECK (flow_type IN ('oauth_google', 'oauth_microsoft', 'webauthn_register', 'webauthn_login')),
+      flow_type TEXT NOT NULL CHECK (flow_type IN ('oauth_google', 'oauth_microsoft', 'webauthn_register', 'webauthn_login', 'password_reset')),
       code_verifier TEXT NOT NULL DEFAULT '',
       nonce TEXT NOT NULL DEFAULT '',
       user_id TEXT NOT NULL DEFAULT '',

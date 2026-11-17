@@ -309,11 +309,24 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
   }, [rooms, activeRoomId]);
 
   const selectRoom = (roomId: string) => {
+    if (activeRoomId && composerText) {
+      try {
+        sessionStorage.setItem(`rc_draft_${activeRoomId}`, composerText);
+      } catch {
+        // ignore
+      }
+    }
     setActiveRoomId(roomId);
     setRightDrawerMode(null);
     setActiveThreadParent(null);
     setInChannelSearchQuery('');
     setShowInChannelSearch(false);
+    try {
+      const saved = sessionStorage.getItem(`rc_draft_${roomId}`) || '';
+      setComposerText(saved);
+    } catch {
+      setComposerText('');
+    }
   };
 
   // ── Status Changing ──────────────────────────────────────────────────
@@ -405,12 +418,21 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
         );
       }
 
-      // 2. If text only, post message
-      if (currentFiles.length === 0 && currentText.trim()) {
+      // 2. Post text message or caption (never drop text when files are uploaded)
+      if (currentText.trim()) {
         await rcClient.postMessage(activeRoomId, currentText.trim());
+      }
+
+      try {
+        sessionStorage.removeItem(`rc_draft_${activeRoomId}`);
+      } catch {
+        // ignore
       }
     } catch (err) {
       console.error('Failed to post message', err);
+      // Restore draft on error so user work is never lost
+      setComposerText(currentText);
+      setComposerAttachments(currentFiles);
     }
   };
 

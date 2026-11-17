@@ -17,7 +17,12 @@ import {
   type GatingMode,
 } from '../types/departmentGating';
 
-export function WorkspaceConfiguratorModal() {
+interface WorkspaceConfiguratorModalProps {
+  companyName?: string;
+  companySlug?: string;
+}
+
+export function WorkspaceConfiguratorModal({ companyName, companySlug }: WorkspaceConfiguratorModalProps = {}) {
   const {
     config,
     configuratorOpen,
@@ -55,11 +60,11 @@ export function WorkspaceConfiguratorModal() {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="font-mono text-xs font-semibold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
-                WS-NWL-8841
+                {companySlug ? `WS-${companySlug.toUpperCase()}` : 'WS-DEMO-8841'}
               </span>
               <span className="text-xs text-slate-400">•</span>
               <span className="text-xs font-medium text-slate-600">
-                Northwind Logistics Pty Ltd
+                {companyName || 'Enterprise Workspace (Preview)'}
               </span>
             </div>
             <h2 id="configurator-title" className="text-xl sm:text-2xl font-bold text-slate-900">

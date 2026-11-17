@@ -154,9 +154,11 @@ export function BizSidebar({
       <div className="h-full flex flex-col justify-between bg-white/90 backdrop-blur-xl text-slate-900 select-none overflow-hidden">
         {/* Brand & Workspace Switcher */}
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-          <div className="h-16 px-4 flex items-center justify-between border-b border-slate-200/60 shrink-0">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <CipherLogo className="w-8 h-8" />
+          <div className={`px-4 flex items-center justify-between border-b border-slate-200/60 shrink-0 ${
+            isCompact ? 'h-20 flex-col justify-center items-center gap-1.5 px-2 py-2' : 'h-16'
+          }`}>
+            <div className={`flex items-center gap-2.5 min-w-0 ${isCompact ? 'justify-center' : ''}`}>
+              <CipherLogo className="w-8 h-8 shrink-0" />
               {!isCompact && (
                 <div className="flex flex-col min-w-0">
                   <div className="flex items-center gap-1.5">
@@ -181,7 +183,7 @@ export function BizSidebar({
                     ? 'Expand navigation rail'
                     : 'Collapse navigation rail'
               }
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+              className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
             >
               {isMobile ? (
                 <X className="w-4 h-4" />

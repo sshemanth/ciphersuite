@@ -498,7 +498,7 @@ export function recordPaymentSettlement(
         WHERE payment_intent_id = ? AND invoice_id = ? AND company_id = ?
       `).run(
         paymentMethodType,
-        intentId,
+        intentId || '',
         params.invoiceId,
         params.companyId
       );
@@ -536,6 +536,7 @@ export function recordPaymentSettlement(
       invoiceId: params.invoiceId,
       status: 'paid',
       transaction: updatedTx,
+      replay: false,
     };
   } catch (err) {
     db.exec('ROLLBACK');
@@ -580,19 +581,19 @@ export function processDunningWorkflow(db: DatabaseSync, companyId: string) {
 
     if (daysOverdue >= 30 && inv.dunning_stage < 5) {
       nextStage = 5;
-      message = 'Escalation Stage 5: Final Collections Notice dispatched (+30d overdue)';
+      message = 'Escalation Stage 5: Final Collections Notice generated (+30d overdue)';
     } else if (daysOverdue >= 14 && inv.dunning_stage < 4) {
       nextStage = 4;
-      message = 'Escalation Stage 4: Formal Demand Notice dispatched (+14d overdue)';
+      message = 'Escalation Stage 4: Formal Demand Notice generated (+14d overdue)';
     } else if (daysOverdue >= 7 && inv.dunning_stage < 3) {
       nextStage = 3;
-      message = 'Escalation Stage 3: First Overdue Follow-up dispatched (+7d overdue)';
+      message = 'Escalation Stage 3: First Overdue Follow-up scheduled (+7d overdue)';
     } else if (daysOverdue >= 0 && inv.dunning_stage < 2) {
       nextStage = 2;
-      message = 'Escalation Stage 2: Due Date Payment Reminder dispatched';
+      message = 'Escalation Stage 2: Due Date Payment Reminder scheduled';
     } else if (daysOverdue >= -3 && inv.dunning_stage < 1) {
       nextStage = 1;
-      message = 'Escalation Stage 1: Upcoming Due Date Friendly Reminder dispatched (T-3d)';
+      message = 'Escalation Stage 1: Upcoming Due Date Friendly Reminder scheduled (T-3d)';
     }
 
     if (nextStage !== inv.dunning_stage) {
