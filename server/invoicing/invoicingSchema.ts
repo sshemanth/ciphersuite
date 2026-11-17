@@ -31,6 +31,8 @@ export function ensureInvoicingSchema(db: DatabaseSync): void {
   addColumnIfNotExists('signer_pubkey', 'TEXT');
   addColumnIfNotExists('public_token', 'TEXT');
   addColumnIfNotExists('token_expires_at', 'TEXT');
+  addColumnIfNotExists('token_shared_by', 'TEXT');
+  addColumnIfNotExists('revoked_at', 'TEXT');
   addColumnIfNotExists('dunning_stage', 'INTEGER NOT NULL DEFAULT 0');
   addColumnIfNotExists('dunning_paused', 'INTEGER NOT NULL DEFAULT 0');
   addColumnIfNotExists('created_at', 'TEXT');

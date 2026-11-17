@@ -10,7 +10,9 @@ export type InvoiceAuditAction =
   | 'PAYMENT_ATTEMPT'
   | 'PAID'
   | 'VOIDED'
-  | 'DUNNING_TRIGGERED';
+  | 'DUNNING_TRIGGERED'
+  | 'REVOKED_PORTAL_LINK'
+  | 'SHARED_PORTAL_LINK';
 
 export interface AuditRecord {
   id: string;
