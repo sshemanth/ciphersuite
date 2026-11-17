@@ -419,7 +419,32 @@ test('WebAuthn Passkeys registration, origin validation, login, and cloned authe
     const regOpts = (await regOptRes.json()) as { challenge: string };
     assert.ok(regOpts.challenge);
 
-    // 2. Reject cross-origin clientDataJSON during registration
+    // 2. Reject arbitrary or invalid public-key strings during registration
+    const invalidKeyReg = await fetch(`${baseUrl}/api/auth/passkeys/register/verify`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: cookie,
+      },
+      body: JSON.stringify({
+        credentialId: 'cred_test_passkey_invalid',
+        publicKey: 'arbitrary_unverified_fake_key_string',
+        counter: 1,
+        response: {
+          clientDataJSON: JSON.stringify({
+            type: 'webauthn.create',
+            challenge: regOpts.challenge,
+            origin: baseUrl,
+          }),
+        },
+      }),
+    });
+    assert.equal(invalidKeyReg.status, 400);
+
+    // 3. Reject cross-origin clientDataJSON during registration
+    const { publicKey, privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+    const pemPublicKey = publicKey.export({ type: 'spki', format: 'pem' }) as string;
+
     const crossOriginReg = await fetch(`${baseUrl}/api/auth/passkeys/register/verify`, {
       method: 'POST',
       headers: {
@@ -428,7 +453,7 @@ test('WebAuthn Passkeys registration, origin validation, login, and cloned authe
       },
       body: JSON.stringify({
         credentialId: 'cred_test_passkey_1',
-        publicKey: 'fido2_p256_public_key_test_1',
+        publicKey: pemPublicKey,
         counter: 5,
         response: {
           clientDataJSON: JSON.stringify({
@@ -441,7 +466,18 @@ test('WebAuthn Passkeys registration, origin validation, login, and cloned authe
     });
     assert.equal(crossOriginReg.status, 400);
 
-    // 3. Complete valid passkey registration
+    // 4. Complete valid passkey registration with fresh single-use challenge & real P-256 public key
+    const regOptRes2 = await fetch(`${baseUrl}/api/auth/passkeys/register/options`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: cookie,
+      },
+      body: JSON.stringify({ deviceName: 'YubiKey Bio FIDO2' }),
+    });
+    assert.equal(regOptRes2.status, 200);
+    const regOpts2 = (await regOptRes2.json()) as { challenge: string };
+
     const regVerifyRes = await fetch(`${baseUrl}/api/auth/passkeys/register/verify`, {
       method: 'POST',
       headers: {
@@ -450,13 +486,13 @@ test('WebAuthn Passkeys registration, origin validation, login, and cloned authe
       },
       body: JSON.stringify({
         credentialId: 'cred_test_passkey_1',
-        publicKey: 'fido2_p256_public_key_test_1',
+        publicKey: pemPublicKey,
         counter: 5,
         deviceName: 'YubiKey Bio FIDO2',
         response: {
           clientDataJSON: JSON.stringify({
             type: 'webauthn.create',
-            challenge: regOpts.challenge,
+            challenge: regOpts2.challenge,
             origin: baseUrl,
           }),
         },
@@ -464,7 +500,7 @@ test('WebAuthn Passkeys registration, origin validation, login, and cloned authe
     });
     assert.equal(regVerifyRes.status, 201);
 
-    // 4. Log in using the registered passkey with incremented counter (counter: 6 > 5)
+    // 5. Attempt login with missing signature -> must return 401
     const loginOptRes = await fetch(`${baseUrl}/api/auth/passkeys/login/options`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -473,7 +509,7 @@ test('WebAuthn Passkeys registration, origin validation, login, and cloned authe
     assert.equal(loginOptRes.status, 200);
     const loginOpts = (await loginOptRes.json()) as { challenge: string };
 
-    const loginVerifyRes = await fetch(`${baseUrl}/api/auth/passkeys/login/verify`, {
+    const missingSigRes = await fetch(`${baseUrl}/api/auth/passkeys/login/verify`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -488,17 +524,98 @@ test('WebAuthn Passkeys registration, origin validation, login, and cloned authe
         },
       }),
     });
+    assert.equal(missingSigRes.status, 401);
+
+    // 6. Attempt login with altered/unset User Presence (UP) flag -> must return 401
+    const loginOptResUp = await fetch(`${baseUrl}/api/auth/passkeys/login/options`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'demo@example.com' }),
+    });
+    assert.equal(loginOptResUp.status, 200);
+    const loginOptsUp = (await loginOptResUp.json()) as { challenge: string };
+
+    const authDataNoUp = Buffer.alloc(37);
+    authDataNoUp.writeUInt32BE(6, 33);
+    authDataNoUp[32] = 0x00; // UP flag NOT set
+    const clientDataNoUp = JSON.stringify({
+      type: 'webauthn.get',
+      challenge: loginOptsUp.challenge,
+      origin: baseUrl,
+    });
+    const cDataHashNoUp = crypto.createHash('sha256').update(clientDataNoUp).digest();
+    const sigNoUp = crypto.sign('sha256', Buffer.concat([authDataNoUp, cDataHashNoUp]), privateKey).toString('base64url');
+
+    const noUpRes = await fetch(`${baseUrl}/api/auth/passkeys/login/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        credentialId: 'cred_test_passkey_1',
+        counter: 6,
+        response: {
+          clientDataJSON: clientDataNoUp,
+          authenticatorData: authDataNoUp.toString('base64url'),
+          signature: sigNoUp,
+        },
+      }),
+    });
+    assert.equal(noUpRes.status, 401);
+    assert.match((await noUpRes.json()).error, /User Presence/i);
+
+    // 7. Log in with authentic cryptographic signature & UP flag (counter: 6 > 5)
+    const loginOptResValid = await fetch(`${baseUrl}/api/auth/passkeys/login/options`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'demo@example.com' }),
+    });
+    assert.equal(loginOptResValid.status, 200);
+    const loginOptsValid = (await loginOptResValid.json()) as { challenge: string };
+
+    const authDataValid = Buffer.alloc(37);
+    authDataValid.writeUInt32BE(6, 33);
+    authDataValid[32] = 0x01; // UP flag SET
+    const validClientData = JSON.stringify({
+      type: 'webauthn.get',
+      challenge: loginOptsValid.challenge,
+      origin: baseUrl,
+    });
+    const validClientDataHash = crypto.createHash('sha256').update(validClientData).digest();
+    const validSig = crypto.sign('sha256', Buffer.concat([authDataValid, validClientDataHash]), privateKey).toString('base64url');
+
+    const loginVerifyRes = await fetch(`${baseUrl}/api/auth/passkeys/login/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        credentialId: 'cred_test_passkey_1',
+        counter: 6,
+        response: {
+          clientDataJSON: validClientData,
+          authenticatorData: authDataValid.toString('base64url'),
+          signature: validSig,
+        },
+      }),
+    });
     assert.equal(loginVerifyRes.status, 200);
     const loginData = (await loginVerifyRes.json()) as { user: { id: string } };
     assert.equal(loginData.user.id, 'usr-demo-admin');
 
-    // 5. Reject passkey login when authenticator counter regresses (counter: 4 <= stored 6)
+    // 8. Reject passkey login when authenticator counter regresses (counter: 4 <= stored 6)
     const loginOptRes2 = await fetch(`${baseUrl}/api/auth/passkeys/login/options`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: 'demo@example.com' }),
     });
     const loginOpts2 = (await loginOptRes2.json()) as { challenge: string };
+
+    const authDataReg = Buffer.alloc(37);
+    authDataReg.writeUInt32BE(4, 33);
+    authDataReg[32] = 0x01;
+    const clientDataReg = JSON.stringify({
+      type: 'webauthn.get',
+      challenge: loginOpts2.challenge,
+      origin: baseUrl,
+    });
+    const sigReg = crypto.sign('sha256', Buffer.concat([authDataReg, crypto.createHash('sha256').update(clientDataReg).digest()]), privateKey).toString('base64url');
 
     const regressionRes = await fetch(`${baseUrl}/api/auth/passkeys/login/verify`, {
       method: 'POST',
@@ -507,11 +624,9 @@ test('WebAuthn Passkeys registration, origin validation, login, and cloned authe
         credentialId: 'cred_test_passkey_1',
         counter: 4,
         response: {
-          clientDataJSON: JSON.stringify({
-            type: 'webauthn.get',
-            challenge: loginOpts2.challenge,
-            origin: baseUrl,
-          }),
+          clientDataJSON: clientDataReg,
+          authenticatorData: authDataReg.toString('base64url'),
+          signature: sigReg,
         },
       }),
     });

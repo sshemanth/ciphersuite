@@ -1238,6 +1238,163 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     });
   });
 
+  // --- Password Reset: Request Challenge (Rate-Limited, Single-Use, No User Enumeration) ---
+  app.post('/api/auth/forgot-password', (req, res) => {
+    const ip = getClientIp(req);
+    const rl = rateLimiter.consume(`forgot-pwd:${ip}`, 5, 60_000);
+    if (!rl.allowed) {
+      res.setHeader('Retry-After', String(rl.retryAfterSec));
+      res.status(429).json({ error: 'Too many password reset requests. Please wait a moment.' });
+      return;
+    }
+
+    const email = String(req.body?.email ?? '').trim().toLowerCase();
+    if (!email || !email.includes('@')) {
+      res.status(400).json({ error: 'Valid email address is required.' });
+      return;
+    }
+
+    const normalizedEmail = normalizeCanonicalEmail(email);
+    const user = db
+      .prepare('SELECT id, company_id, email, full_name, role FROM users WHERE lower(email) = ?')
+      .get(normalizedEmail) as
+      | { id: string; company_id: string; email: string; full_name: string; role: string }
+      | undefined;
+
+    if (!user) {
+      // Prevent user enumeration by returning identical generic response
+      res.json({
+        ok: true,
+        message: 'If this email is registered, password reset instructions have been sent.',
+      });
+      return;
+    }
+
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const hashedToken = crypto.createHash('sha256').update(rawToken).digest('hex');
+    const challengeId = createId('chl');
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString(); // 15-minute validity
+    const nowIso = new Date().toISOString();
+
+    db.prepare(`
+      INSERT INTO auth_challenges (id, challenge, flow_type, user_id, metadata_json, expires_at, created_at)
+      VALUES (?, ?, 'password_reset', ?, ?, ?, ?)
+    `).run(
+      challengeId,
+      hashedToken,
+      user.id,
+      JSON.stringify({ email: user.email, companyId: user.company_id }),
+      expiresAt,
+      nowIso
+    );
+
+    recordAuditLog(db, {
+      companyId: user.company_id,
+      actorUserId: user.id,
+      actorName: user.full_name,
+      actorRole: user.role,
+      action: 'password_reset_requested',
+      moduleKey: 'security',
+      targetId: user.id,
+      summary: `Password reset challenge generated for ${user.email} (expires in 15m)`,
+      ipAddress: ip,
+    });
+
+    res.json({
+      ok: true,
+      message: 'If this email is registered, password reset instructions have been sent.',
+      // Expose reset token in non-production for automated testing / CLI verification
+      resetToken: process.env.NODE_ENV !== 'production' ? rawToken : undefined,
+    });
+  });
+
+  // --- Password Reset: Execute (Atomic Challenge Consumption & Global Session Invalidation) ---
+  app.post('/api/auth/reset-password', (req, res) => {
+    const ip = getClientIp(req);
+    const rl = rateLimiter.consume(`reset-pwd:${ip}`, 10, 60_000);
+    if (!rl.allowed) {
+      res.setHeader('Retry-After', String(rl.retryAfterSec));
+      res.status(429).json({ error: 'Too many password reset attempts. Please wait.' });
+      return;
+    }
+
+    const token = String(req.body?.token ?? '').trim();
+    const newPassword = String(req.body?.newPassword ?? '');
+
+    if (!token) {
+      res.status(400).json({ error: 'Password reset token is required.' });
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      res.status(400).json({ error: 'New password must be at least 8 characters long.' });
+      return;
+    }
+
+    const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
+    const nowIso = new Date().toISOString();
+
+    db.exec('BEGIN IMMEDIATE');
+    let challengeRow:
+      | { id: string; user_id: string; expires_at: string; metadata_json: string }
+      | undefined;
+    try {
+      challengeRow = db
+        .prepare(
+          "SELECT id, user_id, expires_at, metadata_json FROM auth_challenges WHERE challenge = ? AND flow_type = 'password_reset'"
+        )
+        .get(hashedToken) as typeof challengeRow;
+
+      if (challengeRow) {
+        // Atomic single-use deletion: cannot be replayed
+        db.prepare('DELETE FROM auth_challenges WHERE id = ?').run(challengeRow.id);
+      }
+      db.exec('COMMIT');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+
+    if (!challengeRow || challengeRow.expires_at <= nowIso) {
+      res.status(400).json({ error: 'Invalid or expired password reset link. Please request a new one.' });
+      return;
+    }
+
+    const user = db
+      .prepare('SELECT id, company_id, email, full_name, role FROM users WHERE id = ?')
+      .get(challengeRow.user_id) as
+      | { id: string; company_id: string; email: string; full_name: string; role: string }
+      | undefined;
+
+    if (!user) {
+      res.status(404).json({ error: 'User account not found.' });
+      return;
+    }
+
+    const newHash = hashPassword(newPassword);
+    db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(newHash, user.id);
+
+    // Invalidate all active sessions for this user across all browsers/devices
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').run(user.id);
+
+    recordAuditLog(db, {
+      companyId: user.company_id,
+      actorUserId: user.id,
+      actorName: user.full_name,
+      actorRole: user.role,
+      action: 'password_reset_completed',
+      moduleKey: 'security',
+      targetId: user.id,
+      summary: `${user.full_name} successfully reset their password and invalidated all active sessions`,
+      ipAddress: ip,
+    });
+
+    res.json({
+      ok: true,
+      message: 'Password has been successfully updated. Please log in with your new password.',
+    });
+  });
+
   app.post('/api/auth/logout', (req, res) => {
     const ctx = loadSession(req);
     if (ctx) {
@@ -2915,7 +3072,13 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       return;
     }
 
-    const vault = buildCompanyObsidianVault(db, req.auth!.company.id);
+    const isAdmin = req.auth!.user.role === 'admin';
+    const vault = buildCompanyObsidianVault(
+      db,
+      req.auth!.company.id,
+      req.auth!.user.allowedModules,
+      isAdmin
+    );
 
     recordAuditLog(db, {
       companyId: req.auth!.company.id,
@@ -5086,6 +5249,9 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         )
       : rows;
 
+    const totalCount = filtered.length;
+    let resultRows = [...filtered].reverse();
+
     let extraOptions: Record<string, Array<{ value: string; label: string }>> | undefined;
     if (moduleKey === 'inventory' && entityKey === 'movements') {
       const products = db
@@ -5104,7 +5270,21 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       };
     }
 
-    res.json({ rows: filtered.reverse(), extraOptions });
+    if (req.query.limit !== undefined || req.query.offset !== undefined) {
+      const limit = Math.min(250, Math.max(1, Number(req.query.limit) || 50));
+      const offset = Math.max(0, Number(req.query.offset) || 0);
+      resultRows = resultRows.slice(offset, offset + limit);
+      res.json({
+        rows: resultRows,
+        total: totalCount,
+        limit,
+        offset,
+        extraOptions,
+      });
+      return;
+    }
+
+    res.json({ rows: resultRows, total: totalCount, extraOptions });
   });
 
   app.post('/api/modules/:moduleKey/:entityKey', requireAuth, asyncRoute(async (req, res) => {
@@ -5372,10 +5552,10 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       const lineCount = (
         db.prepare('SELECT COUNT(*) as c FROM fin_invoice_line_items WHERE invoice_id = ?').get(recordId) as { c: number }
       )?.c || 0;
-      const net = Number(updates.net_amount || existing.net_amount || 0);
-      const taxPct = Number(updates.tax_rate_pct || existing.tax_rate_pct || 0);
-      const taxAmt = Number(updates.tax_amount || existing.tax_amount || 0);
-      const total = Number(updates.total_amount || existing.total_amount || net + taxAmt);
+      const net = Number(updates.net_amount !== undefined ? updates.net_amount : (existing.net_amount ?? 0));
+      const taxPct = Number(updates.tax_rate_pct !== undefined ? updates.tax_rate_pct : (existing.tax_rate_pct ?? 0));
+      const taxAmt = Number(updates.tax_amount !== undefined ? updates.tax_amount : (existing.tax_amount ?? 0));
+      const total = Number(updates.total_amount !== undefined ? updates.total_amount : (existing.total_amount ?? (net + taxAmt)));
       if (lineCount === 0) {
         const lineId = createId('li');
         db.prepare(`
@@ -5489,7 +5669,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   );
 
   registerInvoicingRoutes(app, db, requireAuth, requireManagerOrAdmin, requireModule('finance'));
-  registerDekaeMilRoutes(app, db);
+  registerDekaeMilRoutes(app, db, requireAuth);
 
   app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
     if (res.headersSent) { next(err); return; }

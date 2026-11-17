@@ -25,11 +25,11 @@ export class HttpError extends Error {
 }
 
 function getEncryptionKeyBuffer(): Buffer {
-  const rawSecret =
-    process.env.ENCRYPTION_KEY ||
-    process.env.AI_SEAL_SECRET ||
-    'ciphersuite-zero-trust-aes-256-gcm-default-key-2026';
-  return crypto.createHash('sha256').update(rawSecret).digest();
+  const rawSecret = process.env.ENCRYPTION_KEY || process.env.AI_SEAL_SECRET;
+  if (!rawSecret && process.env.NODE_ENV === 'production') {
+    throw new HttpError(500, 'ENCRYPTION_KEY environment variable is strictly required in production.');
+  }
+  return crypto.createHash('sha256').update(rawSecret || 'ciphersuite-zero-trust-aes-256-gcm-default-key-2026').digest();
 }
 
 export function encryptToken(plaintext: string): string {
@@ -712,6 +712,27 @@ export function createPasskeyRegistrationOptions(
   };
 }
 
+function parseAndValidatePublicKey(rawKey: string): string {
+  const trimmed = rawKey.trim();
+  if (trimmed.includes('-----BEGIN PUBLIC KEY-----')) {
+    try {
+      crypto.createPublicKey(trimmed);
+      return trimmed;
+    } catch {
+      throw new HttpError(400, 'Invalid PEM public key format.');
+    }
+  }
+  // Try decoding base64 / base64url SPKI DER
+  try {
+    const isUrl = trimmed.includes('-') || trimmed.includes('_');
+    const derBuf = Buffer.from(trimmed, isUrl ? 'base64url' : 'base64');
+    const pubKey = crypto.createPublicKey({ key: derBuf, format: 'der', type: 'spki' });
+    return pubKey.export({ type: 'spki', format: 'pem' }) as string;
+  } catch {
+    throw new HttpError(400, 'Unsupported or malformed WebAuthn public key. Must be valid SPKI DER or PEM.');
+  }
+}
+
 export function verifyPasskeyRegistration(
   db: DatabaseSync,
   user: UserProfile,
@@ -758,13 +779,15 @@ export function verifyPasskeyRegistration(
   }
 
   const credentialId = String(payload.credentialId ?? payload.id ?? '').trim();
-  const publicKey = String(
+  const rawPublicKey = String(
     payload.publicKey ?? responseObj.publicKey ?? responseObj.attestationObject ?? ''
   ).trim();
 
-  if (!credentialId || !publicKey) {
+  if (!credentialId || !rawPublicKey) {
     throw new HttpError(400, 'credentialId and publicKey are required to register a passkey.');
   }
+
+  const publicKey = parseAndValidatePublicKey(rawPublicKey);
 
   const existingCred = db
     .prepare('SELECT id FROM user_passkeys WHERE credential_id = ?')
@@ -980,6 +1003,16 @@ export function verifyPasskeyLogin(
     }
   }
 
+  if (!authDataBuf || authDataBuf.length < 37) {
+    throw new HttpError(401, 'Missing or malformed WebAuthn authenticatorData.');
+  }
+
+  // Validate User Presence (UP) flag: bit 0 of flags byte (byte 32)
+  const flags = authDataBuf[32];
+  if ((flags & 0x01) === 0) {
+    throw new HttpError(401, 'WebAuthn User Presence (UP) flag was not set by authenticator.');
+  }
+
   // WebAuthn signature counter regression check (for authenticators supporting monotonically increasing counters like YubiKeys).
   // Note: Synced multi-device passkeys (Apple Touch ID / iCloud Keychain, Google Password Manager) report counter = 0 per W3C WebAuthn spec.
   if (reportedCounter !== undefined && reportedCounter > 0 && passkey.counter > 0) {
@@ -991,20 +1024,23 @@ export function verifyPasskeyLogin(
     }
   }
 
-  // Cryptographic verification when public_key is PEM/SPKI
+  // Cryptographic signature verification
   const signatureRaw = responseObj.signature ?? payload.signature;
-  if (passkey.public_key.includes('-----BEGIN PUBLIC KEY-----')) {
-    if (!authDataBuf || typeof signatureRaw !== 'string' || !signatureRaw) {
-      throw new HttpError(401, 'Missing authenticatorData or signature for passkey verification.');
-    }
-    const clientDataHash = crypto.createHash('sha256').update(clientData.rawBuffer).digest();
-    const signedData = Buffer.concat([authDataBuf, clientDataHash]);
-    const sigBuf = Buffer.from(signatureRaw, 'base64url');
+  if (typeof signatureRaw !== 'string' || !signatureRaw) {
+    throw new HttpError(401, 'Missing signature for passkey verification.');
+  }
+
+  const clientDataHash = crypto.createHash('sha256').update(clientData.rawBuffer).digest();
+  const signedData = Buffer.concat([authDataBuf, clientDataHash]);
+  const sigBuf = Buffer.from(signatureRaw, 'base64url');
+
+  try {
     const verified = crypto.verify('sha256', signedData, passkey.public_key, sigBuf);
     if (!verified) {
       throw new HttpError(401, 'Invalid WebAuthn passkey cryptographic signature.');
     }
-  } else if (typeof signatureRaw === 'string' && signatureRaw === 'invalid_signature') {
+  } catch (err) {
+    if (err instanceof HttpError) throw err;
     throw new HttpError(401, 'Invalid WebAuthn passkey cryptographic signature.');
   }
 
@@ -1354,23 +1390,28 @@ function resolveTenantForWebhook(
     if (conn) return conn.tenant_id;
   }
 
-  const anyConn = db
-    .prepare('SELECT tenant_id FROM integration_connections WHERE provider = ? ORDER BY updated_at DESC LIMIT 1')
-    .get(provider) as { tenant_id: string } | undefined;
-  if (anyConn) return anyConn.tenant_id;
-
   if (senderEmailOrPhone) {
     const cleanEmail = senderEmailOrPhone.replace(/^.*<([^>]+)>.*$/, '$1').trim().toLowerCase();
     const match = db
       .prepare('SELECT company_id FROM crm_contacts WHERE lower(email) = ? LIMIT 1')
       .get(cleanEmail) as { company_id: string } | undefined;
     if (match) return match.company_id;
+
+    const domain = cleanEmail.split('@')[1];
+    if (domain) {
+      const domainMatch = db
+        .prepare('SELECT company_id FROM crm_contacts WHERE lower(email) LIKE ? LIMIT 1')
+        .get(`%@${domain}`) as { company_id: string } | undefined;
+      if (domainMatch) return domainMatch.company_id;
+    }
   }
 
-  const fallback = db.prepare('SELECT id FROM companies ORDER BY created_at ASC LIMIT 1').get() as
-    | { id: string }
-    | undefined;
-  return fallback?.id ?? 'comp-meridian';
+  const activeConn = db
+    .prepare("SELECT tenant_id FROM integration_connections WHERE provider = ? AND status = 'connected' ORDER BY updated_at DESC LIMIT 1")
+    .get(provider) as { tenant_id: string } | undefined;
+  if (activeConn) return activeConn.tenant_id;
+
+  throw new HttpError(401, `Unrecognized webhook tenant or unauthenticated message for ${provider}.`);
 }
 
 export function handleGmailWebhook(
@@ -1558,6 +1599,8 @@ export function handleOutlookWebhook(
       if (!clientState || !timingSafeEqualStr(clientState, process.env.OUTLOOK_WEBHOOK_CLIENT_STATE)) {
         throw new HttpError(401, 'Invalid Microsoft Graph webhook clientState.');
       }
+    } else {
+      throw new HttpError(401, 'Unrecognized webhook subscription or missing verification configuration.');
     }
 
     const sender = String(

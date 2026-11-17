@@ -4,7 +4,7 @@
  * Plonky3 ZK proofs, and Merkle-DAG proof bundles.
  */
 
-import type { Express, Request, Response } from 'express';
+import type { Express, Request, Response, RequestHandler } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import { defaultColumnBKTree } from './bkTree';
 import { applyDatalogInference, type NormalizedRecord } from './datalogEngine';
@@ -18,12 +18,16 @@ import { proveDocumentInvariants } from './smtTheoremProver';
 import { generatePlonky3ZKProof } from './zkProver';
 import { globalMerkleDAG, generateInclusionProof } from './merkleDagLedger';
 
-export function registerDekaeMilRoutes(app: Express, db: DatabaseSync): void {
+export function registerDekaeMilRoutes(app: Express, db: DatabaseSync, requireAuth: RequestHandler): void {
   // 1. Deterministic Command Directive Endpoint (Cmd+K)
-  app.post('/api/dekae/command', (req: Request, res: Response) => {
+  app.post('/api/dekae/command', requireAuth, (req: Request, res: Response) => {
     try {
-      const companyId = req.auth?.company?.id || 'comp-meridian';
-      const userId = req.auth?.user?.id || 'usr-admin';
+      if (!req.auth?.company?.id || !req.auth?.user?.id) {
+        res.status(401).json({ error: 'Authentication required.' });
+        return;
+      }
+      const companyId = req.auth.company.id;
+      const userId = req.auth.user.id;
       const { directive } = req.body || {};
 
       if (!directive || typeof directive !== 'string') {
@@ -39,9 +43,13 @@ export function registerDekaeMilRoutes(app: Express, db: DatabaseSync): void {
   });
 
   // 2. Symbolic Document Ingestion & Formal Verification Pipeline
-  app.post('/api/dekae/ingest', (req: Request, res: Response) => {
+  app.post('/api/dekae/ingest', requireAuth, (req: Request, res: Response) => {
     try {
-      const companyId = req.auth?.company?.id || 'comp-meridian';
+      if (!req.auth?.company?.id) {
+        res.status(401).json({ error: 'Authentication required.' });
+        return;
+      }
+      const companyId = req.auth.company.id;
       const { rawRows, textContent, currency = 'USD' } = req.body || {};
 
       // A. Mint seL4 capability token
@@ -167,7 +175,7 @@ export function registerDekaeMilRoutes(app: Express, db: DatabaseSync): void {
   });
 
   // 3. Cryptographic Verification Proof Bundle (Downloadable JSON)
-  app.post('/api/dekae/bundle', (req: Request, res: Response) => {
+  app.post('/api/dekae/bundle', requireAuth, (req: Request, res: Response) => {
     try {
       const { bundleData } = req.body || {};
       res.setHeader('Content-Type', 'application/json');
@@ -178,8 +186,8 @@ export function registerDekaeMilRoutes(app: Express, db: DatabaseSync): void {
     }
   });
 
-  // 4. Export Cleaned CSV / JSON
-  app.post('/api/dekae/export', (req: Request, res: Response) => {
+  // 4. Export Cleaned CSV / JSON (With Spreadsheet Formula Injection Sanitization)
+  app.post('/api/dekae/export', requireAuth, (req: Request, res: Response) => {
     try {
       const { records, format = 'csv' } = req.body || {};
       if (!Array.isArray(records)) {
@@ -204,7 +212,11 @@ export function registerDekaeMilRoutes(app: Express, db: DatabaseSync): void {
       const csvLines = [headers.join(',')];
       for (const rec of records) {
         const line = headers.map((h) => {
-          const val = String(rec[h] ?? '').replace(/"/g, '""');
+          let val = String(rec[h] ?? '').replace(/"/g, '""');
+          // Sanitize spreadsheet formula injection: =, +, -, @, \t, \r
+          if (/^[=+\-@\t\r]/.test(val)) {
+            val = `'${val}`;
+          }
           return `"${val}"`;
         });
         csvLines.push(line.join(','));

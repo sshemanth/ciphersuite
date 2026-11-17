@@ -192,8 +192,12 @@ export function ZeroKnowledgeModularCrmPlatform() {
               <Menu className="w-5 h-5" />
             </button>
 
-            {/* Breadcrumb / Title */}
+            {/* Breadcrumb / Title & Sandbox Label */}
             <div className="hidden sm:flex items-center gap-2 text-xs font-medium text-slate-500">
+              <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 font-bold text-2xs uppercase tracking-wider">
+                Preview Sandbox
+              </span>
+              <span>/</span>
               <span>Workspace</span>
               <span>/</span>
               <span className="text-slate-900 font-semibold">

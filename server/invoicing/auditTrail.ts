@@ -4,6 +4,8 @@ import type { DatabaseSync } from 'node:sqlite';
 export type InvoiceAuditAction =
   | 'CREATED'
   | 'APPROVED'
+  | 'SIGNED'
+  | 'ISSUED'
   | 'SENT'
   | 'VIEWED'
   | 'DOWNLOADED'

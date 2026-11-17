@@ -68,7 +68,9 @@ export function createZipArchive(files: Array<{ name: string; content: string | 
 
 export function buildCompanyObsidianVault(
   db: DatabaseSync,
-  companyId: string
+  companyId: string,
+  allowedModules: string[] = [],
+  isAdmin: boolean = false
 ): { filename: string; zipBuffer: Buffer } {
   const company = db
     .prepare('SELECT name, slug, industry FROM companies WHERE id = ?')
@@ -95,7 +97,7 @@ _Exported on ${exportDate} UTC under tenant isolation._
   });
 
   // 2. Knowledge Docs (SOPs)
-  const kdocs = db
+  let kdocs = db
     .prepare('SELECT * FROM knowledge_docs WHERE company_id = ? AND is_published = 1')
     .all(companyId) as Array<{
     id: string;
@@ -106,6 +108,10 @@ _Exported on ${exportDate} UTC under tenant isolation._
     updated_by: string;
     updated_at: string;
   }>;
+
+  if (!isAdmin && allowedModules.length > 0) {
+    kdocs = kdocs.filter((doc) => allowedModules.includes(doc.department.toLowerCase()));
+  }
 
   for (const doc of kdocs) {
     const cleanTitle = doc.title.replace(/[/\\?%*:|"<>]/g, '-').trim();
@@ -132,7 +138,7 @@ ${doc.markdown_body}
   }
 
   // 3. AI Playbooks (Self-learned tactical rules)
-  const playbooks = db
+  let playbooks = db
     .prepare("SELECT * FROM ai_playbooks WHERE company_id = ? AND status = 'approved'")
     .all(companyId) as Array<{
     id: string;
@@ -141,6 +147,10 @@ ${doc.markdown_body}
     confidence_score: number;
     updated_at: string;
   }>;
+
+  if (!isAdmin && allowedModules.length > 0) {
+    playbooks = playbooks.filter((pb) => allowedModules.includes(pb.module_name.toLowerCase()));
+  }
 
   for (const pb of playbooks) {
     const content = `---
@@ -166,7 +176,7 @@ type: "distilled_playbook"
   }
 
   // 4. Closed Won Post-Mortems (from CRM)
-  const wonDeals = db
+  let wonDeals = db
     .prepare("SELECT * FROM crm_deals WHERE company_id = ? AND stage = 'Won'")
     .all(companyId) as Array<{
     id: string;
@@ -176,6 +186,10 @@ type: "distilled_playbook"
     owner_name: string;
     close_date: string;
   }>;
+
+  if (!isAdmin && !allowedModules.includes('crm')) {
+    wonDeals = [];
+  }
 
   for (const deal of wonDeals) {
     const cleanAccount = deal.account_name.replace(/[/\\?%*:|"<>]/g, '-').trim();
