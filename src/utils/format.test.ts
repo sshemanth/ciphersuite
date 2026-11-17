@@ -37,3 +37,12 @@ test('WORLD_CURRENCIES and active currency management', () => {
   setActiveCurrency('USD');
   assert.equal(getActiveCurrency(), 'USD');
 });
+
+test('notification timestamps parse legacy OAuth and SQLite dates without Invalid Date', async () => {
+  const { parseTimestamp, formatNotificationTime } = await import('./format');
+  assert.equal(parseTimestamp('2026-11-17 21:36 UTC')?.toISOString(), '2026-11-17T21:36:00.000Z');
+  assert.equal(parseTimestamp('2026-11-17 21:36:42')?.toISOString(), '2026-11-17T21:36:42.000Z');
+  assert.equal(parseTimestamp('2026-11-17T21:36:42.123Z')?.toISOString(), '2026-11-17T21:36:42.123Z');
+  assert.equal(parseTimestamp(undefined), null);
+  assert.equal(formatNotificationTime('broken'), 'Time unavailable');
+});

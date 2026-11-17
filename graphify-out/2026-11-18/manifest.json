@@ -312,9 +312,9 @@
     "semantic_hash": "1460903f1d3eb504108b48abff3714b5"
   },
   "package.json": {
-    "mtime": 1794916423.5895538,
-    "seen": 1794916499.23229,
-    "ast_hash": "beb38987b344313db538dd5d703e214c",
+    "mtime": 1794945891.652999,
+    "seen": 1794946332.936437,
+    "ast_hash": "e6fc948019647b88c3053d2ba474d512",
     "semantic_hash": ""
   },
   "packages/contracts/json-rpc.schema.json": {
@@ -534,9 +534,9 @@
     "semantic_hash": "8b8cf8b7e24925717a0f7eb2e0a505b7"
   },
   "server/app.ts": {
-    "mtime": 1794918725.1624296,
-    "seen": 1794919192.179232,
-    "ast_hash": "4aa9f983c17d5839788fe4fa9b28fb8d",
+    "mtime": 1794945815.417209,
+    "seen": 1794946332.9368582,
+    "ast_hash": "dad8991c1998ad0e0cdbfa122e0b6339",
     "semantic_hash": ""
   },
   "server/assistant.ts": {
@@ -1038,9 +1038,9 @@
     "semantic_hash": "1d696b042fec27f6d64467fb4d67bb96"
   },
   "src/App.tsx": {
-    "mtime": 1794919068.7251241,
-    "seen": 1794919192.1804428,
-    "ast_hash": "875f9a755cfa2df8cbe54aa4a577216d",
+    "mtime": 1794945859.1375444,
+    "seen": 1794946332.93809,
+    "ast_hash": "9b97f225b32fb23b6ae503bdfd2f2adc",
     "semantic_hash": ""
   },
   "src/components/AssistantSettings.tsx": {
@@ -1998,15 +1998,15 @@
     "semantic_hash": ""
   },
   "src/components/SlackWorkspace.tsx": {
-    "mtime": 1794915938.0194085,
-    "seen": 1794916499.234383,
-    "ast_hash": "72ed9b67bbaef0d177ffa2d4cda8d2b6",
+    "mtime": 1794945933.338266,
+    "seen": 1794946332.938411,
+    "ast_hash": "210f63e6dfa4b92114fc07ad4c07f415",
     "semantic_hash": ""
   },
   "src/utils/rocketChatFullClient.ts": {
-    "mtime": 1794918006.79264,
-    "seen": 1794918119.72756,
-    "ast_hash": "08e6b627cf8360d53f5420052200901b",
+    "mtime": 1794945859.1247761,
+    "seen": 1794946332.938635,
+    "ast_hash": "aab4ec8f52c0eeafd6e7b159de482269",
     "semantic_hash": ""
   },
   "src/components/GSTInvoiceWorkspace.tsx": {
@@ -2031,6 +2031,18 @@
     "mtime": 1794916402.2759173,
     "seen": 1794916499.233556,
     "ast_hash": "984397394b32a795820bbdd9460fb1c8",
+    "semantic_hash": ""
+  },
+  "server/teamChat.test.ts": {
+    "mtime": 1794945886.4728162,
+    "seen": 1794946332.937612,
+    "ast_hash": "24809f3da53908e5429ec1d3b17c52bc",
+    "semantic_hash": ""
+  },
+  "server/teamChat.ts": {
+    "mtime": 1794945891.6526256,
+    "seen": 1794946332.937613,
+    "ast_hash": "172b0ae5e2f6a0d992b05c360cad7676",
     "semantic_hash": ""
   }
 }

@@ -15,6 +15,10 @@ export function registerTeamChat(app: Express, db: DatabaseSync, auth: RequestHa
     CREATE TABLE IF NOT EXISTS team_chat_typing (company_id TEXT NOT NULL, room_id TEXT NOT NULL, user_id TEXT NOT NULL, expires INTEGER NOT NULL, PRIMARY KEY(company_id,room_id,user_id));
     CREATE TABLE IF NOT EXISTS team_chat_files (id TEXT PRIMARY KEY, company_id TEXT NOT NULL, room_id TEXT NOT NULL, name TEXT NOT NULL, mime TEXT NOT NULL, content BLOB NOT NULL);
   `);
+  const notificationColumns = db.prepare('PRAGMA table_info(notifications)').all() as {name:string}[];
+  for (const column of ['chat_room_id', 'chat_message_id']) {
+    if (!notificationColumns.some(c => c.name === column)) db.exec(`ALTER TABLE notifications ADD COLUMN ${column} TEXT`);
+  }
   app.use('/api/team-chat', auth, (req, res, next) => {
     if (!isInternalRole(req.auth!.user.role)) { res.status(403).json({error:'Team chat is available to internal company members only.'}); return; }
     res.setHeader('Cache-Control','no-store'); next();
@@ -46,7 +50,7 @@ export function registerTeamChat(app: Express, db: DatabaseSync, auth: RequestHa
     if(action==='rooms') {
       const rooms=(db.prepare('SELECT data FROM team_chat_rooms WHERE company_id=? ORDER BY rowid').all(c) as {data:string}[]).map(x=>JSON.parse(x.data) as RCRoom).filter(r=>r.t==='c'||r.uids?.includes(u));
       const stars=db.prepare('SELECT room_id FROM team_chat_preferences WHERE company_id=? AND user_id=? AND starred=1').all(c,u) as any[];
-      return res.json({rooms:rooms.map(r=>{const other=internal.find(x=>r.t==='d'&&r.uids?.includes(x.id)&&x.id!==u);return {...r,isStarred:stars.some(s=>s.room_id===r._id),...(other?{name:other.email,fname:other.full_name,dmUserId:other.id}:{})};})});
+      return res.json({rooms:rooms.map(r=>{const unread=(db.prepare("SELECT COUNT(*) AS count FROM notifications WHERE company_id=? AND user_id=? AND chat_room_id=? AND is_read=0").get(c,u,r._id) as {count:number}).count;const other=internal.find(x=>r.t==='d'&&r.uids?.includes(x.id)&&x.id!==u);return {...r,unread,alert:unread>0,userCount:r.t==='c'?internal.length:r.uids?.length,isStarred:stars.some(s=>s.room_id===r._id),...(other?{name:other.email,fname:other.full_name,dmUserId:other.id}:{})};})});
     }
     if(action==='users') {
       const presence=db.prepare('SELECT user_id,status,seen FROM team_chat_presence WHERE company_id=?').all(c) as any[];
@@ -64,6 +68,7 @@ export function registerTeamChat(app: Express, db: DatabaseSync, auth: RequestHa
     const roomId=message?.rid||b.roomId;const room=roomFor(c,u,roomId);
     if(!room)return fail(404,'Room not found.');
     const messages=()=> (db.prepare('SELECT data FROM team_chat_messages WHERE company_id=? AND room_id=? ORDER BY rowid').all(c,roomId) as any[]).map(x=>JSON.parse(x.data) as RCMessage);
+    if(action==='read'){db.prepare('UPDATE notifications SET is_read=1 WHERE company_id=? AND user_id=? AND chat_room_id=?').run(c,u,roomId);return res.json({});}
     if(action==='messages')return res.json({messages:messages()});
     if(action==='typing'){db.prepare('INSERT INTO team_chat_typing VALUES(?,?,?,?) ON CONFLICT(company_id,room_id,user_id) DO UPDATE SET expires=excluded.expires').run(c,roomId,u,b.typing?Date.now()+4000:0);return res.json({});}
     if(action==='typers'){const rows=db.prepare('SELECT user_id FROM team_chat_typing WHERE company_id=? AND room_id=? AND user_id<>? AND expires>?').all(c,roomId,u,Date.now()) as any[];return res.json({users:rows.map(r=>internal.find(x=>x.id===r.user_id)?.email).filter(Boolean)});}
@@ -73,7 +78,18 @@ export function registerTeamChat(app: Express, db: DatabaseSync, auth: RequestHa
       if(b.tmid&&!messages().some(m=>m._id===b.tmid&&!m.tmid))return fail(400,'Thread parent not found in this room.');
       const m:RCMessage={_id:createId('msg'),rid:roomId,msg:action==='post'?b.text.trim():String(b.name||'File'),ts:new Date().toISOString(),u:{_id:u,username:user.email,name:user.fullName},...(b.tmid?{tmid:b.tmid}:{})};
       if(action==='upload') {if(typeof b.content!=='string'||b.content.length>700000||typeof b.name!=='string'||b.name.length>200)return fail(400,'Files must be at most 500 KB.');const content=Buffer.from(b.content,'base64');if(content.length>500000)return fail(400,'Files must be at most 500 KB.');const id=createId('file');db.prepare('INSERT INTO team_chat_files VALUES(?,?,?,?,?,?)').run(id,c,roomId,b.name,'application/octet-stream',content);m.attachments=[{title:b.name,title_link:`/api/team-chat/files/${id}`,file_size:content.length,file_type:String(b.mime||'application/octet-stream')}];}
-      saveMessage(m);return res.json({message:m});
+      db.exec('BEGIN');
+      try {
+        saveMessage(m);
+        const insert = db.prepare('INSERT INTO notifications(id,company_id,user_id,title,message,module_key,is_read,created_at,chat_room_id,chat_message_id) VALUES(?,?,?,?,?,?,0,?,?,?)');
+        for (const recipient of internal) {
+          if (recipient.id === u || (room.t !== 'c' && !room.uids?.includes(recipient.id))) continue;
+          const mentioned = m.msg.includes(`@${recipient.email}`);
+          insert.run(createId('not'),c,recipient.id,`${mentioned ? 'Mention · ' : ''}${user.fullName} ${room.t==='d'?'sent you a message':`in #${room.name}`}`,m.msg.slice(0,300),'chat',m.ts,roomId,m._id);
+        }
+        db.exec('COMMIT');
+      } catch (error) { db.exec('ROLLBACK'); throw error; }
+      return res.json({message:m});
     }
     if(!message)return fail(400,'Message required.');
     if(action==='edit'||action==='delete') {if(message.u._id!==u)return fail(403,'Only the author may change a message.');if(action==='delete'){db.prepare('DELETE FROM team_chat_messages WHERE company_id=? AND room_id=? AND (id=? OR json_extract(data,\'$.tmid\')=?)').run(c,roomId,message._id,message._id);return res.json({});}if(typeof b.text!=='string'||!b.text.trim()||b.text.length>10000)return fail(400,'Invalid message text.');message.msg=b.text.trim();message.editedAt=new Date().toISOString();}

@@ -72,3 +72,20 @@ export function formatCurrency(amount: number, compact = false, currencyCode?: s
     return `${sym}${Number(amount).toLocaleString('en-US')}`;
   }
 }
+
+// Normalize legacy SQLite/OAuth timestamps before passing them to Safari's Date parser.
+export function parseTimestamp(value: unknown): Date | null {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  let normalized = value.trim();
+  const legacy = normalized.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::(\d{2})(\.\d+)?)?(?: UTC|Z)?$/);
+  if (legacy) normalized = `${legacy[1]}T${legacy[2]}:${legacy[3] || '00'}${legacy[4] || ''}Z`;
+  const date = new Date(normalized);
+  return Number.isFinite(date.getTime()) ? date : null;
+}
+
+export function formatNotificationTime(value: unknown): string {
+  const date = parseTimestamp(value);
+  if (!date) return 'Time unavailable';
+  const today = date.toDateString() === new Date().toDateString();
+  return date.toLocaleString([], today ? {hour:'2-digit',minute:'2-digit'} : {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+}
