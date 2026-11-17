@@ -37,16 +37,24 @@ export function AssistantSettings({ configuration, allowedModules, onSave, onClo
   };
   const input='block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm mt-1';
   return <dialog ref={dialog} onCancel={event=>{event.preventDefault();if(!saving)onClose();}}
-    aria-labelledby="assistant-settings-title" className="m-auto w-[min(94vw,600px)] max-h-[85vh] overflow-y-auto rounded-2xl border border-slate-200 p-6 shadow-xl backdrop:bg-slate-100/30">
+    aria-labelledby="assistant-settings-title" className="workspace-company-settings m-auto w-[min(94vw,600px)] max-h-[85vh] overflow-y-auto rounded-2xl border border-slate-200 p-6 shadow-xl backdrop:bg-slate-100/30">
     <div className="flex items-center justify-between gap-3"><h2 id="assistant-settings-title" className="text-xl font-semibold text-slate-900">Company settings</h2>
       <button type="button" aria-label="Close settings" disabled={saving} onClick={onClose} className="rounded-lg p-2 hover:bg-slate-100"><X size={18}/></button></div>
     <p className="mt-2 text-sm text-slate-700 font-medium">Set the business details and departments your team can use.</p>
     <form onSubmit={save} className="mt-5 space-y-5 text-sm text-slate-800 font-medium">
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="font-bold text-slate-900">Business type<select required value={businessType} onChange={event=>setBusinessType(event.target.value)} className={input}>
-          <option value="">Choose type</option><option value="saas">SaaS</option><option value="retail">Retail</option><option value="general">General</option></select></label>
-        <label className="font-bold text-slate-900">Currency<select required value={currency} onChange={event=>setCurrency(event.target.value)} className={input}>
-          <option value="">Choose currency</option>{[...new Set(['AUD','USD','EUR','GBP','INR','NZD','CAD','JPY','SGD','KWD',...(currency?[currency]:[])])].map(code=><option key={code}>{code}</option>)}</select></label>
+        <div>
+          <label htmlFor="business-type" className="block font-bold text-slate-900">Business type</label>
+          <select id="business-type" required value={businessType} onChange={event=>setBusinessType(event.target.value)} className={input}>
+            <option value="">Choose type</option><option value="saas">SaaS</option><option value="retail">Retail</option><option value="general">General</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="business-currency" className="block font-bold text-slate-900">Currency</label>
+          <select id="business-currency" required value={currency} onChange={event=>setCurrency(event.target.value)} className={input}>
+            <option value="">Choose currency</option>{[...new Set(['AUD','USD','EUR','GBP','INR','NZD','CAD','JPY','SGD','KWD',...(currency?[currency]:[])])].map(code=><option key={code}>{code}</option>)}
+          </select>
+        </div>
       </div>
       <fieldset><legend className="font-bold text-slate-900 mb-2">Enabled departments</legend><div className="grid grid-cols-2 gap-3">
         {allowedModules.filter(key=>key in DEPARTMENT_NAMES).map(key=><label key={key} className="flex items-center gap-2 cursor-pointer text-slate-800 font-semibold">

@@ -9,6 +9,10 @@ coverage/
 
 # Local SQLite database (created on first run)
 data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
 
 # Security material and infrastructure working state
 backups/

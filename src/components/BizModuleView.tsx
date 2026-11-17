@@ -1,6 +1,7 @@
-import { ChevronDown, Download, FileText, Mail, MessageSquare, Pencil, Plus, Search, Send, Sparkles, Trash2, Upload, UserPlus, X } from 'lucide-react';
+import { ChevronDown, Download, ExternalLink, FileText, Mail, MessageSquare, Pencil, Plus, Search, Send, ShieldCheck, Sparkles, Trash2, Upload, UserPlus, X } from 'lucide-react';
 import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { DEPARTMENT_VISUALS } from '../config/departmentVisuals';
+import { WORKSPACE_PRESENTATION } from '../config/workspacePresentation';
+import { WorkspaceHeading } from './WorkspaceUI';
 import { getModuleDefinition } from '../config/moduleRegistry';
 import { ColumnDefinition, EntityDefinition, ModuleKey, UserRole } from '../types/bizsuite';
 import { apiRequest } from '../utils/apiClient';
@@ -11,7 +12,6 @@ import { BizRecordModal } from './BizRecordModal';
 import { BizStatusBadge } from './BizStatusBadge';
 import { GSTInvoiceWorkspace, type GSTInvoiceRecord } from './GSTInvoiceWorkspace';
 import { FileeImportModal } from './FileeImportModal';
-import { IsometricImage } from './IsometricImage';
 
 interface BizModuleViewProps {
   moduleKey: ModuleKey;
@@ -30,7 +30,7 @@ interface TicketReply {
 
 interface ContactCommunicationItem {
   id: string;
-  channel: 'email' | 'whatsapp' | 'sms' | 'call' | 'meeting';
+  channel: 'email' | 'sms' | 'call' | 'meeting';
   provider: string;
   direction: 'inbound' | 'outbound';
   externalMessageId: string;
@@ -43,9 +43,23 @@ interface ContactCommunicationItem {
   occurredAt: string;
 }
 
-function formatCellValue(col: ColumnDefinition, raw: unknown) {
+function formatCellValue(col: ColumnDefinition, raw: unknown, row?: Record<string, unknown>) {
   if (raw === null || raw === undefined || raw === '') {
     return <span className="text-slate-400 font-medium">—</span>;
+  }
+  if (col.key === 'invoice_number' && typeof row?.public_token === 'string') {
+    return (
+      <a
+        href={`/portal/invoice/${row.public_token}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        title="Open Printable & Signed Invoice"
+        className="font-mono text-xs font-bold text-indigo-700 hover:text-indigo-900 hover:underline inline-flex items-center gap-1 group/inv"
+      >
+        <span>{String(raw)}</span>
+        <ExternalLink className="w-3 h-3 text-indigo-400 group-hover/inv:text-indigo-600" />
+      </a>
+    );
   }
   switch (col.format) {
     case 'currency':
@@ -76,7 +90,7 @@ function formatCellValue(col: ColumnDefinition, raw: unknown) {
 
 export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated, initialEntityKey }: BizModuleViewProps) {
   const mod = getModuleDefinition(moduleKey);
-  const visual = DEPARTMENT_VISUALS[moduleKey];
+  const presentation = WORKSPACE_PRESENTATION[moduleKey as keyof typeof WORKSPACE_PRESENTATION] || WORKSPACE_PRESENTATION.crm;
   const canDelete = userRole === 'admin' || userRole === 'manager';
   const entities = mod?.entities ?? [];
 
@@ -86,6 +100,8 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
     Record<string, Array<{ value: string; label: string }>> | undefined
   >(undefined);
   const [searchQuery, setSearchQuery] = useState('');
+  const [dealLayout, setDealLayout] = useState<'table' | 'board'>('board');
+  const [recordLayout, setRecordLayout] = useState<'table' | 'cards'>(['hr', 'projects', 'recruitment'].includes(moduleKey) ? 'cards' : 'table');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -121,11 +137,10 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
   const [replyText, setReplyText] = useState('');
   const [replyLoading, setReplyLoading] = useState(false);
 
-  // CRM Contact Unified Omnichannel Timeline & Quick-Reply drawer state
+  // CRM Contact Unified Timeline & Quick-Reply drawer state
   const [timelineContact, setTimelineContact] = useState<Record<string, unknown> | null>(null);
   const [contactTimeline, setContactTimeline] = useState<ContactCommunicationItem[]>([]);
   const [timelineLoading, setTimelineLoading] = useState(false);
-  const [replyChannel, setReplyChannel] = useState<'email' | 'whatsapp'>('email');
   const [replyProvider, setReplyProvider] = useState<'gmail' | 'outlook'>('gmail');
   const [replySubject, setReplySubject] = useState('');
   const [replyMessageBody, setReplyMessageBody] = useState('');
@@ -135,6 +150,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
     const first = mod?.entities?.find(entity=>entity.key===initialEntityKey)?.key ?? mod?.entities?.[0]?.key ?? '';
     setActiveEntityKey(first);
     setSearchQuery('');
+    setRecordLayout(['hr', 'projects', 'recruitment'].includes(moduleKey) ? 'cards' : 'table');
     setNotice(null);
     setReplyTicket(null);
     setTimelineContact(null);
@@ -285,23 +301,23 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
     setSendingCommunication(true);
     setError(null);
     try {
-      const providerToUse = replyChannel === 'whatsapp' ? 'whatsapp' : replyProvider;
       const res = await apiRequest<{
         ok: boolean;
         communication: ContactCommunicationItem;
       }>(`/api/crm/contacts/${timelineContact.id}/send`, {
         method: 'POST',
         body: JSON.stringify({
-          channel: replyChannel,
-          provider: providerToUse,
-          subject: replyChannel === 'email' ? replySubject.trim() : undefined,
+          channel: 'email',
+          provider: replyProvider,
+          subject: replySubject.trim() || undefined,
           body: replyMessageBody.trim(),
         }),
       });
       setContactTimeline((prev) => [res.communication, ...prev]);
       setReplyMessageBody('');
+      setReplySubject('');
       setNotice(
-        `Sent ${replyChannel === 'whatsapp' ? 'WhatsApp' : replyProvider.toUpperCase()} message to ${String(timelineContact.full_name)}`
+        `Sent ${replyProvider.toUpperCase()} message to ${String(timelineContact.full_name)}`
       );
       onDataMutated();
     } catch (err) {
@@ -507,43 +523,15 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
 
   if (!mod || !activeEntity) return null;
   const isGstInvoiceEntity = moduleKey === 'finance' && activeEntity.key === 'invoices';
+  const moneyColumn = activeEntity.columns.find(column => column.key === 'total_amount') || activeEntity.columns.find(column => column.format === 'currency');
+  const statusKey = activeEntity.columns.find(column => column.key === 'status' || column.key === 'stage')?.key;
+  const statusValues = statusKey ? Array.from(new Set(rows.map(row => String(row[statusKey] || 'Unspecified')))) : [];
+  const moneyTotal = moneyColumn ? rows.reduce((total, row) => total + Number(row[moneyColumn.key] || 0), 0) : 0;
 
   return (
-    <div className="space-y-6">
-      {/* Department Header with Isometric Room Visual */}
-      <div className="ep-card p-5 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4 min-w-0">
-          {visual && (
-            <div className="hidden sm:flex w-20 h-20 rounded-lg border border-[#CBD5E1] bg-[#EDF2F7] p-1.5 shrink-0">
-              <IsometricImage
-                src={visual.imagePath}
-                alt={visual.imageAlt}
-                className="w-full h-full"
-                imgClassName="w-full h-full object-contain"
-                fallbackLabel={visual.shortName}
-              />
-            </div>
-          )}
-          <div className="min-w-0">
-            {visual && (
-              <div className="flex items-center gap-2">
-                <span
-                  className="w-2 h-2 rounded-xs shrink-0"
-                  style={{ backgroundColor: visual.floorColor }}
-                  aria-hidden="true"
-                />
-                <span className="font-mono text-[11px] text-slate-700 font-bold uppercase tracking-wider">
-                  Floor {visual.floorNumber} · {visual.shortName}
-                </span>
-              </div>
-            )}
-            <h1 className="font-display text-2xl sm:text-[30px] font-bold leading-tight tracking-[-0.015em] text-slate-900 mt-0.5">
-              {mod.label}
-            </h1>
-            <p className="text-sm text-slate-700 font-medium mt-1">{mod.description}</p>
-          </div>
-        </div>
-
+    <div className="cs-records space-y-6">
+      <WorkspaceHeading eyebrow="Business tools" title={presentation.title} description={presentation.description} icon={presentation.icon} actions={<button type="button" className="cs-button primary" onClick={() => { setEditingRecord(null); setModalOpen(true); }}><Plus size={16} /> Add {activeEntity.singularLabel.toLowerCase()}</button>} />
+      <div className="workspace-record-actions">
         <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
           <input
             ref={importInputRef}
@@ -553,7 +541,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
             className="hidden"
             aria-label={`Import ${activeEntity.label} from CSV`}
           />
-          {moduleKey === 'finance' && (
+          <details className="workspace-actions-menu"><summary>Import & export <ChevronDown size={14} /></summary><div>          {moduleKey === 'finance' && (
             <>
               <a
                 href="/api/finance/accounting/export?format=xero"
@@ -724,17 +712,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
             <Sparkles className="w-3.5 h-3.5 text-sky-700" aria-hidden="true" />
             <span>Smart Import</span>
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setEditingRecord(null);
-              setModalOpen(true);
-            }}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold transition-all whitespace-nowrap shrink-0 shadow-xs hover:shadow-md cursor-pointer"
-          >
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            <span>Add {activeEntity.singularLabel.toLowerCase()}</span>
-          </button>
+</div></details>
         </div>
       </div>
 
@@ -761,13 +739,14 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
         </div>
       )}
 
+      <div className="workspace-record-summary"><div><span>Visible records</span><strong>{loading ? '—' : rows.length}</strong><small>{activeEntity.label}{searchQuery ? ' · Search results' : ''}</small></div><div><span>{moneyColumn ? `${moneyColumn.label} · visible total` : 'Record fields'}</span><strong>{loading ? '—' : moneyColumn ? formatCurrency(moneyTotal, true) : activeEntity.columns.length}</strong><small>{moneyColumn ? 'Based on the current results' : 'Shared business context'}</small></div><div><span>{statusKey ? 'Status overview' : 'Workspace access'}</span><strong className="capitalize">{statusKey ? statusValues.length : userRole.replaceAll('_', ' ')}</strong><small>{statusKey ? statusValues.slice(0, 3).join(' · ') || 'No records yet' : canDelete ? 'Create, edit and manage records' : 'Create and update records'}</small></div></div>
       {/* Sub-Entity Tabs & Search Toolbar */}
-      <div className="ep-card p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="workspace-record-toolbar">
         {entities.length > 1 ? (
           <div
             role="tablist"
             aria-label={`${mod.label} views`}
-            className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-300"
+            className="flex flex-wrap items-center gap-1 p-1 bg-white/80 backdrop-blur-md rounded-xl border border-purple-100/60 shadow-xs"
           >
             {entities.map((ent) => {
               const active = ent.key === activeEntity.key;
@@ -781,10 +760,10 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                     setActiveEntityKey(ent.key);
                     setSearchQuery('');
                   }}
-                  className={`px-3 py-1.5 text-xs rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`px-3 py-1.5 text-xs rounded-lg transition-all whitespace-nowrap cursor-pointer ${
                     active
-                      ? 'bg-white text-slate-950 font-bold shadow-xs border border-slate-300'
-                      : 'text-slate-700 hover:text-slate-950 hover:bg-slate-200/60 font-semibold'
+                      ? 'bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white font-bold shadow-xs'
+                      : 'text-slate-600 hover:text-purple-950 hover:bg-purple-50/50 font-semibold'
                   }`}
                 >
                   {ent.label}
@@ -827,6 +806,15 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
         </div>
       </div>
 
+      {moduleKey === 'crm' && activeEntity.key === 'deals' && (
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs text-slate-500">{rows.length} opportunities · {formatCurrency(rows.reduce((total, row) => total + Number(row.value || 0), 0))} pipeline value</p>
+          <div className="inline-flex p-1 rounded-lg border border-slate-200 bg-white" role="group" aria-label="Pipeline layout">
+            {(['board', 'table'] as const).map(layout => <button key={layout} type="button" aria-pressed={dealLayout === layout} onClick={() => setDealLayout(layout)} className={`px-3 py-1.5 rounded-md text-xs font-semibold capitalize ${dealLayout === layout ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500 hover:bg-slate-50'}`}>{layout} view</button>)}
+          </div>
+        </div>
+      )}
+      {!(moduleKey === 'crm' && activeEntity.key === 'deals') && <div className="workspace-record-viewbar"><span>{activeEntity.label} <b>{rows.length}</b></span><div role="group" aria-label="Record layout">{(['table', 'cards'] as const).map(layout => <button key={layout} type="button" aria-pressed={recordLayout === layout} className={recordLayout === layout ? 'active' : ''} onClick={() => setRecordLayout(layout)}>{layout === 'table' ? 'List view' : 'Card view'}</button>)}</div></div>}
       {/* Data Table / Empty / Loading */}
       <section className="ep-card overflow-hidden bg-white border border-slate-300 shadow-xs" aria-label={activeEntity.label}>
         {loading ? (
@@ -869,6 +857,26 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
               )}
             </button>
           </div>
+        ) : moduleKey === 'crm' && activeEntity.key === 'deals' && dealLayout === 'board' ? (
+          <div className="cs-deal-board" aria-label="Sales pipeline board">
+            {Array.from(new Set(['Lead', 'Qualified', 'Proposal', 'Negotiation', 'Won', 'Lost', ...rows.map(row => String(row.stage || 'Lead'))])).map(stage => {
+              const deals = rows.filter(row => String(row.stage || 'Lead') === stage);
+              return <section className="cs-deal-column" key={stage} aria-label={`${stage} deals`}>
+                <header><span className={`cs-stage-dot ${stage === 'Won' ? 'won' : stage === 'Lost' ? 'lost' : ''}`} /><h2>{stage}</h2><span>{deals.length}</span></header>
+                <p className="cs-stage-total">{formatCurrency(deals.reduce((total, row) => total + Number(row.value || 0), 0))}</p>
+                {deals.map(row => <button type="button" key={String(row.id)} className="cs-deal-card" onClick={() => { setEditingRecord(row); setModalOpen(true); }} aria-label={`Open deal ${row.title}`}>
+                  <span className="cs-deal-account">{String(row.account_name || 'No account')}</span>
+                  <strong>{String(row.title)}</strong><span className="cs-deal-value">{formatCurrency(Number(row.value || 0))}</span>
+                  <span className="cs-deal-footer"><span>{String(row.owner_name || 'Unassigned')}</span><span>{String(row.close_date || '')}</span></span>
+                </button>)}
+                {!deals.length && <p className="cs-stage-empty">No deals in this stage</p>}
+              </section>;
+            })}
+          </div>
+        ) : recordLayout === 'cards' && !(moduleKey === 'crm' && activeEntity.key === 'deals') ? (
+          <div className={`workspace-record-grid department-${moduleKey}`}>
+            {rows.map(row => <article className="workspace-record-card" key={String(row.id)}><div className="workspace-record-card-title"><span className="workspace-record-avatar">{String(row[activeEntity.columns[0]?.key] || 'R').slice(0, 2).toUpperCase()}</span><div><h2>{String(row[activeEntity.columns[0]?.key] || activeEntity.singularLabel)}</h2><small>{activeEntity.singularLabel}</small></div>{activeEntity.allowEdit && <button type="button" aria-label={`Edit ${row[activeEntity.columns[0]?.key]}`} onClick={() => { setEditingRecord(row); setModalOpen(true); }}><Pencil size={15} /></button>}</div><dl>{activeEntity.columns.slice(1, 5).map(col => <div key={col.key}><dt>{col.label}</dt><dd>{formatCellValue(col, row[col.key], row)}</dd></div>)}</dl></article>)}
+          </div>
         ) : (
           <>
             {/* Desktop Table with Sticky Header */}
@@ -905,7 +913,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                             key={col.key}
                             className={`py-3 px-4 ${col.align === 'right' ? 'text-right' : ''}`}
                           >
-                            {formatCellValue(col, row[col.key])}
+                            {formatCellValue(col, row[col.key], row)}
                           </td>
                         ))}
                         <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -953,6 +961,33 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                                 <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>GST invoice</span>
                               </button>
+                            )}
+                            {moduleKey === 'finance' && activeEntityKey === 'invoices' && (
+                              <div className="inline-flex items-center gap-1">
+                                <a
+                                  href={typeof row.public_token === 'string' ? `/portal/invoice/${row.public_token}` : '#'}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  aria-label={`Download Invoice ${String(row.invoice_number ?? '')}`}
+                                  title="Download / Print Official Signed Invoice PDF"
+                                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs font-bold text-indigo-700 shadow-2xs transition-colors"
+                                >
+                                  <Download className="w-3.5 h-3.5 text-indigo-600" aria-hidden="true" />
+                                  <span>Download</span>
+                                </a>
+                                {typeof row.public_token === 'string' && (
+                                  <a
+                                    href={`/api/portal/invoices/${row.public_token}/ubl`}
+                                    download={`${String(row.invoice_number ?? 'invoice')}-peppol.xml`}
+                                    aria-label={`Download Peppol XML for ${String(row.invoice_number ?? '')}`}
+                                    title="Download Peppol UBL 2.1 E-Invoice XML"
+                                    className="inline-flex items-center gap-1 h-8 px-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-2xs transition-colors"
+                                  >
+                                    <FileText className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                                    <span>XML</span>
+                                  </a>
+                                )}
+                              </div>
                             )}
                             {activeEntity.allowEdit && (
                               <button
@@ -1230,15 +1265,12 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                 </div>
               ) : contactTimeline.length === 0 ? (
                 <div className="p-6 text-center rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-700 font-medium">
-                  No Email or WhatsApp messages recorded for this contact yet. Send the first quick reply below.
+                  No email messages recorded for this contact yet. Send the first quick reply below.
                 </div>
               ) : (
                 contactTimeline.map((item) => {
-                  const isWhatsapp = item.channel === 'whatsapp';
                   const isInbound = item.direction === 'inbound';
-                  const channelLabel = isWhatsapp
-                    ? 'WHATSAPP'
-                    : `EMAIL · ${(item.provider || 'GMAIL').toUpperCase()}`;
+                  const channelLabel = `EMAIL · ${(item.provider || 'GMAIL').toUpperCase()}`;
                   return (
                     <div
                       key={item.id}
@@ -1250,13 +1282,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
                         <div className="flex items-center gap-1.5">
-                          <span
-                            className={`px-2 py-0.5 rounded font-bold border ${
-                              isWhatsapp
-                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                : 'bg-sky-50 text-sky-800 border-sky-200'
-                            }`}
-                          >
+                          <span className="px-2 py-0.5 rounded font-bold border bg-sky-50 text-sky-800 border-sky-200">
                             {channelLabel}
                           </span>
                           <span
@@ -1296,61 +1322,35 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
               className="p-4 border-t border-slate-200 bg-slate-50 space-y-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1 p-1 bg-white rounded-lg border border-slate-300">
-                  <button
-                    type="button"
-                    onClick={() => setReplyChannel('email')}
-                    className={`px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1 cursor-pointer ${
-                      replyChannel === 'email'
-                        ? 'bg-[#0F2A4A] text-white'
-                        : 'text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    <Mail className="w-3 h-3" />
-                    <span>Email (Gmail / Outlook)</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setReplyChannel('whatsapp')}
-                    className={`px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1 cursor-pointer ${
-                      replyChannel === 'whatsapp'
-                        ? 'bg-emerald-700 text-white'
-                        : 'text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    <MessageSquare className="w-3 h-3" />
-                    <span>WhatsApp (E.164)</span>
-                  </button>
+                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                  <Mail className="w-4 h-4 text-sky-700" />
+                  <span>Send Direct Email</span>
                 </div>
 
-                {replyChannel === 'email' && (
-                  <select
-                    aria-label="Email provider"
-                    value={replyProvider}
-                    onChange={(e) => setReplyProvider(e.target.value as 'gmail' | 'outlook')}
-                    className="h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-900"
-                  >
-                    <option value="gmail">Gmail API</option>
-                    <option value="outlook">Microsoft Graph Outlook</option>
-                  </select>
-                )}
+                <select
+                  aria-label="Email provider"
+                  value={replyProvider}
+                  onChange={(e) => setReplyProvider(e.target.value as 'gmail' | 'outlook')}
+                  className="h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-900"
+                >
+                  <option value="gmail">Gmail API</option>
+                  <option value="outlook">Microsoft Graph Outlook</option>
+                </select>
               </div>
 
-              {replyChannel === 'email' && (
-                <div>
-                  <label htmlFor="contact-reply-subject" className="sr-only">
-                    Email Subject
-                  </label>
-                  <input
-                    id="contact-reply-subject"
-                    type="text"
-                    value={replySubject}
-                    onChange={(e) => setReplySubject(e.target.value)}
-                    placeholder="Subject line..."
-                    className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
-                  />
-                </div>
-              )}
+              <div>
+                <label htmlFor="contact-reply-subject" className="sr-only">
+                  Email Subject
+                </label>
+                <input
+                  id="contact-reply-subject"
+                  type="text"
+                  value={replySubject}
+                  onChange={(e) => setReplySubject(e.target.value)}
+                  placeholder="Subject line..."
+                  className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
+                />
+              </div>
 
               <div>
                 <label htmlFor="contact-reply-body" className="sr-only">
@@ -1362,11 +1362,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                   required
                   value={replyMessageBody}
                   onChange={(e) => setReplyMessageBody(e.target.value)}
-                  placeholder={
-                    replyChannel === 'whatsapp'
-                      ? `Send WhatsApp message to ${String(timelineContact.phone || timelineContact.full_name)}...`
-                      : `Write email to ${String(timelineContact.email)}...`
-                  }
+                  placeholder={`Write email to ${String(timelineContact.email)}...`}
                   className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-xs sm:text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
                 />
               </div>

@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { ensureInvoicingSchema } from './invoicing/invoicingSchema';
 
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -424,7 +425,7 @@ export function initializeSchema(db: DatabaseSync): void {
       tenant_id TEXT NOT NULL DEFAULT '',
       contact_id TEXT REFERENCES crm_contacts(id) ON DELETE SET NULL,
       deal_id TEXT REFERENCES crm_deals(id) ON DELETE SET NULL,
-      channel TEXT NOT NULL CHECK (channel IN ('email', 'whatsapp', 'sms', 'call', 'meeting')),
+      channel TEXT NOT NULL CHECK (channel IN ('email', 'sms', 'call', 'meeting')),
       provider TEXT NOT NULL DEFAULT 'internal',
       direction TEXT NOT NULL CHECK (direction IN ('inbound', 'outbound')),
       external_message_id TEXT NOT NULL DEFAULT '',
@@ -483,7 +484,7 @@ export function initializeSchema(db: DatabaseSync): void {
       id TEXT PRIMARY KEY,
       tenant_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      provider TEXT NOT NULL CHECK (provider IN ('gmail', 'outlook', 'whatsapp')),
+      provider TEXT NOT NULL CHECK (provider IN ('gmail', 'outlook')),
       account_identifier TEXT NOT NULL,
       encrypted_access_token TEXT NOT NULL,
       encrypted_refresh_token TEXT NOT NULL DEFAULT '',
@@ -930,4 +931,13 @@ export function initializeSchema(db: DatabaseSync): void {
   db.exec(
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_comms_external_dedup ON communications(company_id, provider, external_message_id) WHERE external_message_id != '';"
   );
+
+  // Clean up any stale WhatsApp integration records
+  db.exec(`
+    DELETE FROM integration_connections WHERE provider = 'whatsapp';
+    DELETE FROM communications WHERE provider = 'whatsapp' OR channel = 'whatsapp';
+  `);
+
+  // Ensure Quote-to-Cash Invoicing Schema
+  ensureInvoicingSchema(db);
 }

@@ -20,6 +20,7 @@ export function BizRecordModal({
   onClose,
   onSave,
 }: BizRecordModalProps) {
+  const drawerRef = useRef<HTMLDivElement>(null);
   const [values, setValues] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -56,11 +57,21 @@ export function BizRecordModal({
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const frame = requestAnimationFrame(() => drawerRef.current?.querySelector<HTMLElement>('input:not([type="hidden"]), select, textarea, button')?.focus());
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+      if (event.key !== 'Tab') return;
+      const elements = Array.from(drawerRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), a[href]') || []).filter(element => element.getClientRects().length > 0);
+      const first = elements[0];
+      const last = elements[elements.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => { cancelAnimationFrame(frame); document.body.style.overflow = previousOverflow; window.removeEventListener('keydown', onKey); previousFocus?.focus(); };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -137,13 +148,13 @@ export function BizRecordModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="workspace-record-dialog fixed inset-0 z-50 flex items-center justify-end"
       role="dialog"
       aria-modal="true"
       aria-labelledby="record-modal-title"
     >
-      <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs" onClick={onClose} aria-hidden="true" />
-      <div className="relative z-10 w-full max-w-lg rounded-xl ep-modal overflow-hidden shadow-2xl bg-white border border-slate-300">
+      <div className="fixed inset-0 bg-slate-200/60 backdrop-blur-xs" onClick={onClose} aria-hidden="true" />
+      <div ref={drawerRef} className="workspace-record-drawer relative z-10 w-full max-w-xl overflow-hidden bg-white">
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
           <h2 id="record-modal-title" className="font-display text-lg font-bold text-slate-900">
             {initialRecord ? `Edit ${entity.singularLabel.toLowerCase()}` : `Add ${entity.singularLabel.toLowerCase()}`}
@@ -158,7 +169,7 @@ export function BizRecordModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} noValidate className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+        <form onSubmit={handleSubmit} noValidate className="workspace-record-form p-6 space-y-5 overflow-y-auto">
           {error && (
             <div
               role="alert"
@@ -190,7 +201,7 @@ export function BizRecordModal({
 
             {autoFillExpanded && (
               <div className="p-3.5 pt-0 space-y-2.5 border-t border-sky-100 mt-1">
-                <p className="text-[11px] text-slate-600">
+                <p className="text-xs text-slate-700">
                   Paste an unformatted email line, WhatsApp receipt, or drop a file to automatically populate this form.
                 </p>
                 <textarea
@@ -214,7 +225,7 @@ export function BizRecordModal({
                     <button
                       type="button"
                       onClick={() => autoFillFileInputRef.current?.click()}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-medium text-slate-700 cursor-pointer shadow-2xs"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 cursor-pointer shadow-2xs"
                     >
                       <UploadCloud className="w-3.5 h-3.5 text-slate-500" />
                       <span>Attach File</span>
@@ -308,7 +319,7 @@ export function BizRecordModal({
             <button
               type="submit"
               disabled={saving}
-              className="h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] disabled:opacity-50 text-white text-sm font-semibold shadow-xs hover:shadow-md cursor-pointer transition-all"
+              className="btn-rainbow h-9 px-4 rounded-xl disabled:opacity-50 text-white text-xs font-bold shadow-xs hover:shadow-md cursor-pointer transition-all"
             >
               {saving ? 'Saving…' : initialRecord ? 'Save changes' : `Create ${entity.singularLabel.toLowerCase()}`}
             </button>

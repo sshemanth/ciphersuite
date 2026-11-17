@@ -1,9 +1,8 @@
-import { Download, Plus, Trash2 } from 'lucide-react';
+import { WorkspaceHeading, WorkspaceStat } from './WorkspaceUI';
+import { Download, Plus, Trash2, Zap } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
-import { DEPARTMENT_VISUALS } from '../config/departmentVisuals';
 import { UserRole } from '../types/bizsuite';
 import { apiRequest } from '../utils/apiClient';
-import { IsometricImage } from './IsometricImage';
 
 interface AutomationRule {
   id: string;
@@ -40,7 +39,6 @@ export function BizAutomationView({ userRole }: BizAutomationViewProps) {
   const [targetLabel, setTargetLabel] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const visual = DEPARTMENT_VISUALS.automation;
   const canDelete = userRole === 'admin' || userRole === 'manager';
 
   const loadRules = async () => {
@@ -106,41 +104,13 @@ export function BizAutomationView({ userRole }: BizAutomationViewProps) {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="ep-card p-5 flex items-center gap-4">
-        <div className="hidden sm:flex w-20 h-20 rounded-lg border border-[#CBD5E1] bg-[#EDF2F7] p-1.5 shrink-0">
-          <IsometricImage
-            src={visual.imagePath}
-            alt={visual.imageAlt}
-            className="w-full h-full"
-            imgClassName="w-full h-full object-contain"
-            fallbackLabel="Automation"
-          />
-        </div>
-        <div>
-          <div className="flex items-center gap-2">
-            <span
-              className="w-2 h-2 rounded-xs shrink-0"
-              style={{ backgroundColor: visual.floorColor }}
-              aria-hidden="true"
-            />
-            <span className="font-mono text-[11px] text-slate-700 font-bold uppercase tracking-wider">
-              Floor {visual.floorNumber} · Event Engine
-            </span>
-          </div>
-          <h1 className="font-display text-2xl sm:text-[30px] font-bold leading-tight tracking-[-0.015em] text-slate-900 mt-0.5">
-            Automation rules
-          </h1>
-          <p className="text-sm text-slate-700 font-medium mt-1">
-            Rules that run when CRM, inventory, support or recruitment records change
-          </p>
-        </div>
-      </div>
-
+    <div className="workspace-automation workspace-page space-y-6">
+      <WorkspaceHeading eyebrow="Workspace settings / Automation" title="Let the routine run itself" description="Connect business events to the next step. Build simple rules that keep your teams moving." />
+      <div className="workspace-stats"><WorkspaceStat label="All workflows" value={rules.length} detail="Rules in this workspace" icon={Zap} /><WorkspaceStat label="Running" value={rules.filter(rule => rule.enabled).length} detail="Ready for matching events" icon={Zap} /><WorkspaceStat label="Paused" value={rules.filter(rule => !rule.enabled).length} detail="Available when you need them" icon={Zap} /></div>
       {/* Create Rule Form */}
-      <form onSubmit={handleCreate} className="ep-card p-5 space-y-4 bg-white border border-slate-300 shadow-xs">
+      <form onSubmit={handleCreate} className="workspace-panel workspace-workflow-builder p-6 space-y-4">
         <h2 className="font-display text-base font-bold text-slate-900">
-          Add rule
+          Create a workflow
         </h2>
         {error && (
           <div role="alert" className="px-3 py-2 rounded bg-[#FEE2E2] text-xs text-[#991B1B]">

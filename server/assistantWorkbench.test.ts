@@ -126,7 +126,8 @@ test('onboarding rejects invalid data, locked departments, and unsupported workf
     const cancelled=await f.turn('cancel',start.body);assert.equal(cancelled.status,200);
     f.db.prepare("UPDATE ai_business_settings SET unlocked_departments='[\"crm\"]' WHERE company_id='comp-meridian'").run();
     const locked=await f.turn('Onboard a customer');assert.equal(locked.status,403);
-    const normal=await f.turn('Add a product');assert.equal(normal.body.handled,false);
+    const lockedProduct=await f.turn('Add a product');assert.equal(lockedProduct.status,403);
+    const unsupported=await f.turn('Delete a product');assert.equal(unsupported.body.handled,false);
   }finally{f.close();}
 });
 
@@ -174,4 +175,78 @@ test('acknowledgments preserve record context while a knowledge search prevents 
     const knowledge=await f.turn('Find our support SLA policy',cancelled.body);
     const stale=await f.turn(`Assign that to ${owner}`,knowledge.body);assert.match(stale.body.answer!,/First show/);assert.equal(stale.body.receipt,undefined);
   }finally{f.close();}
+});
+
+test('Stitch invoice workflow collects fields, reviews without writes, confirms once and supports cancellation', async () => {
+  const f = fixture();
+  try {
+    await f.login();
+    const start = await f.turn('Create an invoice for Harbour Property Group');
+    assert.equal(start.status, 200, JSON.stringify(start.body));
+    assert.equal(start.body.task?.module, 'finance');
+    assert.equal(start.body.fields?.find(field => field.key === 'client_name')?.value, 'Harbour Property Group');
+    const before = f.db.prepare("SELECT count(*) AS n FROM fin_invoices WHERE company_id='comp-meridian' AND invoice_number='INV-STITCH-001'").get()!.n;
+    const review = await f.turn('invoice_number=INV-STITCH-001; client_name=Harbour Property Group; net_amount=1000; tax_rate_pct=10; due_date=2027-02-01; status=draft', start.body);
+    assert.equal(review.status, 200, JSON.stringify(review.body));
+    assert.ok(review.body.choices?.some(choice => choice.prompt === 'confirm'));
+    assert.equal(review.body.task?.values.total_amount, 1100);
+    assert.equal(review.body.task?.values.tax_amount, 100);
+    assert.equal(f.db.prepare("SELECT count(*) AS n FROM fin_invoices WHERE company_id='comp-meridian' AND invoice_number='INV-STITCH-001'").get()!.n, before);
+    const key = 'stitch-invoice-confirm-001';
+    const done = await f.turn('confirm', review.body, key);
+    assert.equal(done.status, 200, JSON.stringify(done.body));
+    assert.equal(done.body.receipt?.status, 'COMPLETED');
+    const invoice = f.db.prepare("SELECT total_amount FROM fin_invoices WHERE company_id='comp-meridian' AND invoice_number='INV-STITCH-001'").get();
+    assert.equal(invoice?.total_amount, 1100);
+    const replay = await f.turn('confirm', review.body, key);
+    assert.equal(replay.body.receipt?.receiptId, done.body.receipt?.receiptId);
+    const another = await f.turn('Create an invoice');
+    const cancelled = await f.turn('cancel', another.body);
+    assert.match(cancelled.body.answer!, /Cancelled/);
+    assert.equal(cancelled.body.receipt, undefined);
+  } finally { f.close(); }
+});
+
+test('Stitch creation rejects invalid dates and unauthorized departments before writing', async () => {
+  const f = fixture();
+  try {
+    await f.login();
+    const start = await f.turn('Create an invoice');
+    const invalid = await f.turn('due_date=2027-02-30', start.body);
+    assert.equal(invalid.status, 400);
+    const unknown = await f.turn('company_id=foreign', start.body);
+    assert.equal(unknown.status, 400);
+    f.db.prepare("UPDATE ai_business_settings SET unlocked_departments=? WHERE company_id='comp-meridian'").run(JSON.stringify(['crm']));
+    const locked = await f.turn('Create an invoice');
+    assert.equal(locked.status, 403);
+    assert.equal(locked.body.receipt, undefined);
+    assert.equal(f.db.prepare("SELECT count(*) AS n FROM fin_invoices WHERE company_id='comp-meridian' AND invoice_number='INV-STITCH-001'").get()!.n, 0);
+  } finally { f.close(); }
+});
+
+test('Stitch product workflow reviews stock records and rechecks access at confirmation', async () => {
+  const f = fixture();
+  try {
+    await f.login();
+    const start = await f.turn('Add a product');
+    assert.equal(start.status, 200);
+    assert.equal(start.body.task?.module, 'inventory');
+    const draft = await f.turn('sku=STITCH-PRODUCT; name=Site sensor; category=Hardware; stock_qty=12; reorder_level=3; unit_price=49', start.body);
+    assert.equal(draft.status, 200, JSON.stringify(draft.body));
+    assert.ok(draft.body.choices?.some(choice => choice.prompt === 'confirm'));
+    assert.equal(f.db.prepare("SELECT count(*) AS n FROM inv_products WHERE company_id='comp-meridian' AND sku='STITCH-PRODUCT'").get()!.n, 0);
+    const edited = await f.turn('edit details', draft.body);
+    assert.ok(edited.body.fields?.some(field => field.key === 'sku' && field.value === 'STITCH-PRODUCT'));
+    const revised = await f.turn('unit_price=55', edited.body);
+    assert.equal(revised.body.task?.values.unit_price, 55);
+    const done = await f.turn('confirm', revised.body);
+    assert.equal(done.body.receipt?.status, 'COMPLETED', JSON.stringify(done.body));
+    assert.equal(f.db.prepare("SELECT stock_qty FROM inv_products WHERE company_id='comp-meridian' AND sku='STITCH-PRODUCT'").get()!.stock_qty, 12);
+    const second = await f.turn('Create an invoice');
+    const review = await f.turn('invoice_number=INV-REVOKED; client_name=Test Customer; net_amount=100; tax_rate_pct=10; due_date=2027-01-01; status=draft', second.body);
+    f.db.prepare("UPDATE ai_business_settings SET unlocked_departments='[\"crm\"]' WHERE company_id='comp-meridian'").run();
+    const blocked = await f.turn('confirm', review.body);
+    assert.ok([403, 409].includes(blocked.status));
+    assert.equal(f.db.prepare("SELECT count(*) AS n FROM fin_invoices WHERE company_id='comp-meridian' AND invoice_number='INV-REVOKED'").get()!.n, 0);
+  } finally { f.close(); }
 });

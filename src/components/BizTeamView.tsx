@@ -1,3 +1,4 @@
+import { WorkspaceHeading } from './WorkspaceUI';
 import { Download, LogOut, Plus, ShieldAlert, Trash2 } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { ALL_MODULE_KEYS, MODULE_REGISTRY } from '../config/moduleRegistry';
@@ -161,17 +162,8 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl sm:text-[32px] font-bold leading-tight tracking-[-0.015em] text-slate-900">
-            Team &amp; access
-          </h1>
-          <p className="text-sm text-slate-700 font-medium mt-1">
-            Assign roles (Admin, Manager, Staff), enforce per-user floor permissions, and inspect immutable audit events
-          </p>
-        </div>
-
+    <div className="workspace-team workspace-page space-y-6">
+      <WorkspaceHeading eyebrow="Workspace settings / Team" title="Good work starts with your people" description="Manage your team, give everyone the right access and keep track of workspace activity." actions={
         <button
           type="button"
           onClick={handleRevokeAllSessions}
@@ -180,17 +172,18 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
           <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Sign out all sessions</span>
         </button>
-      </div>
+      } />
 
+      <div className="workspace-team-summary"><div><strong>{members.length}</strong><span>Team members</span></div><div><strong>{members.filter(member => member.role === 'admin').length}</strong><span>Administrators</span></div><div><strong>{members.filter(member => member.role === 'manager').length}</strong><span>Managers</span></div><p>One workspace. The right access for everyone.</p></div>
       {/* Tab Switcher */}
-      <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-300 w-fit">
+      <div className="flex flex-wrap items-center gap-1 p-1 bg-white/80 backdrop-blur-md rounded-xl border border-purple-100/60 shadow-xs w-fit">
         <button
           type="button"
           onClick={() => setTab('members')}
-          className={`px-4 py-1.5 text-xs rounded-md transition-colors cursor-pointer ${
+          className={`px-4 py-1.5 text-xs rounded-lg transition-all cursor-pointer ${
             tab === 'members'
-              ? 'bg-white text-slate-950 font-bold shadow-xs border border-slate-300'
-              : 'text-slate-700 hover:text-slate-950 hover:bg-slate-200/60 font-semibold'
+              ? 'bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white font-bold shadow-xs'
+              : 'text-slate-600 hover:text-purple-900 hover:bg-purple-50/50 font-semibold'
           }`}
         >
           Team Members ({members.length})
@@ -198,10 +191,10 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
         <button
           type="button"
           onClick={() => setTab('audit')}
-          className={`px-4 py-1.5 text-xs rounded-md transition-colors cursor-pointer ${
+          className={`px-4 py-1.5 text-xs rounded-lg transition-all cursor-pointer ${
             tab === 'audit'
-              ? 'bg-white text-slate-950 font-bold shadow-xs border border-slate-300'
-              : 'text-slate-700 hover:text-slate-950 hover:bg-slate-200/60 font-semibold'
+              ? 'bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white font-bold shadow-xs'
+              : 'text-slate-600 hover:text-purple-900 hover:bg-purple-50/50 font-semibold'
           }`}
         >
           Audit log
@@ -209,10 +202,10 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
         <button
           type="button"
           onClick={() => setTab('channels')}
-          className={`px-4 py-1.5 text-xs rounded-md transition-colors cursor-pointer ${
+          className={`px-4 py-1.5 text-xs rounded-lg transition-all cursor-pointer ${
             tab === 'channels'
-              ? 'bg-white text-slate-950 font-bold shadow-xs border border-slate-300'
-              : 'text-slate-700 hover:text-slate-950 hover:bg-slate-200/60 font-semibold'
+              ? 'bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white font-bold shadow-xs'
+              : 'text-slate-600 hover:text-purple-900 hover:bg-purple-50/50 font-semibold'
           }`}
         >
           Integrations &amp; Channels
@@ -220,10 +213,10 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
         <button
           type="button"
           onClick={() => setTab('spam')}
-          className={`px-4 py-1.5 text-xs rounded-md transition-colors cursor-pointer ${
+          className={`px-4 py-1.5 text-xs rounded-lg transition-all cursor-pointer ${
             tab === 'spam'
-              ? 'bg-white text-slate-950 font-bold shadow-xs border border-slate-300'
-              : 'text-slate-700 hover:text-slate-950 hover:bg-slate-200/60 font-semibold'
+              ? 'bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white font-bold shadow-xs'
+              : 'text-slate-600 hover:text-purple-900 hover:bg-purple-50/50 font-semibold'
           }`}
         >
           Spam &amp; Domain Guard
@@ -231,10 +224,10 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
         <button
           type="button"
           onClick={() => setTab('passkeys')}
-          className={`px-4 py-1.5 text-xs rounded-md transition-colors cursor-pointer ${
+          className={`px-4 py-1.5 text-xs rounded-lg transition-all cursor-pointer ${
             tab === 'passkeys'
-              ? 'bg-white text-slate-950 font-bold shadow-xs border border-slate-300'
-              : 'text-slate-700 hover:text-slate-950 hover:bg-slate-200/60 font-semibold'
+              ? 'bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white font-bold shadow-xs'
+              : 'text-slate-600 hover:text-purple-900 hover:bg-purple-50/50 font-semibold'
           }`}
         >
           Passkeys &amp; Security
@@ -255,7 +248,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
       {tab === 'members' ? (
         <>
           {/* Invite New Team Member */}
-          <form onSubmit={handleInvite} className="ep-card p-5 space-y-4 bg-white border border-slate-300 shadow-xs">
+          <form onSubmit={handleInvite} className="glow-card p-5 space-y-4 rounded-2xl border border-white/80 shadow-xs">
             <h2 className="font-display text-base font-bold text-slate-900">
               Add a team member
             </h2>
@@ -360,7 +353,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
             <div className="flex justify-end">
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold shadow-xs hover:shadow-md cursor-pointer transition-all"
+                className="btn-rainbow inline-flex items-center gap-1.5 h-9 px-4 rounded-xl text-xs font-bold shadow-xs hover:shadow-md cursor-pointer transition-all"
               >
                 <Plus className="w-4 h-4" aria-hidden="true" />
                 <span>Add team member</span>
@@ -369,7 +362,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
           </form>
 
           {/* Members Directory */}
-          <section className="ep-card overflow-hidden" aria-label="Company Team Directory">
+          <section className="glow-card rounded-2xl overflow-hidden border border-white/80 shadow-xs" aria-label="Company Team Directory">
             {loading ? (
               <div className="p-6 h-24 bg-[#F1F5F9] animate-pulse" />
             ) : (

@@ -432,17 +432,27 @@ function matchIntent(prompt: string, currency: string): MatchResult | null {
   }
 
   if (
-    lower.includes('list invoices') ||
-    lower.includes('show invoices') ||
-    lower.includes('view invoices')
+    !/\b(?:create|add|new|issue|generate|delete|remove|cancel)\b/i.test(lower) &&
+    (
+      lower.includes('list invoices') ||
+      lower.includes('show invoices') ||
+      lower.includes('view invoices') ||
+      lower.includes('download invoice') ||
+      lower.includes('download invoices') ||
+      lower.includes('export invoice') ||
+      lower.includes('export invoices') ||
+      /\b(?:invoices|invoice)\b/i.test(lower)
+    )
   ) {
+    const qMatch = /(?:invoice\s*(?:#|num|number)?\s*([A-Za-z0-9\-]+))/i.exec(p);
+    const q = qMatch && !['list', 'show', 'view', 'download', 'export', 'all'].includes(qMatch[1].toLowerCase()) ? qMatch[1] : undefined;
     return {
       toolName: 'finance_list_invoices',
       requiredModule: 'finance',
       minRole: 'staff',
       isWrite: false,
       isDestructive: false,
-      extractedArgs: {},
+      extractedArgs: q ? { q } : {},
       incomplete: false,
       actionTitle: 'List Invoices',
       impactSummary: () => 'Queries tenant invoices, balances and payment status',
@@ -1529,13 +1539,21 @@ function executeDeterministicAction(
     const overflow = rows.length > 8 ? `\n*...and ${rows.length - 8} more deal(s)*` : '';
     formattedAnswer = `### CRM Deals (${rows.length} total · ${formatCurrency(totalVal, false, currency)} pipeline value)\n${list}${overflow}`;
   } else if (match.toolName === 'finance_list_invoices') {
-    const rows = data as Array<{ invoice_number: string; client_name: string; total_amount: number; status: string }>;
+    const rows = data as Array<{ invoice_number: string; client_name: string; total_amount: number; status: string; public_token?: string }>;
     const list = rows
       .slice(0, 8)
-      .map((r) => `• **Invoice #${r.invoice_number}** (${r.client_name}) — ${formatCurrency(Number(r.total_amount), false, currency)} · *${r.status}*`)
+      .map((r) => {
+        const portalLink = r.public_token
+          ? ` · [Open Portal & Download](/portal/invoice/${r.public_token})`
+          : '';
+        return `• **Invoice #${r.invoice_number}** (${r.client_name}) — ${formatCurrency(Number(r.total_amount), false, currency)} · *${r.status}*${portalLink}`;
+      })
       .join('\n');
     const overflow = rows.length > 8 ? `\n*...and ${rows.length - 8} more invoice(s)*` : '';
-    formattedAnswer = `### Invoices (${rows.length} invoices)\n${list}${overflow}`;
+    const exportHint = '\n\n💡 **Download & Export:**\n' +
+      '• To download a PDF copy or print an individual invoice, open **Finance & Invoicing** in the left sidebar, click on the invoice, and choose **Print / Export PDF**.\n' +
+      '• To download the full invoice ledger, use the **Export** button in the Finance table (supports PDF, Excel, CSV, and JSON).';
+    formattedAnswer = `### Invoices (${rows.length} invoices)\n${list}${overflow}${exportHint}`;
   } else if (match.toolName === 'finance_list_expenses') {
     const rows = data as Array<{ description: string; category: string; amount: number; status: string; expense_date: string }>;
     const totalExp = rows.reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
@@ -1761,6 +1779,17 @@ function getCategoryAwareFallback(prompt: string, company: PipelineCompanyContex
   }
 
   // General ERP
+  if (/\b(?:download|export|print|save\s+as)\b/i.test(prompt)) {
+    return (
+      `Here is how to download and export records in CipherSuite:\n\n` +
+      `• **Invoices & Finance:** Open **Finance & Invoicing** in the left sidebar, click any invoice to open its viewer and click **Print / Export PDF**, or use the **Export** button at the top of the table to download PDF, Excel, CSV, or JSON.\n` +
+      `• **CRM Deals & Contacts:** Open **Sales (CRM)** and use the **Export** button to export pipeline deals or contact spreadsheets.\n` +
+      `• **Inventory & Stock:** Open **Inventory** and click **Export** to save current inventory counts.\n` +
+      `• **Compliance & Audit:** Open **Security Centre** or **Team** to export activity logs.\n\n` +
+      `You can also tell me \`list invoices\`, \`show deals\`, or \`list products\` to inspect current records immediately.`
+    );
+  }
+
   return isGreeting
     ? `Hello! I am CipherSuite's Autonomous Business Assistant for your workspace. I can look up live records or execute verified business actions across your enabled departments:\n\n` +
         `• **Sales (CRM):** \`show deals\`, \`list contacts\`, \`add a deal\`\n` +

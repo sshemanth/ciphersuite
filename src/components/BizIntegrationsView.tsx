@@ -1,3 +1,4 @@
+import { WorkspaceHeading } from './WorkspaceUI';
 import {
   CheckCircle2,
   Fingerprint,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../utils/apiClient';
+import { registerBrowserPasskey, WebAuthnRegisterOptions } from '../utils/webauthn';
 
 export type IntegrationsTab = 'channels' | 'spam' | 'passkeys';
 
@@ -22,7 +24,7 @@ interface IntegrationConnection {
   id: string;
   tenantId: string;
   userId: string;
-  provider: 'gmail' | 'outlook' | 'whatsapp';
+  provider: 'gmail' | 'outlook';
   accountIdentifier: string;
   tokenExpiresAt: string;
   webhookSubscriptionId: string;
@@ -66,7 +68,7 @@ interface BizIntegrationsViewProps {
 }
 
 const CHANNEL_CATALOG: Array<{
-  provider: 'gmail' | 'outlook' | 'whatsapp';
+  provider: 'gmail' | 'outlook';
   title: string;
   subtitle: string;
   webhookBadge: string;
@@ -89,14 +91,6 @@ const CHANNEL_CATALOG: Array<{
     defaultIdentifier: 'enterprise-desk@meridian.io',
     placeholder: 'desk@company.com',
   },
-  {
-    provider: 'whatsapp',
-    title: 'Meta WhatsApp Business Cloud API',
-    subtitle: 'Direct E.164 customer messaging with HMAC-SHA256 X-Hub-Signature-256 verification',
-    webhookBadge: 'POST /api/webhooks/whatsapp · X-Hub-Signature-256',
-    defaultIdentifier: '+14155550199',
-    placeholder: '+1 415 555 0199 (E.164)',
-  },
 ];
 
 export function BizIntegrationsView({ initialTab = 'channels', embedded = false }: BizIntegrationsViewProps) {
@@ -118,7 +112,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
   const [error, setError] = useState<string | null>(null);
 
   // Connect Channel Modal State
-  const [connectingProvider, setConnectingProvider] = useState<'gmail' | 'outlook' | 'whatsapp' | null>(null);
+  const [connectingProvider, setConnectingProvider] = useState<'gmail' | 'outlook' | null>(null);
   const [accountIdentifier, setAccountIdentifier] = useState('');
   const [accessToken, setAccessToken] = useState('');
   const [refreshToken, setRefreshToken] = useState('');
@@ -177,7 +171,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
     void loadData();
   }, [loadData]);
 
-  const openConnectModal = (provider: 'gmail' | 'outlook' | 'whatsapp') => {
+  const openConnectModal = (provider: 'gmail' | 'outlook') => {
     const spec = CHANNEL_CATALOG.find((c) => c.provider === provider);
     setConnectingProvider(provider);
     setAccountIdentifier(spec?.defaultIdentifier ?? '');
@@ -248,7 +242,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
     }
   };
 
-  const handleSimulateWebhook = async (provider: 'gmail' | 'outlook' | 'whatsapp') => {
+  const handleSimulateWebhook = async (provider: 'gmail' | 'outlook') => {
     setError(null);
     setNotice(null);
     try {
@@ -265,7 +259,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
               'Hello team, confirming our Q4 telemetry rollout schedule for Stockholm and Gothenburg.',
           }),
         });
-      } else if (provider === 'outlook') {
+      } else {
         await apiRequest('/api/webhooks/outlook', {
           method: 'POST',
           body: JSON.stringify({
@@ -281,16 +275,6 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                 },
               },
             ],
-          }),
-        });
-      } else {
-        await apiRequest('/api/webhooks/whatsapp', {
-          method: 'POST',
-          body: JSON.stringify({
-            externalMessageId: msgId,
-            from: '+46 8 501 2340',
-            to: '+14155550199',
-            text: 'Hi from WhatsApp! Can you share the latest dispatch ETA for Stockholm?',
           }),
         });
       }
@@ -394,34 +378,17 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
     setError(null);
     setNotice(null);
     try {
-      const deviceLabel = newPasskeyDeviceName.trim() || 'Hardware Security Key';
-      const options = await apiRequest<{
-        challenge: string;
-        rp: { name: string; id: string };
-      }>('/api/auth/passkeys/register/options', {
+      const deviceLabel = newPasskeyDeviceName.trim() || 'MacBook Pro Touch ID · Enterprise Key';
+      const options = await apiRequest<WebAuthnRegisterOptions>('/api/auth/passkeys/register/options', {
         method: 'POST',
         body: JSON.stringify({ deviceName: deviceLabel }),
       });
 
-      const credentialId = `cred_fido2_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-      const clientDataJSON = JSON.stringify({
-        type: 'webauthn.create',
-        challenge: options.challenge,
-        origin: window.location.origin,
-      });
+      const regPayload = await registerBrowserPasskey(options, deviceLabel);
 
       await apiRequest('/api/auth/passkeys/register/verify', {
         method: 'POST',
-        body: JSON.stringify({
-          credentialId,
-          publicKey: `fido2_p256_spki_${credentialId}`,
-          counter: 1,
-          transports: ['internal', 'hybrid', 'usb'],
-          deviceName: deviceLabel,
-          response: {
-            clientDataJSON,
-          },
-        }),
+        body: JSON.stringify(regPayload),
       });
 
       setNotice(`Registered WebAuthn Passkey "${deviceLabel}".`);
@@ -446,30 +413,8 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
   };
 
   return (
-    <div className="space-y-6">
-      {!embedded && (
-        <div className="ep-card p-5 bg-white border border-slate-300 shadow-xs flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-sky-600" />
-              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                GOVERNANCE · $0-MIDDLEWARE SECURITY &amp; CHANNELS
-              </span>
-            </div>
-            <h1 className="font-display text-2xl sm:text-[30px] font-bold leading-tight tracking-[-0.015em] text-slate-900 mt-0.5">
-              Integrations, Passkeys &amp; Spam Guard
-            </h1>
-            <p className="text-sm text-slate-700 font-medium mt-1">
-              Direct AES-256-GCM encrypted Gmail, Outlook &amp; WhatsApp Cloud API connectors, 400+ disposable domain guard, and FIDO2 WebAuthn passkeys.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 font-mono text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg">
-            <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <span>AES-256-GCM Token Vault Active</span>
-          </div>
-        </div>
-      )}
-
+    <div className="workspace-integrations workspace-page space-y-6">
+      {!embedded && <WorkspaceHeading eyebrow="Workspace settings / Connections" title="Connected tools. Protected work." description="Bring your email into the workspace, manage sign-in methods and control unwanted messages." icon={ShieldCheck} />}
       {/* Sub-navigation Tabs */}
       <div
         role="tablist"
@@ -488,7 +433,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
           }`}
         >
           <Link2 className="w-3.5 h-3.5 text-sky-700" />
-          <span>External Channels (Gmail, Outlook, WhatsApp)</span>
+          <span>Email connections</span>
         </button>
         <button
           type="button"
@@ -565,11 +510,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5">
                       <div className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-700">
-                        {item.provider === 'whatsapp' ? (
-                          <MessageSquare className="w-4 h-4" />
-                        ) : (
-                          <Mail className="w-4 h-4" />
-                        )}
+                        <Mail className="w-4 h-4" />
                       </div>
                       <div>
                         <h2 className="font-display text-base font-bold text-slate-900">{item.title}</h2>
@@ -689,9 +630,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
             <form onSubmit={handleConnectChannel} className="space-y-3.5">
               <div>
                 <label htmlFor="conn-identifier" className="block text-xs font-bold text-slate-900 mb-1">
-                  {connectingProvider === 'whatsapp'
-                    ? 'WhatsApp Business Phone Number (E.164)'
-                    : 'Connected Mailbox Email Address'}
+                  Connected Mailbox Email Address
                 </label>
                 <input
                   id="conn-identifier"

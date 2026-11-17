@@ -67,6 +67,9 @@ import { integrationStatus, scanWithSkillSpector } from './execution/runtimeInte
 import type { DialogueRequest } from '../src/types/dialogue';
 import { readBusinessConfiguration, writeBusinessConfiguration } from './execution/businessConfiguration';
 import { extractGroundedSlots } from './execution/modelRouter';
+import { onDealClosedWon } from './invoicing/invoicingEngine';
+import { registerInvoicingRoutes } from './invoicing/invoicingRoutes';
+import { registerDekaeMilRoutes } from './dekaeMil/dekaeRoutes';
 import { routeConversation } from './execution/conversationRouter';
 import { parseDocumentWithMinerU, ParseDocumentPayload } from './mineruService';
 import {
@@ -108,7 +111,6 @@ import {
   getValidIntegrationAccessToken,
   handleGmailWebhook,
   handleOutlookWebhook,
-  handleWhatsappWebhook,
   listIntegrationConnections,
   listUserPasskeysAndProviders,
   sendContactCommunication,
@@ -377,8 +379,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       // Server-to-server channel webhooks use cryptographic HMAC / subscription secrets rather than browser Origin headers
       if (
         req.path === '/webhooks/gmail' ||
-        req.path === '/webhooks/outlook' ||
-        req.path === '/webhooks/whatsapp'
+        req.path === '/webhooks/outlook'
       ) {
         next();
         return;
@@ -1712,7 +1713,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     res.json({ ok: true, ...syncInfo });
   }));
 
-  // --- Inbound Webhooks (Gmail Pub/Sub, Microsoft Graph Outlook, Meta WhatsApp Cloud API) ---
+  // --- Inbound Webhooks (Gmail Pub/Sub, Microsoft Graph Outlook) ---
   app.post('/api/webhooks/gmail', (req, res) => {
     const rl = rateLimiter.consume(`wh:gmail:${getClientIp(req)}`, 120, 60_000);
     if (!rl.allowed) {
@@ -1745,41 +1746,6 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         return;
       }
       res.status(202).json(result);
-    } catch (err) {
-      const status = err instanceof HttpError ? err.statusCode : 400;
-      res.status(status).json({ error: (err as Error).message });
-    }
-  });
-
-  app.get('/api/webhooks/whatsapp', (req, res) => {
-    const mode = String(req.query['hub.mode'] ?? '');
-    const token = String(req.query['hub.verify_token'] ?? '');
-    const challenge = String(req.query['hub.challenge'] ?? '');
-    const expectedToken = process.env.WHATSAPP_VERIFY_TOKEN || 'ciphersuite-whatsapp-verify-token';
-
-    if (mode === 'subscribe' && token === expectedToken) {
-      res.status(200).type('text/plain').send(challenge);
-      return;
-    }
-    res.status(403).json({ error: 'WhatsApp webhook verification failed.' });
-  });
-
-  app.post('/api/webhooks/whatsapp', (req, res) => {
-    const rl = rateLimiter.consume(`wh:whatsapp:${getClientIp(req)}`, 120, 60_000);
-    if (!rl.allowed) {
-      res.status(429).json({ error: 'Webhook rate limit exceeded.' });
-      return;
-    }
-    try {
-      const sigHeader =
-        typeof req.headers['x-hub-signature-256'] === 'string'
-          ? req.headers['x-hub-signature-256']
-          : undefined;
-      const result = handleWhatsappWebhook(db, req.body ?? {}, {
-        rawBody: req.rawBody ?? JSON.stringify(req.body ?? {}),
-        signatureHeader: sigHeader,
-      });
-      res.json(result);
     } catch (err) {
       const status = err instanceof HttpError ? err.statusCode : 400;
       res.status(status).json({ error: (err as Error).message });
@@ -5197,7 +5163,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       ipAddress: getClientIp(req),
     });
 
-    if (moduleKey === 'crm' && entityKey === 'deals' && record.stage === 'Won') {
+    if (moduleKey === 'crm' && entityKey === 'deals' && (record.stage === 'Won' || record.stage === 'Closed-Won')) {
       triggerAutomation(db, companyId, 'deal_won', {
         title: `Deal Won: ${record.title}`,
         message: `${record.account_name} ($${Number(record.value).toLocaleString()}) closed Won.`,
@@ -5205,6 +5171,11 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         taskTitle: `Kickoff onboarding for ${record.account_name}`,
         projectName: 'Customer Onboarding',
       });
+      try {
+        onDealClosedWon(db, id, companyId, req.auth!.user.id);
+      } catch (err) {
+        console.error('Auto-invoicing error on deal won:', err);
+      }
     }
 
     if (moduleKey === 'support' && entityKey === 'tickets') {
@@ -5322,8 +5293,9 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     if (
       moduleKey === 'crm' &&
       entityKey === 'deals' &&
-      updates.stage === 'Won' &&
-      existing.stage !== 'Won'
+      (updates.stage === 'Won' || updates.stage === 'Closed-Won') &&
+      existing.stage !== 'Won' &&
+      existing.stage !== 'Closed-Won'
     ) {
       triggerAutomation(db, companyId, 'deal_won', {
         title: `Deal Won: ${updates.title}`,
@@ -5332,6 +5304,11 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         taskTitle: `Kickoff onboarding for ${updates.account_name}`,
         projectName: 'Customer Onboarding',
       });
+      try {
+        onDealClosedWon(db, recordId, companyId, req.auth!.user.id);
+      } catch (err) {
+        console.error('Auto-invoicing error on deal update won:', err);
+      }
     }
 
     if (
@@ -5388,6 +5365,9 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       res.json({ ok: true });
     }
   );
+
+  registerInvoicingRoutes(app, db, requireAuth, requireManagerOrAdmin);
+  registerDekaeMilRoutes(app, db);
 
   app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
     if (res.headersSent) { next(err); return; }

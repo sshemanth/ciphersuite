@@ -584,7 +584,7 @@ test('AES-256-GCM Integration Vault encrypts tokens at rest and auto-refreshes e
   }
 });
 
-test('Webhook handshakes, HMAC X-Hub-Signature-256, E.164 phone resolution, external_message_id deduplication, and Contact Timeline Quick-Reply', async () => {
+test('Gmail & Outlook webhooks, clientState validation, external_message_id deduplication, and Contact Timeline Quick-Reply', async () => {
   const { db, server, baseUrl } = await startAuthChannelsTestServer();
   try {
     const cookie = await loginAs(baseUrl, 'demo@example.com');
@@ -629,90 +629,7 @@ test('Webhook handshakes, HMAC X-Hub-Signature-256, E.164 phone resolution, exte
     });
     assert.equal(badOutlookState.status, 401);
 
-    // 2. Meta WhatsApp GET hub.challenge verification handshake
-    const waChallengeRes = await fetch(
-      `${baseUrl}/api/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=ciphersuite-whatsapp-verify-token&hub.challenge=wa_challenge_777`
-    );
-    assert.equal(waChallengeRes.status, 200);
-    assert.equal(await waChallengeRes.text(), 'wa_challenge_777');
-
-    // 3. Meta WhatsApp POST X-Hub-Signature-256 HMAC verification, E.164 matching (+46 8 501 2340 == +4685012340), and deduplication
-    process.env.WHATSAPP_APP_SECRET = 'test_meta_app_secret_2026';
-    try {
-      const waPayload = JSON.stringify({
-        entry: [
-          {
-            changes: [
-              {
-                value: {
-                  metadata: { display_phone_number: '+14155550199' },
-                  messages: [
-                    {
-                      id: 'wamid.123',
-                      from: '+4685012340', // Matches Henrik Lindqvist ('cnt-1', '+46 8 501 2340')
-                      text: { body: 'Confirming container shipment via WhatsApp.' },
-                    },
-                  ],
-                },
-              },
-            ],
-          },
-        ],
-      });
-
-      // Invalid HMAC signature must return 401
-      const invalidSigRes = await fetch(`${baseUrl}/api/webhooks/whatsapp`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Hub-Signature-256': 'sha256=0000000000000000000000000000000000000000000000000000000000000000',
-        },
-        body: waPayload,
-      });
-      assert.equal(invalidSigRes.status, 401);
-
-      // Valid HMAC signature succeeds and links to cnt-1
-      const validHmac = crypto
-        .createHmac('sha256', process.env.WHATSAPP_APP_SECRET)
-        .update(waPayload)
-        .digest('hex');
-
-      const validWaRes = await fetch(`${baseUrl}/api/webhooks/whatsapp`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Hub-Signature-256': `sha256=${validHmac}`,
-        },
-        body: waPayload,
-      });
-      assert.equal(validWaRes.status, 200);
-      const waData1 = (await validWaRes.json()) as { ingested: number; deduplicated: number };
-      assert.equal(waData1.ingested, 1);
-      assert.equal(waData1.deduplicated, 0);
-
-      // Replay identical webhook with same wamid.123 -> deduplicated
-      const replayWaRes = await fetch(`${baseUrl}/api/webhooks/whatsapp`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Hub-Signature-256': `sha256=${validHmac}`,
-        },
-        body: waPayload,
-      });
-      assert.equal(replayWaRes.status, 200);
-      const waData2 = (await replayWaRes.json()) as { ingested: number; deduplicated: number };
-      assert.equal(waData2.ingested, 0);
-      assert.equal(waData2.deduplicated, 1);
-
-      const countRow = db
-        .prepare("SELECT COUNT(*) as c FROM communications WHERE external_message_id = 'wamid.123'")
-        .get() as { c: number };
-      assert.equal(countRow.c, 1);
-    } finally {
-      delete process.env.WHATSAPP_APP_SECRET;
-    }
-
-    // 4. Unified Contact Timeline & Quick-Reply (Email & WhatsApp) for Henrik Lindqvist (cnt-1)
+    // 2. Unified Contact Timeline & Quick-Reply (Email) for Henrik Lindqvist (cnt-1)
     const sendEmailRes = await fetch(`${baseUrl}/api/crm/contacts/cnt-1/send`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: cookie },
@@ -734,7 +651,6 @@ test('Webhook handshakes, HMAC X-Hub-Signature-256, E.164 phone resolution, exte
       timeline: Array<{ externalMessageId: string; channel: string; body: string }>;
     };
     assert.equal(timelineData.contact.id, 'cnt-1');
-    assert.ok(timelineData.timeline.some((m) => m.externalMessageId === 'wamid.123' && m.channel === 'whatsapp'));
     assert.ok(timelineData.timeline.some((m) => m.body.includes('telemetry units have shipped')));
   } finally {
     server.close();

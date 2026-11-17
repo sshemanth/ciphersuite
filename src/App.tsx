@@ -5,17 +5,23 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { SecurityCentre } from './components/SecurityCentre';
+import { ClientInvoicePortal } from './components/ClientInvoicePortal';
+import { ZeroKnowledgeModularCrmPlatform } from './components/ZeroKnowledgeModularCrmPlatform';
+import { WorkspaceProvider } from './context/WorkspaceContext';
 import { AuthScreen } from './components/AuthScreen';
 import { BizAnalyticsView } from './components/BizAnalyticsView';
 import { BizAssistantView } from './components/BizAssistantView';
 import { BizAutomationView } from './components/BizAutomationView';
 import { BizIntegrationsView } from './components/BizIntegrationsView';
 import { BizModuleView } from './components/BizModuleView';
+import { SalesCrmView } from './components/SalesCrmView';
 import { BizSidebar, WorkspaceView } from './components/BizSidebar';
 import { BizTeamView } from './components/BizTeamView';
 import { BizTopBar } from './components/BizTopBar';
 import { BizVerticalsView } from './components/BizVerticalsView';
+import { SlackWorkspace } from './components/SlackWorkspace';
 import { CipherLogo } from './components/CipherLogo';
+import { CommandPaletteModal } from './components/CommandPaletteModal';
 import { ContactPaymentModal } from './components/ContactPaymentModal';
 import { EnterpriseLoader } from './components/EnterpriseLoader';
 import { LandingPage } from './components/LandingPage';
@@ -43,7 +49,29 @@ const CRUD_MODULES: ModuleKey[] = [
 
 export default function App() {
   // A public assurance page must not bootstrap a session or redirect signed-in visitors.
-  if (window.location.pathname.replace(/\/$/, '') === '/security') return <SecurityCentre />;
+  const path = window.location.pathname.replace(/\/$/, '');
+  if (path === '/security') return <SecurityCentre />;
+
+  // Public client invoice portal (tokenized access link)
+  if (path.startsWith('/portal/invoice/')) {
+    const token = path.replace(/^\/portal\/invoice\//, '');
+    if (token) return <ClientInvoicePortal token={token} />;
+  }
+  const searchParams = new URLSearchParams(window.location.search);
+  const portalToken = searchParams.get('portal_token');
+  if (portalToken) {
+    return <ClientInvoicePortal token={portalToken} />;
+  }
+
+  // 7-Department Zero-Knowledge Modular CRM route
+  if (path === '/zk-crm' || searchParams.get('view') === 'zk-crm') {
+    return (
+      <WorkspaceProvider>
+        <ZeroKnowledgeModularCrmPlatform />
+      </WorkspaceProvider>
+    );
+  }
+
   return <BusinessApp />;
 }
 
@@ -56,6 +84,18 @@ function BusinessApp() {
   const [authCurrency, setAuthCurrency] = useState<string>('USD');
   const [demoLoading, setDemoLoading] = useState(false);
   const [contactModalOpen, setContactModalOpen] = useState(false);
+  const [cmdPaletteOpen, setCmdPaletteOpen] = useState(false);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCmdPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const [activeView, setActiveView] = useState<WorkspaceView>('analytics');
   const [assistantDestination,setAssistantDestination] = useState<{module:ModuleKey;entity:string}|null>(null);
@@ -94,6 +134,7 @@ function BusinessApp() {
           }
           if (curr === 'verticals') return 'verticals';
           if (curr === 'integrations') return 'integrations';
+          if (curr === 'chat') return 'chat';
           if (curr === 'team' && data.user.role === 'admin' && data.user.allowedModules.includes('automation')) return 'team';
           if (data.user.allowedModules.includes(curr as ModuleKey)) return curr;
           return pickDefaultView(data.user);
@@ -247,41 +288,57 @@ function BusinessApp() {
   const { user, company, unreadNotifications } = session;
 
   return (
-    <div className="min-h-screen flex bg-[#F8FAFC] text-[#111C2C]">
-      <BizSidebar
-        company={company}
-        user={user}
-        activeView={activeView}
-        onSelectView={setActiveView}
-        collapsed={sidebarCollapsed}
-        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
-        mobileOpen={mobileMenuOpen}
-        onCloseMobile={() => setMobileMenuOpen(false)}
-        onViewLanding={() => {
-          setMobileMenuOpen(false);
-          setSurface('landing');
-        }}
-        onLogout={handleLogout}
-      />
+    <div className="min-h-screen flex bg-[#FAFAFE] text-slate-900 font-sans selection:bg-pink-300 selection:text-slate-900 relative">
+      {/* Ambient Rainbow Aurora Mesh Background */}
+      <div className="fixed inset-0 pointer-events-none rainbow-mesh z-0" />
 
-      <div className="flex-1 min-w-0 flex flex-col">
-        <BizTopBar
+      <div className="relative z-10 flex w-full min-h-screen">
+        <BizSidebar
           company={company}
+          user={user}
           activeView={activeView}
-          unreadCount={unreadNotifications}
           onSelectView={setActiveView}
-          onOpenMobileMenu={() => setMobileMenuOpen(true)}
-          onUnreadCountChange={(count) =>
-            setSession((prev) => (prev ? { ...prev, unreadNotifications: count } : prev))
-          }
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+          mobileOpen={mobileMenuOpen}
+          onCloseMobile={() => setMobileMenuOpen(false)}
+          onViewLanding={() => {
+            setMobileMenuOpen(false);
+            setSurface('landing');
+          }}
+          onLogout={handleLogout}
         />
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
+        {/* Desktop Fixed Sidebar Spacer */}
+        <div
+          className={`hidden md:block shrink-0 transition-all duration-200 ease-in-out ${
+            sidebarCollapsed ? 'w-[74px]' : 'w-64'
+          }`}
+          aria-hidden="true"
+        />
+
+        <div className="flex-1 min-w-0 flex flex-col relative">
+          <BizTopBar
+            company={company}
+            activeView={activeView}
+            unreadCount={unreadNotifications}
+            onSelectView={setActiveView}
+            onOpenMobileMenu={() => setMobileMenuOpen(true)}
+            onUnreadCountChange={(count) =>
+              setSession((prev) => (prev ? { ...prev, unreadNotifications: count } : prev))
+            }
+          />
+
+          <main className={`flex-1 ${activeView === 'chat' ? 'p-2 sm:p-4 max-w-[1600px]' : 'p-4 sm:p-6 lg:p-8 max-w-7xl'} w-full mx-auto relative z-10`}>
           {!user.allowedModules.length && !['broker', 'buyer', 'site_engineer', 'vendor_subcontractor', 'architect_consultant'].includes(user.role) && (
             <section className="rounded-xl border border-slate-200 bg-white p-6 text-slate-900">
               <h1 className="text-lg font-semibold">No departments enabled</h1>
               <p className="mt-2 text-sm text-slate-700">Ask your company administrator to select departments in the autonomous workspace settings.</p>
             </section>
+          )}
+
+          {activeView === 'chat' && (
+            <SlackWorkspace user={user} company={company} />
           )}
 
           {activeView === 'verticals' && (
@@ -329,7 +386,9 @@ function BusinessApp() {
             />
           )}
 
-          {CRUD_MODULES.includes(activeView as ModuleKey) && user.allowedModules.includes(activeView as ModuleKey) && (
+          {activeView === 'crm' && user.allowedModules.includes('crm') && <SalesCrmView user={user} initialEntityKey={assistantDestination?.module === 'crm' ? assistantDestination.entity : undefined} onDataMutated={() => void refreshNotificationBadge()} />}
+
+          {activeView !== 'crm' && CRUD_MODULES.includes(activeView as ModuleKey) && user.allowedModules.includes(activeView as ModuleKey) && (
             <BizModuleView
               moduleKey={activeView as ModuleKey}
               companyName={company.name}
@@ -339,11 +398,21 @@ function BusinessApp() {
             />
           )}
         </main>
+        </div>
       </div>
 
       <ContactPaymentModal
         isOpen={contactModalOpen}
         onClose={() => setContactModalOpen(false)}
+      />
+
+      <CommandPaletteModal
+        isOpen={cmdPaletteOpen}
+        onClose={() => setCmdPaletteOpen(false)}
+        onNavigate={(mod) => {
+          setActiveView(mod as WorkspaceView);
+          setCmdPaletteOpen(false);
+        }}
       />
     </div>
   );
