@@ -448,6 +448,40 @@ export function registerInvoicingRoutes(
     }
   });
 
+  // 12. Generate / Retrieve Portal Share Link
+  app.post('/api/invoicing/invoices/:id/share-link', requireAuth, requireFinance, (req: Request, res: Response) => {
+    try {
+      const companyId = req.auth!.company.id;
+      const invoiceId = req.params.id;
+
+      const invoice = db
+        .prepare('SELECT id, public_token, token_expires_at FROM fin_invoices WHERE id = ? AND company_id = ?')
+        .get(invoiceId, companyId) as { id: string; public_token?: string; token_expires_at?: string } | undefined;
+
+      if (!invoice) {
+        res.status(404).json({ error: 'Invoice not found.' });
+        return;
+      }
+
+      let token = invoice.public_token;
+      let expiresAt = invoice.token_expires_at;
+
+      const verification = token ? verifyPortalToken(token) : { valid: false, expired: true };
+      if (!token || !verification.valid || verification.expired) {
+        const generated = generatePortalToken(invoiceId, companyId);
+        token = generated.token;
+        expiresAt = generated.expiresAt;
+        db.prepare(
+          'UPDATE fin_invoices SET public_token = ?, token_expires_at = ?, token_shared_by = ? WHERE id = ? AND company_id = ?'
+        ).run(token, expiresAt, req.auth!.user.id, invoiceId, companyId);
+      }
+
+      res.json({ token, expiresAt, url: `/portal/invoice/${token}` });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
   // ==========================================
   // PUBLIC CLIENT PORTAL APIS (HMAC Tokenized)
   // ==========================================

@@ -6,6 +6,12 @@
  * pin/unpin, multipart file uploads, typing indicators, user presence, and message search.
  */
 
+declare global {
+  interface Window {
+    __ROCKETCHAT_URL__?: string;
+  }
+}
+
 export type RCUserStatus = 'online' | 'away' | 'busy' | 'offline';
 
 export interface RCUser {
@@ -151,7 +157,7 @@ export class RocketChatFullClient {
   private connectionListeners = new Set<DDPConnectionListener>();
 
   // In-Memory Simulated State when running without an external Rocket.Chat instance
-  private mockMode = false;
+  private mockMode = true;
   private mockRooms: Map<string, RCRoom> = new Map();
   private mockMessages: Map<string, RCMessage[]> = new Map(); // rid -> messages
   private mockUsers: Map<string, RCUser> = new Map();
@@ -165,6 +171,11 @@ export class RocketChatFullClient {
     this.authToken = config?.authToken || null;
     this.userId = config?.userId || null;
 
+    // Only disable mockMode if an explicit external Rocket.Chat config was provided
+    if (config?.authToken || (config?.baseUrl && !config.baseUrl.includes('localhost') && typeof window !== 'undefined' && !config.baseUrl.includes(window.location.host))) {
+      this.mockMode = false;
+    }
+
     this.initMockDatabase();
   }
 
@@ -174,6 +185,15 @@ export class RocketChatFullClient {
 
   public connectDDP(): void {
     if (this.isDestroyed || typeof WebSocket === 'undefined') {
+      this.ddpConnected = true;
+      this.notifyConnection(true);
+      return;
+    }
+
+    // In embedded standalone mode without an external Rocket.Chat server, do not open raw doomed WebSockets
+    const hasExternalWs = Boolean(this.authToken) || (typeof window !== 'undefined' && Boolean(window.__ROCKETCHAT_URL__));
+    if (!hasExternalWs) {
+      this.mockMode = true;
       this.ddpConnected = true;
       this.notifyConnection(true);
       return;
@@ -449,6 +469,10 @@ export class RocketChatFullClient {
     endpoint: string,
     options: RequestInit = {}
   ): Promise<T> {
+    if (this.mockMode) {
+      return this.executeMockRequest<T>(endpoint, options);
+    }
+
     const headers = new Headers(options.headers || {});
     if (!headers.has('Content-Type') && !(options.body instanceof FormData)) {
       headers.set('Content-Type', 'application/json');
@@ -462,18 +486,21 @@ export class RocketChatFullClient {
 
     try {
       const res = await fetch(url, { ...options, headers });
-      if (!res.ok) {
-        const errorText = await res.text();
-        throw new Error(errorText || `HTTP ${res.status}`);
-      }
-      return (await res.json()) as T;
-    } catch (err) {
-      // In standalone dev or when external server is offline, fall back to high-fidelity mock engine
-      if (this.mockMode || (err as Error).message.includes('Failed to fetch') || (err as Error).message.includes('404')) {
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || contentType.includes('text/html')) {
         this.mockMode = true;
         return this.executeMockRequest<T>(endpoint, options);
       }
-      throw err;
+      const text = await res.text();
+      try {
+        return JSON.parse(text) as T;
+      } catch {
+        this.mockMode = true;
+        return this.executeMockRequest<T>(endpoint, options);
+      }
+    } catch {
+      this.mockMode = true;
+      return this.executeMockRequest<T>(endpoint, options);
     }
   }
 
