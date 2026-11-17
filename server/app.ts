@@ -1,3 +1,4 @@
+import { registerTeamChat } from './teamChat';
 import { livePlatformUser, verifyPlatformGateway, ensurePlatformSchema, gateLegacyModules, platformSession, platformConfiguration, configurePlatform, platformRecords, verifyPlatformBearer, runPlatformActivity } from './platform/bridge';
 import { ContractError, parseDepartment } from '../packages/contracts/src/index.js';
 import { ensureWorkbenchSchema, runWorkbenchTurn } from './execution/assistantWorkbench';
@@ -2016,6 +2017,8 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       res.status(500).json({ error: 'The assistant could not answer right now. Try again.' });
     }
   }));
+
+  registerTeamChat(app, db, requireAuth);
 
   // --- Notifications ---
   app.get('/api/notifications', requireAuth, (req, res) => {

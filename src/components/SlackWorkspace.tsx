@@ -66,10 +66,11 @@ const COMMON_EMOJIS = ['👍', '❤️', '🎉', '🚀', '🔥', '👀', '✅', 
 export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
   // ── State ─────────────────────────────────────────────────────────────
   const [rooms, setRooms] = useState<RCRoom[]>([]);
-  const [activeRoomId, setActiveRoomId] = useState<string>('c-general');
+  const [activeRoomId, setActiveRoomId] = useState<string>('');
   const [messages, setMessages] = useState<RCMessage[]>([]);
   const [loadingMessages, setLoadingMessages] = useState<boolean>(true);
-  const [connected, setConnected] = useState<boolean>(true);
+  const [connected, setConnected] = useState<boolean>(false);
+  const [chatError, setChatError] = useState('');
 
   // User presence & profile
   const [userStatus, setUserStatus] = useState<RCUserStatus>('online');
@@ -98,6 +99,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
   const [newChannelName, setNewChannelName] = useState('');
   const [newChannelTopic, setNewChannelTopic] = useState('');
   const [newChannelIsPrivate, setNewChannelIsPrivate] = useState(false);
+  const [newChannelMembers, setNewChannelMembers] = useState<string[]>([]);
 
   const [newDmModalOpen, setNewDmModalOpen] = useState(false);
   const [dmSearchQuery, setDmSearchQuery] = useState('');
@@ -133,22 +135,23 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
   useEffect(() => {
     rcClient.setCurrentUser({
       _id: user.id,
-      username: user.email.split('@')[0],
+      username: user.email,
       name: user.fullName,
       status: userStatus,
       roles: [user.role],
-    });
-  }, [user, userStatus]);
+    }, company.id);
+  }, [user, userStatus, company.id]);
 
   // ── Fetch Rooms & Initial Setup ───────────────────────────────────────
   const refreshRoomsList = useCallback(async () => {
     try {
       const fetched = await rcClient.getRooms();
       setRooms(fetched);
+      setActiveRoomId(current => fetched.some(r => r._id === current) ? current : fetched[0]?._id || '');
     } catch (err) {
       console.error('Failed to fetch rooms', err);
     }
-  }, []);
+  }, [company.id, user.id]);
 
   const refreshUsersList = useCallback(async () => {
     try {
@@ -157,11 +160,15 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
     } catch (err) {
       console.error('Failed to fetch users', err);
     }
-  }, []);
+  }, [company.id, user.id]);
 
   useEffect(() => {
+    setRooms([]); setMessages([]); setAllUsers([]); setActiveRoomId('');
+    rcClient.onError = setChatError;
     void refreshRoomsList();
     void refreshUsersList();
+    const timer = setInterval(() => { void refreshRoomsList(); void refreshUsersList(); }, 5000);
+    return () => { clearInterval(timer); rcClient.onError = null; };
   }, [refreshRoomsList, refreshUsersList]);
 
   // ── Real-time DDP Event Listeners ─────────────────────────────────────
@@ -171,13 +178,6 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
         if (evt.action === 'insert') {
           // If it's a thread reply, update parent reply count if present
           if (evt.message.tmid) {
-            setMessages((prev) =>
-              prev.map((m) =>
-                m._id === evt.message.tmid
-                  ? { ...m, tcount: (m.tcount || 0) + 1, tlm: evt.message.ts }
-                  : m
-              )
-            );
             if (activeThreadParent?._id === evt.message.tmid) {
               setThreadMessages((prev) => {
                 if (prev.some((m) => m._id === evt.message._id)) return prev;
@@ -249,8 +249,10 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
 
   // ── Load Active Room Messages ─────────────────────────────────────────
   useEffect(() => {
+    if (!activeRoomId) { setLoadingMessages(false); return; }
     let isMounted = true;
     setLoadingMessages(true);
+    setMessages([]);
     setTypingUsers(new Set());
     rcClient.subscribeRoom(activeRoomId);
 
@@ -269,6 +271,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
     return () => {
       isMounted = false;
       rcClient.unsubscribeRoom(activeRoomId);
+      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     };
   }, [activeRoomId]);
 
@@ -311,7 +314,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
   const selectRoom = (roomId: string) => {
     if (activeRoomId && composerText) {
       try {
-        sessionStorage.setItem(`rc_draft_${activeRoomId}`, composerText);
+        sessionStorage.setItem(`rc_draft_${company.id}_${user.id}_${activeRoomId}`, composerText);
       } catch {
         // ignore
       }
@@ -322,7 +325,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
     setInChannelSearchQuery('');
     setShowInChannelSearch(false);
     try {
-      const saved = sessionStorage.getItem(`rc_draft_${roomId}`) || '';
+      const saved = sessionStorage.getItem(`rc_draft_${company.id}_${user.id}_${roomId}`) || '';
       setComposerText(saved);
     } catch {
       setComposerText('');
@@ -333,7 +336,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
   const handleSetStatus = async (status: RCUserStatus) => {
     setUserStatus(status);
     setStatusDropdownOpen(false);
-    await rcClient.setStatus(status);
+    await rcClient.setStatus(status).catch(() => {});
   };
 
   // ── Star Toggle ──────────────────────────────────────────────────────
@@ -345,7 +348,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
     setRooms((prev) =>
       prev.map((r) => (r._id === roomId ? { ...r, isStarred: nextStarred } : r))
     );
-    await rcClient.starRoom(roomId, nextStarred);
+    await rcClient.starRoom(roomId, nextStarred).catch(() => { setRooms(prev => prev.map(r => r._id === roomId ? { ...r, isStarred: !nextStarred } : r)); });
   };
 
   // ── Composer & Mentions Autocomplete ─────────────────────────────────
@@ -354,7 +357,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
     setComposerText(val);
 
     // Send typing event
-    const username = user.email.split('@')[0];
+    const username = user.email;
     rcClient.sendTyping(activeRoomId, username, true);
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     typingTimeoutRef.current = setTimeout(() => {
@@ -399,14 +402,14 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
 
   // ── Send Message ──────────────────────────────────────────────────────
   const handleSendMessage = async () => {
-    if (!composerText.trim() && composerAttachments.length === 0) return;
+    if (!activeRoomId || (!composerText.trim() && composerAttachments.length === 0)) return;
 
     const currentText = composerText;
     const currentFiles = [...composerAttachments];
     setComposerText('');
     setComposerAttachments([]);
     setComposerEmojiPickerOpen(false);
-    rcClient.sendTyping(activeRoomId, user.email.split('@')[0], false);
+    rcClient.sendTyping(activeRoomId, user.email, false);
 
     try {
       // 1. If files are attached, upload them first
@@ -424,11 +427,12 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
       }
 
       try {
-        sessionStorage.removeItem(`rc_draft_${activeRoomId}`);
+        sessionStorage.removeItem(`rc_draft_${company.id}_${user.id}_${activeRoomId}`);
       } catch {
         // ignore
       }
     } catch (err) {
+      setChatError(err instanceof Error ? err.message : 'Message could not be sent.');
       console.error('Failed to post message', err);
       // Restore draft on error so user work is never lost
       setComposerText(currentText);
@@ -488,13 +492,14 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
     try {
       await rcClient.postMessage(activeRoomId, replyText, activeThreadParent._id);
     } catch (err) {
+      setThreadComposerText(replyText);
       console.error('Failed to post thread reply', err);
     }
   };
 
   // ── Reaction Toggle ───────────────────────────────────────────────────
   const handleToggleReaction = async (messageId: string, emoji: string) => {
-    const username = user.email.split('@')[0];
+    const username = user.email;
     const targetMsg = messages.find((m) => m._id === messageId);
     const existingReactions = targetMsg?.reactions || {};
     const hasReacted = existingReactions[emoji]?.usernames.includes(username);
@@ -613,7 +618,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
       if (newChannelIsPrivate) {
         created = await rcClient.createPrivateGroup(
           sanitizedName,
-          [],
+          newChannelMembers,
           false,
           undefined,
           { topic: newChannelTopic }
@@ -621,8 +626,9 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
       } else {
         created = await rcClient.createChannel(
           sanitizedName,
-          [],
-          false
+          newChannelMembers,
+          false,
+          newChannelTopic
         );
         if (newChannelTopic && created) {
           created.topic = newChannelTopic;
@@ -632,6 +638,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
       setActiveRoomId(created._id);
       setCreateChannelModalOpen(false);
       setNewChannelName('');
+      setNewChannelMembers([]);
       setNewChannelTopic('');
       setNewChannelIsPrivate(false);
     } catch (err) {
@@ -904,7 +911,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
   // COMPONENT RENDER
   // ───────────────────────────────────────────────────────────────────────
   return (
-    <div className="flex w-full h-[calc(100vh-4.25rem)] bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs select-none">
+    <div className="relative flex w-full h-[calc(100vh-4.25rem)] bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs select-none">
       {/* ─────────────────────────────────────────────────────────────────
           PANE 1: LEFT NAVIGATION SIDEBAR (260px)
          ───────────────────────────────────────────────────────────────── */}
@@ -1238,13 +1245,14 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
         {/* Live Status Indicator Footer */}
         <div className="p-3 border-t border-slate-200/80 bg-white/70 flex items-center justify-between text-[11px] text-slate-500 font-mono">
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="font-semibold text-slate-700">Team Chat Active</span>
+            <span className={`w-2 h-2 rounded-full ${connected ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+            <span className="font-semibold text-slate-700">{connected ? 'Team Chat Connected' : 'Chat Disconnected'}</span>
           </div>
-          <span className="font-semibold text-slate-400">Live</span>
+          <span className="font-semibold text-slate-400">{connected ? 'Syncing every 2s' : 'Retrying'}</span>
         </div>
       </aside>
 
+      {chatError && <div role="alert" className="absolute top-2 left-2 right-2 z-50 rounded-lg border border-red-200 bg-white p-3 text-sm text-red-700">{chatError}<button className="ml-3 underline" onClick={() => setChatError('')}>Dismiss</button></div>}
       {/* ─────────────────────────────────────────────────────────────────
           PANE 2: CENTER MAIN CHANNEL STREAM
          ───────────────────────────────────────────────────────────────── */}
@@ -1378,7 +1386,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
             </div>
           ) : (
             displayedMessages.map((msg) => {
-              const isCurrentUser = msg.u.username === user.email.split('@')[0];
+              const isCurrentUser = msg.u.username === user.email;
               const isEditing = editingMessageId === msg._id;
               const hasReplies = (msg.tcount || 0) > 0;
 
@@ -1460,7 +1468,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
                     {msg.reactions && Object.keys(msg.reactions).length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1.5 items-center">
                         {Object.entries(msg.reactions).map(([emoji, item]) => {
-                          const currentUsername = user.email.split('@')[0];
+                          const currentUsername = user.email;
                           const hasReacted = item.usernames.includes(currentUsername);
                           return (
                             <button
@@ -2214,6 +2222,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
                 />
               </div>
 
+              {newChannelIsPrivate && <fieldset className="max-h-40 overflow-y-auto space-y-2"><legend className="text-xs font-bold text-slate-700">Invite company members</legend>{allUsers.filter(member => member._id !== user.id).map(member => <label key={member._id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={newChannelMembers.includes(member._id)} onChange={event => setNewChannelMembers(current => event.target.checked ? [...current, member._id] : current.filter(id => id !== member._id))} />{member.name}</label>)}</fieldset>}
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"

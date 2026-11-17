@@ -341,7 +341,7 @@ function BusinessApp() {
           )}
 
           {activeView === 'chat' && (
-            <SlackWorkspace user={user} company={company} />
+            <SlackWorkspace key={`${company.id}:${user.id}`} user={user} company={company} />
           )}
 
           {activeView === 'verticals' && (
