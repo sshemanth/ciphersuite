@@ -526,7 +526,7 @@ export async function completeOAuthFlow(
         `Welcome to ${companyName}`,
         `Signed in with ${provider === 'google' ? 'Google' : 'Microsoft'} OAuth 2.0 (PKCE).`,
         'analytics',
-        now.slice(0, 16).replace('T', ' ') + ' UTC'
+        now
       );
     }
     db.exec('COMMIT');

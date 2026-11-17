@@ -11,6 +11,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { getModuleDefinition } from '../config/moduleRegistry';
 import { Company, ModuleKey, NotificationItem, SearchResultItem } from '../types/bizsuite';
+import { formatNotificationTime } from '../utils/format';
 import { apiRequest } from '../utils/apiClient';
 import { WorkspaceView } from './BizSidebar';
 
@@ -36,6 +37,9 @@ export function BizTopBar({
   const [searchOpen, setSearchOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  const seenNotifications = useRef<Set<string> | null>(null);
+  const [messageToast, setMessageToast] = useState<NotificationItem | null>(null);
+  const [desktopPermission, setDesktopPermission] = useState(() => typeof Notification !== 'undefined' ? Notification.permission : 'unsupported');
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
@@ -61,7 +65,7 @@ export function BizTopBar({
   // Global keyboard shortcut for search (⌘K / Ctrl+K) and Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      if (activeView !== 'chat' && (e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
         searchInputRef.current?.focus();
         if (searchResults.length > 0) setSearchOpen(true);
@@ -72,7 +76,7 @@ export function BizTopBar({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [searchResults.length]);
+  }, [searchResults.length, activeView]);
 
   useEffect(() => {
     const q = searchTerm.trim();
@@ -96,13 +100,35 @@ export function BizTopBar({
 
   const loadNotifications = async () => {
     try {
-      const res = await apiRequest<{ notifications: NotificationItem[] }>('/api/notifications');
+      const res = await apiRequest<{ notifications: NotificationItem[]; unreadCount: number }>('/api/notifications');
+      const incoming = res.notifications.filter(n => !n.isRead && n.moduleKey === 'chat' && seenNotifications.current && !seenNotifications.current.has(n.id));
+      seenNotifications.current = new Set(res.notifications.map(n => n.id));
+      if (incoming.length) {
+        const latest = incoming[0]; setMessageToast(latest);
+        if (document.visibilityState === 'hidden' && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          try {
+          const notification = new Notification(latest.title, {body:latest.message,tag:latest.chatRoomId});
+          notification.onclick = () => { window.focus(); void handleMarkOneRead(latest); notification.close(); };
+          } catch { /* Browser may disallow desktop notifications; keep the in-app alert. */ }
+        }
+      }
       setNotifications(res.notifications);
-      onUnreadCountChange(res.notifications.filter((n) => !n.isRead).length);
+      onUnreadCountChange(res.unreadCount ?? res.notifications.filter((n) => !n.isRead).length);
     } catch {
       // Ignore transient fetch errors
     }
   };
+
+  useEffect(() => {
+    let stopped = false;
+    seenNotifications.current = null; setNotifications([]); setMessageToast(null);
+    const refresh = () => { if (!stopped) void loadNotifications(); };
+    refresh(); const timer = setInterval(refresh, 3000);
+    window.addEventListener('focus', refresh);
+    window.addEventListener('chat-read', refresh);
+    return () => { stopped = true; clearInterval(timer); window.removeEventListener('focus', refresh); window.removeEventListener('chat-read', refresh); };
+  }, [company.id]);
+  useEffect(() => { if (!messageToast) return; const timer = setTimeout(() => setMessageToast(null), 7000); return () => clearTimeout(timer); }, [messageToast]);
 
   const handleToggleNotif = () => {
     const next = !notifOpen;
@@ -124,14 +150,20 @@ export function BizTopBar({
       await apiRequest(`/api/notifications/${item.id}/read`, { method: 'POST' });
       const next = notifications.map((n) => (n.id === item.id ? { ...n, isRead: true } : n));
       setNotifications(next);
-      onUnreadCountChange(next.filter((n) => !n.isRead).length);
+      onUnreadCountChange(Math.max(0, unreadCount - 1));
     }
     setNotifOpen(false);
+    if (item.chatRoomId) {
+      sessionStorage.setItem(`chat-open-${company.id}`, item.chatRoomId);
+      window.dispatchEvent(new CustomEvent('chat-open', {detail:{roomId:item.chatRoomId}}));
+    }
+    setMessageToast(null);
     onSelectView(item.moduleKey);
   };
 
   return (
     <header className="sticky top-0 z-30 h-16 bg-white/80 backdrop-blur-xl border-b border-white/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 transition-all shadow-xs">
+      {messageToast && <div role="status" aria-live="polite" className="fixed right-4 top-20 z-50 flex w-80 rounded-xl border border-indigo-200 bg-white p-4 shadow-lg"><button className="min-w-0 flex-1 text-left" onClick={() => void handleMarkOneRead(messageToast)}><span className="block text-sm font-semibold text-slate-900">{messageToast.title}</span><span className="block truncate text-xs text-slate-600">{messageToast.message}</span></button><button aria-label="Dismiss message alert" className="ml-2" onClick={() => setMessageToast(null)}><X size={16}/></button></div>}
       {/* Left: Mobile Toggle & Breadcrumb */}
       <div className="flex items-center gap-3 min-w-0">
         <button
@@ -294,6 +326,7 @@ export function BizTopBar({
               </div>
 
               <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                {desktopPermission !== 'unsupported' && desktopPermission !== 'granted' && <button className="w-full border-b border-slate-200 p-3 text-left text-xs text-indigo-700" onClick={async () => { const permission = await Notification.requestPermission(); setDesktopPermission(permission); }}>Enable desktop notifications{desktopPermission === 'denied' ? ' (allow notifications in browser settings)' : ''}</button>}
                 {notifications.length === 0 ? (
                   <div className="p-8 text-center space-y-2">
                     <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto" />
@@ -323,10 +356,7 @@ export function BizTopBar({
                             {item.title}
                           </span>
                           <span className="text-xs font-mono text-slate-500 shrink-0">
-                            {new Date(item.createdAt).toLocaleTimeString([], {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
+                            {formatNotificationTime(item.createdAt)}
                           </span>
                         </div>
                         <p className="text-xs text-slate-700 mt-0.5 line-clamp-2">

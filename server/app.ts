@@ -944,7 +944,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     }
     const unreadRow = db
       .prepare(
-        'SELECT COUNT(*) as count FROM notifications WHERE company_id = ? AND user_id = ? AND is_read = 0 AND module_key IN (SELECT value FROM json_each(?))'
+        'SELECT COUNT(*) as count FROM notifications WHERE company_id = ? AND user_id = ? AND is_read = 0 AND (module_key IN (SELECT value FROM json_each(?)) OR (module_key = \'chat\' AND EXISTS (SELECT 1 FROM users chat_user WHERE chat_user.id = notifications.user_id AND chat_user.company_id = notifications.company_id AND chat_user.role IN (\'admin\',\'manager\',\'staff\'))))'
       )
       .get(ctx.company.id, ctx.user.id, JSON.stringify(ctx.user.allowedModules)) as { count: number };
 
@@ -1210,7 +1210,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
     const unreadRow = db
       .prepare(
-        'SELECT COUNT(*) as count FROM notifications WHERE company_id = ? AND user_id = ? AND is_read = 0 AND module_key IN (SELECT value FROM json_each(?))'
+        'SELECT COUNT(*) as count FROM notifications WHERE company_id = ? AND user_id = ? AND is_read = 0 AND (module_key IN (SELECT value FROM json_each(?)) OR (module_key = \'chat\' AND EXISTS (SELECT 1 FROM users chat_user WHERE chat_user.id = notifications.user_id AND chat_user.company_id = notifications.company_id AND chat_user.role IN (\'admin\',\'manager\',\'staff\'))))'
       )
       .get(row.company_id, row.id, row.allowed_modules) as { count: number };
 
@@ -2024,10 +2024,12 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   app.get('/api/notifications', requireAuth, (req, res) => {
     const rows = db
       .prepare(
-        'SELECT * FROM notifications WHERE company_id = ? AND user_id = ? AND module_key IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC LIMIT 30'
+        'SELECT * FROM notifications WHERE company_id = ? AND user_id = ? AND (module_key IN (SELECT value FROM json_each(?)) OR (module_key = \'chat\' AND EXISTS (SELECT 1 FROM users chat_user WHERE chat_user.id = notifications.user_id AND chat_user.company_id = notifications.company_id AND chat_user.role IN (\'admin\',\'manager\',\'staff\')))) ORDER BY created_at DESC LIMIT 30'
       )
       .all(req.auth!.company.id, req.auth!.user.id, JSON.stringify(req.auth!.user.allowedModules)) as Array<Record<string, unknown>>;
+    const unread = db.prepare(`SELECT COUNT(*) as count FROM notifications WHERE company_id = ? AND user_id = ? AND is_read = 0 AND (module_key IN (SELECT value FROM json_each(?)) OR (module_key = 'chat' AND EXISTS (SELECT 1 FROM users chat_user WHERE chat_user.id = notifications.user_id AND chat_user.company_id = notifications.company_id AND chat_user.role IN ('admin','manager','staff'))))`).get(req.auth!.company.id, req.auth!.user.id, JSON.stringify(req.auth!.user.allowedModules)) as {count:number};
     res.json({
+      unreadCount: unread.count,
       notifications: rows.map((r) => ({
         id: r.id,
         companyId: r.company_id,
@@ -2037,6 +2039,8 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         moduleKey: r.module_key,
         isRead: Boolean(r.is_read),
         createdAt: r.created_at,
+        chatRoomId: r.chat_room_id,
+        chatMessageId: r.chat_message_id,
       })),
     });
   });

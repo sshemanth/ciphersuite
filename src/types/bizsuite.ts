@@ -58,7 +58,9 @@ export interface NotificationItem {
   userId: string;
   title: string;
   message: string;
-  moduleKey: ModuleKey;
+  moduleKey: ModuleKey | 'chat';
+  chatRoomId?: string;
+  chatMessageId?: string;
   isRead: boolean;
   createdAt: string;
 }

@@ -143,6 +143,7 @@ export class RocketChatFullClient {
   onConnectionChange(f:DDPConnectionListener){this.connections.add(f);f(this.connected);return ()=>{this.connections.delete(f);};}
   onTyping(f:DDPTypingListener){this.typing.add(f);return ()=>{this.typing.delete(f);};}
   onPresence(f:DDPPresenceListener){this.presence.add(f);return ()=>{this.presence.delete(f);};}
+  async markRoomRead(roomId:string){ await this.call('read',{roomId}); window.dispatchEvent(new Event('chat-read')); }
   async getRooms():Promise<RCRoom[]>{return (await this.call('rooms')).rooms;}
   async getAllUsers():Promise<RCUser[]>{return (await this.call('users')).users;}
   private async all(roomId:string):Promise<RCMessage[]>{const data=await this.call('messages',{roomId});const messages=data.messages as RCMessage[];return messages.map(m=>({...m,tcount:messages.filter(r=>r.tmid===m._id).length}));}
@@ -159,6 +160,7 @@ export class RocketChatFullClient {
       for(const m of messages){const previous=this.snapshot.get(m._id);if(JSON.stringify(previous)!==JSON.stringify(m))this.listeners.forEach(f=>f({roomId,message:m,action:previous?'update':'insert'}));}
       for(const [id,m] of this.snapshot)if(!next.has(id))this.listeners.forEach(f=>f({roomId,message:m,action:'delete'}));
       this.snapshot=next;
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible' && document.hasFocus()) await this.markRoomRead(roomId);
       await this.call('status',{status:this.status});
       const users=await this.getAllUsers();if(gen!==this.generation)return;users.forEach(u=>this.presence.forEach(f=>f({userId:u._id,username:u.username,status:u.status})));
       const {users:typers}=await this.call('typers',{roomId});if(gen!==this.generation)return;const current=new Set<string>(typers);for(const username of new Set([...this.typers,...current]))this.typing.forEach(f=>f({roomId,username,isTyping:current.has(username)}));this.typers=current;

@@ -321,7 +321,7 @@ function BusinessApp() {
         />
 
         <div className="flex-1 min-w-0 flex flex-col relative">
-          <BizTopBar
+          <BizTopBar key={`${company.id}:${user.id}`}
             company={company}
             activeView={activeView}
             unreadCount={unreadNotifications}
