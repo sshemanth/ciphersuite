@@ -448,8 +448,8 @@ export function registerInvoicingRoutes(
     }
   });
 
-  // 12. Generate / Retrieve Portal Share Link
-  app.post('/api/invoicing/invoices/:id/share-link', requireAuth, requireFinance, (req: Request, res: Response) => {
+  // 12. Generate / Retrieve Portal Share Link (supports both POST and GET)
+  const handleShareLink = (req: Request, res: Response) => {
     try {
       const companyId = req.auth!.company.id;
       const invoiceId = req.params.id;
@@ -480,7 +480,10 @@ export function registerInvoicingRoutes(
     } catch (err) {
       res.status(400).json({ error: (err as Error).message });
     }
-  });
+  };
+
+  app.post('/api/invoicing/invoices/:id/share-link', requireAuth, requireFinance, handleShareLink);
+  app.get('/api/invoicing/invoices/:id/share-link', requireAuth, requireFinance, handleShareLink);
 
   // ==========================================
   // PUBLIC CLIENT PORTAL APIS (HMAC Tokenized)
