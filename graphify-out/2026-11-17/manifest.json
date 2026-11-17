@@ -1086,9 +1086,9 @@
     "semantic_hash": ""
   },
   "src/components/BizSidebar.tsx": {
-    "mtime": 1794908527.668164,
-    "seen": 1794908747.5327191,
-    "ast_hash": "7014be825cb8e66692a104d189a8b358",
+    "mtime": 1794909414.652001,
+    "seen": 1794909459.415371,
+    "ast_hash": "6d497505fe459408662998aceeafc554",
     "semantic_hash": ""
   },
   "src/components/BizStatusBadge.tsx": {
@@ -1104,9 +1104,9 @@
     "semantic_hash": ""
   },
   "src/components/BizTopBar.tsx": {
-    "mtime": 1794908534.7051136,
-    "seen": 1794908747.5327418,
-    "ast_hash": "557680ed67fe0e49a7cf670eb142645e",
+    "mtime": 1794909419.1998007,
+    "seen": 1794909459.415395,
+    "ast_hash": "1b8309703e3a85c299d88b34a638489f",
     "semantic_hash": ""
   },
   "src/components/CipherLogo.tsx": {
@@ -1998,15 +1998,15 @@
     "semantic_hash": ""
   },
   "src/components/SlackWorkspace.tsx": {
-    "mtime": 1794908687.7992744,
-    "seen": 1794908747.5329332,
-    "ast_hash": "7d53a2abe3ec7b938c6a651904fa4100",
+    "mtime": 1794909429.436733,
+    "seen": 1794909459.415595,
+    "ast_hash": "6cd8c8c420936d3cd59f2427e7f40ae7",
     "semantic_hash": ""
   },
   "src/utils/rocketChatFullClient.ts": {
-    "mtime": 1794908704.266167,
-    "seen": 1794908747.533144,
-    "ast_hash": "16e3d788ec782c6ee2af5bf0cb0503df",
+    "mtime": 1794909410.1556308,
+    "seen": 1794909459.415814,
+    "ast_hash": "3635055fa0902a92793a73e3c8b10abe",
     "semantic_hash": ""
   }
 }

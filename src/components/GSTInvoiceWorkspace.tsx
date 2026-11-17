@@ -1,6 +1,7 @@
-import { Download, FileText, Plus, Printer, Save, Settings, Trash2, X } from 'lucide-react';
+import { Download, FileText, Plus, Printer, RefreshCw, Save, Settings, Trash2, X } from 'lucide-react';
 import QRCode from 'qrcode';
-import { ChangeEvent, type FormEvent, useEffect, useMemo, useState } from 'react';
+import { ChangeEvent, type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { apiRequest } from '../utils/apiClient';
 import {
   amountInWords,
@@ -200,43 +201,61 @@ export function GSTInvoiceWorkspace({
   const [notice, setNotice] = useState<string | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
 
-  useEffect(() => {
+  const loadData = useCallback(async () => {
     if (!open || !invoice) return;
-    let active = true;
     setLoading(true);
     setError(null);
     setNotice(null);
-    setMode('invoice');
-    void Promise.all([
-      apiRequest<{ profile: GSTCompanyProfile | null }>('/api/finance/gst-profile'),
-      apiRequest<{ details: GSTInvoiceDetails | null }>(
-        `/api/finance/invoices/${encodeURIComponent(invoice.id)}/gst-details`,
-      ),
-    ])
-      .then(([profileResponse, detailsResponse]) => {
-        if (!active) return;
-        const savedProfile = profileResponse.profile;
-        const loadedDetails = detailsResponse.details ?? createDefaultDetails(invoice);
-        setProfile(
-          savedProfile ?? {
-            ...EMPTY_PROFILE,
-            legalName: companyName,
-          },
-        );
-        setDetails(loadedDetails);
-        setInvoiceNumber(invoice.invoice_number);
-        if (!savedProfile && isAdmin) setMode('profile');
-      })
-      .catch((requestError: unknown) => {
-        if (active) setError((requestError as Error).message);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
+
+    try {
+      const [profileResult, detailsResult] = await Promise.allSettled([
+        apiRequest<{ profile: GSTCompanyProfile | null }>('/api/finance/gst-profile'),
+        apiRequest<{ details: GSTInvoiceDetails | null }>(
+          `/api/finance/invoices/${encodeURIComponent(invoice.id)}/gst-details`,
+        ),
+      ]);
+
+      const savedProfile =
+        profileResult.status === 'fulfilled' ? profileResult.value.profile : null;
+      const loadedDetails =
+        detailsResult.status === 'fulfilled' && detailsResult.value.details
+          ? detailsResult.value.details
+          : createDefaultDetails(invoice);
+
+      setProfile(
+        savedProfile ?? {
+          ...EMPTY_PROFILE,
+          legalName: companyName,
+        },
+      );
+      setDetails(loadedDetails);
+      setInvoiceNumber(invoice.invoice_number);
+
+      if (!savedProfile && isAdmin) {
+        setMode('profile');
+      } else {
+        setMode('invoice');
+      }
+
+      // If both completely failed due to network, let user know gently with a retry option
+      if (profileResult.status === 'rejected' && detailsResult.status === 'rejected') {
+        const msg = (profileResult.reason as Error)?.message || 'Failed to connect to billing server.';
+        setError(`Unable to sync invoice profile: ${msg}`);
+      }
+    } catch (requestError: unknown) {
+      setProfile((current) => (current.legalName ? current : { ...EMPTY_PROFILE, legalName: companyName }));
+      setDetails((current) => current ?? createDefaultDetails(invoice));
+      setError((requestError as Error).message || 'Unable to load invoice data.');
+    } finally {
+      setLoading(false);
+    }
   }, [open, invoice, companyName, isAdmin]);
+
+  useEffect(() => {
+    if (open && invoice) {
+      void loadData();
+    }
+  }, [open, invoice, loadData]);
 
   useEffect(() => {
     let active = true;
@@ -383,48 +402,93 @@ export function GSTInvoiceWorkspace({
     DBN: 'DEBIT NOTE',
   };
 
-  return (
-    <div className="gst-workspace fixed inset-0 z-[70] overflow-y-auto bg-slate-900/50 p-2 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="gst-workspace-title">
-      <div className={`gst-workspace-shell mx-auto w-full ${mode === 'preview' ? 'max-w-[240mm]' : 'max-w-5xl'} rounded-2xl bg-slate-50 shadow-2xl`}>
-        <header className="gst-ui-chrome sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-slate-200 bg-white px-5 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-800">
+  if (!open || !invoice) return null;
+
+  return createPortal(
+    <div
+      className="gst-workspace fixed inset-0 z-[100] overflow-y-auto bg-slate-950/70 backdrop-blur-xs p-3 sm:p-6 flex justify-center items-start pt-6 sm:pt-10 pb-16"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="gst-workspace-title"
+      onClick={onClose}
+    >
+      <div
+        className={`gst-workspace-shell relative mx-auto w-full ${mode === 'preview' ? 'max-w-[240mm]' : 'max-w-5xl'} rounded-2xl bg-slate-50 shadow-2xl border border-slate-200 overflow-hidden my-auto sm:my-2`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <header className="gst-ui-chrome sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-6 py-4.5 shadow-xs">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-800 shadow-2xs">
               <FileText className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
               <h2 id="gst-workspace-title" className="font-display text-lg font-bold text-slate-950">
                 {mode === 'profile' ? 'Company GST profile' : mode === 'preview' ? 'GST invoice preview' : 'GST invoice details'}
               </h2>
-              <p className="text-xs text-slate-600">{invoice.invoice_number} · IRP submission is not enabled</p>
+              <p className="text-xs text-slate-600 font-medium">{invoice.invoice_number} · IRP submission is not enabled</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {mode === 'invoice' && (
-              <button type="button" onClick={() => setMode('profile')} disabled={!isAdmin} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 disabled:opacity-50" title={isAdmin ? 'Edit the reusable company GST profile' : 'Only an administrator can edit the company GST profile'}>
+              <button
+                type="button"
+                onClick={() => setMode('profile')}
+                disabled={!isAdmin}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50 transition-colors shadow-2xs"
+                title={isAdmin ? 'Edit the reusable company GST profile' : 'Only an administrator can edit the company GST profile'}
+              >
                 <Settings className="h-4 w-4" aria-hidden="true" /> Supplier profile
               </button>
             )}
             {mode === 'preview' && (
               <>
-                <button type="button" onClick={downloadInv01} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800">
+                <button
+                  type="button"
+                  onClick={downloadInv01}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors shadow-2xs"
+                >
                   <Download className="h-4 w-4" aria-hidden="true" /> INV-01 JSON
                 </button>
-                <button type="button" onClick={() => window.print()} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 px-3 text-xs font-semibold text-white transition-colors shadow-2xs"
+                >
                   <Printer className="h-4 w-4" aria-hidden="true" /> Print / Save PDF
                 </button>
-                <button type="button" onClick={() => setMode('invoice')} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setMode('invoice')}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors shadow-2xs"
+                >
                   Edit
                 </button>
               </>
             )}
-            <button type="button" onClick={onClose} aria-label="Close GST invoice editor" className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-950">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close GST invoice editor"
+              className="rounded-xl p-2.5 text-slate-500 hover:bg-slate-100 hover:text-slate-950 transition-colors cursor-pointer"
+            >
               <X className="h-5 w-5" />
             </button>
           </div>
         </header>
 
-        {error && <div role="alert" className="gst-ui-chrome mx-5 mt-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900">{error}</div>}
-        {notice && <div className="gst-ui-chrome mx-5 mt-4 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{notice}</div>}
+        {error && (
+          <div role="alert" className="gst-ui-chrome mx-6 mt-4 flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 shadow-2xs">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => void loadData()}
+              className="ml-3 inline-flex items-center gap-1 text-xs font-bold underline hover:text-red-950 cursor-pointer"
+            >
+              <RefreshCw className="h-3.5 w-3.5" /> Retry
+            </button>
+          </div>
+        )}
+        {notice && <div className="gst-ui-chrome mx-6 mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 shadow-2xs">{notice}</div>}
 
         {loading || !details ? (
           <div className="gst-ui-chrome p-10 text-center text-sm text-slate-600">{loading ? 'Loading company GST profile and invoice…' : 'Invoice data is unavailable.'}</div>
@@ -591,7 +655,8 @@ export function GSTInvoiceWorkspace({
           />
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

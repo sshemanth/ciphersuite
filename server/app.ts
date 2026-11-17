@@ -67,7 +67,7 @@ import { integrationStatus, scanWithSkillSpector } from './execution/runtimeInte
 import type { DialogueRequest } from '../src/types/dialogue';
 import { readBusinessConfiguration, writeBusinessConfiguration } from './execution/businessConfiguration';
 import { extractGroundedSlots } from './execution/modelRouter';
-import { onDealClosedWon } from './invoicing/invoicingEngine';
+import { generatePortalToken, onDealClosedWon } from './invoicing/invoicingEngine';
 import { registerInvoicingRoutes } from './invoicing/invoicingRoutes';
 import { registerDekaeMilRoutes } from './dekaeMil/dekaeRoutes';
 import { routeConversation } from './execution/conversationRouter';
@@ -4743,6 +4743,36 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       .prepare(`SELECT * FROM ${tableName} WHERE company_id = ?`)
       .all(req.auth!.company.id) as Array<Record<string, unknown>>;
 
+    if (moduleKey === 'finance' && entityKey === 'invoices') {
+      const companyId = req.auth!.company.id;
+      for (const row of rows) {
+        if (!row.public_token) {
+          const { token, expiresAt } = generatePortalToken(String(row.id), companyId);
+          db.prepare('UPDATE fin_invoices SET public_token = ?, token_expires_at = ? WHERE id = ?').run(
+            token,
+            expiresAt,
+            String(row.id)
+          );
+          row.public_token = token;
+          row.token_expires_at = expiresAt;
+        }
+        const lineCount = (
+          db.prepare('SELECT COUNT(*) as c FROM fin_invoice_line_items WHERE invoice_id = ?').get(String(row.id)) as { c: number }
+        )?.c || 0;
+        if (lineCount === 0) {
+          const lineId = createId('li');
+          const net = Number(row.net_amount || 0);
+          const taxPct = Number(row.tax_rate_pct || 0);
+          const taxAmt = Number(row.tax_amount || 0);
+          const total = Number(row.total_amount || net + taxAmt);
+          db.prepare(`
+            INSERT INTO fin_invoice_line_items (id, invoice_id, company_id, description, quantity, unit_price, tax_rate_pct, tax_amount, line_total, position)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+          `).run(lineId, String(row.id), companyId, `${String(row.client_name || 'Standard')} - Services & Supplies`, 1, net, taxPct, taxAmt, total);
+        }
+      }
+    }
+
     const extraFields = entityDef.fields.filter(
       (field) => !entityDef.columns.some((column) => column.key === field.key)
     );
@@ -4966,9 +4996,27 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       db.exec('BEGIN IMMEDIATE');
       save.run(invoiceId, companyId, JSON.stringify(savedDetails), now);
       db.prepare(
-        `UPDATE fin_invoices SET invoice_number = ?, net_amount = ?, tax_rate_pct = ?, tax_amount = ?, total_amount = ?
+        `UPDATE fin_invoices SET invoice_number = ?, net_amount = ?, tax_rate_pct = ?, tax_amount = ?, total_amount = ?, updated_at = ?
          WHERE id = ? AND company_id = ?`
-      ).run(invoiceNumber, totals.taxableValue, effectiveTaxRate, taxAmount, totals.grandTotal, invoiceId, companyId);
+      ).run(invoiceNumber, totals.taxableValue, effectiveTaxRate, taxAmount, totals.grandTotal, now, invoiceId, companyId);
+
+      const currentInv = db.prepare('SELECT public_token FROM fin_invoices WHERE id = ?').get(invoiceId) as { public_token?: string } | undefined;
+      if (!currentInv?.public_token) {
+        const generated = generatePortalToken(invoiceId, companyId);
+        db.prepare('UPDATE fin_invoices SET public_token = ?, token_expires_at = ? WHERE id = ?').run(generated.token, generated.expiresAt, invoiceId);
+      }
+
+      // Sync fin_invoice_line_items with GST items so client portal view stays in perfect sync
+      db.prepare('DELETE FROM fin_invoice_line_items WHERE invoice_id = ? AND company_id = ?').run(invoiceId, companyId);
+      const insertLine = db.prepare(`
+        INSERT INTO fin_invoice_line_items (id, invoice_id, company_id, description, quantity, unit_price, tax_rate_pct, tax_amount, line_total, position)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      totals.items.forEach((item, pos) => {
+        const itemTax = totals.isInterstate ? item.igstAmount : (item.cgstAmount + item.sgstAmount);
+        insertLine.run(createId('li'), invoiceId, companyId, item.description || `Item ${pos + 1}`, item.quantity, item.unitRate, item.gstRate, itemTax, item.total, pos);
+      });
+
       recordAuditLog(db, {
         companyId,
         actorUserId: req.auth!.user.id,
@@ -5000,6 +5048,36 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     const rows = db
       .prepare(`SELECT * FROM ${tableName} WHERE company_id = ?`)
       .all(req.auth!.company.id) as Array<Record<string, unknown>>;
+
+    if (moduleKey === 'finance' && entityKey === 'invoices') {
+      const companyId = req.auth!.company.id;
+      for (const row of rows) {
+        if (!row.public_token) {
+          const { token, expiresAt } = generatePortalToken(String(row.id), companyId);
+          db.prepare('UPDATE fin_invoices SET public_token = ?, token_expires_at = ? WHERE id = ?').run(
+            token,
+            expiresAt,
+            String(row.id)
+          );
+          row.public_token = token;
+          row.token_expires_at = expiresAt;
+        }
+        const lineCount = (
+          db.prepare('SELECT COUNT(*) as c FROM fin_invoice_line_items WHERE invoice_id = ?').get(String(row.id)) as { c: number }
+        )?.c || 0;
+        if (lineCount === 0) {
+          const lineId = createId('li');
+          const net = Number(row.net_amount || 0);
+          const taxPct = Number(row.tax_rate_pct || 0);
+          const taxAmt = Number(row.tax_amount || 0);
+          const total = Number(row.total_amount || net + taxAmt);
+          db.prepare(`
+            INSERT INTO fin_invoice_line_items (id, invoice_id, company_id, description, quantity, unit_price, tax_rate_pct, tax_amount, line_total, position)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+          `).run(lineId, String(row.id), companyId, `${String(row.client_name || 'Standard')} - Services & Supplies`, 1, net, taxPct, taxAmt, total);
+        }
+      }
+    }
 
     const filtered = q
       ? rows.filter((row) =>
@@ -5119,6 +5197,11 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         String(record.status)
       );
       Object.assign(record, computed);
+      const { token, expiresAt } = generatePortalToken(id, companyId);
+      record.public_token = token;
+      record.token_expires_at = expiresAt;
+      record.created_at = new Date().toISOString();
+      record.updated_at = new Date().toISOString();
     }
 
     if (moduleKey === 'support' && entityKey === 'tickets') {
@@ -5139,6 +5222,18 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     db.prepare(
       `INSERT INTO ${tableName} (${columns.join(', ')}) VALUES (${placeholders})`
     ).run(...values);
+
+    if (moduleKey === 'finance' && entityKey === 'invoices') {
+      const lineId = createId('li');
+      const net = Number(record.net_amount || 0);
+      const taxPct = Number(record.tax_rate_pct || 0);
+      const taxAmt = Number(record.tax_amount || 0);
+      const total = Number(record.total_amount || net + taxAmt);
+      db.prepare(`
+        INSERT INTO fin_invoice_line_items (id, invoice_id, company_id, description, quantity, unit_price, tax_rate_pct, tax_amount, line_total, position)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+      `).run(lineId, id, companyId, `${String(record.client_name || 'Standard')} - Services & Supplies`, 1, net, taxPct, taxAmt, total);
+    }
 
     const labelVal = String(
       record.title ??
@@ -5259,6 +5354,12 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         String(updates.status)
       );
       Object.assign(updates, computed);
+      if (!existing.public_token) {
+        const { token, expiresAt } = generatePortalToken(recordId, companyId);
+        updates.public_token = token;
+        updates.token_expires_at = expiresAt;
+      }
+      updates.updated_at = new Date().toISOString();
     }
 
     const setClauses = Object.keys(updates).map((k) => `${k} = ?`);
@@ -5267,6 +5368,28 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     db.prepare(
       `UPDATE ${tableName} SET ${setClauses.join(', ')} WHERE id = ? AND company_id = ?`
     ).run(...values, recordId, companyId);
+
+    if (moduleKey === 'finance' && entityKey === 'invoices') {
+      const lineCount = (
+        db.prepare('SELECT COUNT(*) as c FROM fin_invoice_line_items WHERE invoice_id = ?').get(recordId) as { c: number }
+      )?.c || 0;
+      const net = Number(updates.net_amount || existing.net_amount || 0);
+      const taxPct = Number(updates.tax_rate_pct || existing.tax_rate_pct || 0);
+      const taxAmt = Number(updates.tax_amount || existing.tax_amount || 0);
+      const total = Number(updates.total_amount || existing.total_amount || net + taxAmt);
+      if (lineCount === 0) {
+        const lineId = createId('li');
+        db.prepare(`
+          INSERT INTO fin_invoice_line_items (id, invoice_id, company_id, description, quantity, unit_price, tax_rate_pct, tax_amount, line_total, position)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+        `).run(lineId, recordId, companyId, `${String(updates.client_name || existing.client_name || 'Standard')} - Services & Supplies`, 1, net, taxPct, taxAmt, total);
+      } else {
+        db.prepare(`
+          UPDATE fin_invoice_line_items SET unit_price = ?, tax_rate_pct = ?, tax_amount = ?, line_total = ?
+          WHERE invoice_id = ? AND position = 0
+        `).run(net, taxPct, taxAmt, total, recordId);
+      }
+    }
 
     const labelVal = String(
       updates.title ??
