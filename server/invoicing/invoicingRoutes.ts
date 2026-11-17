@@ -201,8 +201,8 @@ export function registerInvoicingRoutes(
       }
 
       const lineItems = db
-        .prepare('SELECT description, quantity, unit_price AS unitPrice, tax_rate_pct AS taxRatePct, line_total AS lineTotal FROM fin_invoice_line_items WHERE invoice_id = ? ORDER BY position ASC')
-        .all(invoiceId) as Array<{ description: string; quantity: number; unitPrice: number; taxRatePct: number; lineTotal: number }>;
+        .prepare('SELECT description, quantity, unit_price AS unitPrice, tax_rate_pct AS taxRatePct, line_total AS lineTotal FROM fin_invoice_line_items WHERE invoice_id = ? AND company_id = ? ORDER BY position ASC')
+        .all(invoiceId, companyId) as Array<{ description: string; quantity: number; unitPrice: number; taxRatePct: number; lineTotal: number }>;
 
       if (!invoice.signature_digest || !invoice.signer_pubkey) {
         res.json({
@@ -260,8 +260,8 @@ export function registerInvoicingRoutes(
       }
 
       const lineItems = db
-        .prepare('SELECT description, quantity, unit_price AS unitPrice, tax_rate_pct AS taxRatePct, line_total AS lineTotal FROM fin_invoice_line_items WHERE invoice_id = ? ORDER BY position ASC')
-        .all(invoiceId) as Array<{ description: string; quantity: number; unitPrice: number; taxRatePct: number; lineTotal: number }>;
+        .prepare('SELECT description, quantity, unit_price AS unitPrice, tax_rate_pct AS taxRatePct, line_total AS lineTotal FROM fin_invoice_line_items WHERE invoice_id = ? AND company_id = ? ORDER BY position ASC')
+        .all(invoiceId, companyId) as Array<{ description: string; quantity: number; unitPrice: number; taxRatePct: number; lineTotal: number }>;
 
       const signature = signInvoiceDocument({
         invoiceNumber: String(invoice.invoice_number),
@@ -527,12 +527,12 @@ export function registerInvoicingRoutes(
         .get(companyId) as { name: string; currency: string } | undefined;
 
       const lineItems = db
-        .prepare('SELECT id, description, quantity, unit_price AS unitPrice, tax_rate_pct AS taxRatePct, line_total AS lineTotal FROM fin_invoice_line_items WHERE invoice_id = ? ORDER BY position ASC')
-        .all(invoiceId);
+        .prepare('SELECT id, description, quantity, unit_price AS unitPrice, tax_rate_pct AS taxRatePct, line_total AS lineTotal FROM fin_invoice_line_items WHERE invoice_id = ? AND company_id = ? ORDER BY position ASC')
+        .all(invoiceId, companyId);
 
       const transactions = db
-        .prepare('SELECT id, provider, amount, currency, status, payment_method_type, created_at FROM fin_payment_transactions WHERE invoice_id = ? ORDER BY created_at DESC')
-        .all(invoiceId);
+        .prepare('SELECT id, provider, amount, currency, status, payment_method_type, created_at FROM fin_payment_transactions WHERE invoice_id = ? AND company_id = ? ORDER BY created_at DESC')
+        .all(invoiceId, companyId);
 
       // Append viewed audit record
       appendInvoiceAuditLog(db, {
@@ -622,8 +622,8 @@ export function registerInvoicingRoutes(
       }
 
       const lineItems = db
-        .prepare('SELECT description, quantity, unit_price AS unitPrice, tax_rate_pct AS taxRatePct, line_total AS lineTotal FROM fin_invoice_line_items WHERE invoice_id = ? ORDER BY position ASC')
-        .all(invoiceId) as Array<{ description: string; quantity: number; unitPrice: number; taxRatePct: number; lineTotal: number }>;
+        .prepare('SELECT description, quantity, unit_price AS unitPrice, tax_rate_pct AS taxRatePct, line_total AS lineTotal FROM fin_invoice_line_items WHERE invoice_id = ? AND company_id = ? ORDER BY position ASC')
+        .all(invoiceId, companyId) as Array<{ description: string; quantity: number; unitPrice: number; taxRatePct: number; lineTotal: number }>;
 
       if (!invoice.signature_digest || !invoice.signer_pubkey) {
         res.json({
@@ -654,6 +654,7 @@ export function registerInvoicingRoutes(
       const auditCheck = verifyAuditChain(db, invoiceId, companyId);
 
       res.json({
+        signed: true,
         verified: verification.verified && auditCheck.valid,
         signature: verification,
         auditChain: auditCheck,

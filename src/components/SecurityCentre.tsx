@@ -338,7 +338,7 @@ export function SecurityCentre() {
               >
                 <div className="flex items-center justify-between text-xs font-bold text-teal-700">
                   <span>STAGE {stage.step}</span>
-                  <span className="rounded bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800">
+                  <span className="rounded bg-teal-50 px-2 py-0.5 text-xs font-semibold text-teal-800">
                     {stage.tool}
                   </span>
                 </div>

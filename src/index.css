@@ -206,7 +206,7 @@
     color: #000 !important;
   }
 
-  body * {
+  body:has(.gst-workspace) * {
     visibility: hidden !important;
   }
 

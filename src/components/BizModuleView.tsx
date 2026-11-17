@@ -54,7 +54,7 @@ function formatCellValue(col: ColumnDefinition, raw: unknown, row?: Record<strin
         target="_blank"
         rel="noopener noreferrer"
         title="Open Printable & Signed Invoice"
-        className="font-mono text-xs font-bold text-indigo-700 hover:text-indigo-900 hover:underline inline-flex items-center gap-1 group/inv"
+        className="font-mono text-sm font-bold text-indigo-700 hover:text-indigo-900 hover:underline inline-flex items-center gap-1 group/inv"
       >
         <span>{String(raw)}</span>
         <ExternalLink className="w-3 h-3 text-indigo-400 group-hover/inv:text-indigo-600" />
@@ -64,20 +64,20 @@ function formatCellValue(col: ColumnDefinition, raw: unknown, row?: Record<strin
   switch (col.format) {
     case 'currency':
       return (
-        <span className="font-mono text-xs font-semibold tabular-nums text-slate-900">
+        <span className="font-mono text-sm font-semibold tabular-nums text-slate-900">
           {formatCurrency(Number(raw))}
         </span>
       );
     case 'number':
       return (
-        <span className="font-mono text-xs tabular-nums text-slate-900 font-medium">
+        <span className="font-mono text-sm tabular-nums text-slate-900 font-medium">
           {Number(raw).toLocaleString()}
         </span>
       );
     case 'mono':
     case 'date':
       return (
-        <span className="font-mono text-xs text-slate-700 whitespace-nowrap font-medium">
+        <span className="font-mono text-sm text-slate-700 whitespace-nowrap font-medium">
           {String(raw)}
         </span>
       );
@@ -523,35 +523,19 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
 
   const handleDownloadInvoice = async (row: Record<string, unknown>, e?: React.MouseEvent) => {
     if (e) e.preventDefault();
-    let token = typeof row.public_token === 'string' && row.public_token ? row.public_token : null;
-    if (token) {
-      window.open(`/portal/invoice/${token}`, '_blank', 'noopener,noreferrer');
-      return;
-    }
-    // For Safari compatibility: open the window reference synchronously before async await
+    if (!row.id) { openGstInvoice(row); return; }
+    // Reserve a window during the user gesture; Safari blocks windows opened after await.
     const popup = window.open('about:blank', '_blank');
-    if (row.id) {
-      try {
-        const res = await apiRequest<{ token: string }>(`/api/invoicing/invoices/${encodeURIComponent(String(row.id))}/share-link`, {
-          method: 'POST',
-        });
-        if (res?.token) {
-          token = res.token;
-          row.public_token = res.token;
-        }
-      } catch {
-        await fetchRows();
-      }
-    }
-    if (token) {
-      if (popup) {
-        popup.location.href = `/portal/invoice/${token}`;
-      } else {
-        window.open(`/portal/invoice/${token}`, '_blank', 'noopener,noreferrer');
-      }
-    } else {
-      if (popup) popup.close();
-      openGstInvoice(row);
+    if (popup) popup.opener = null;
+    try {
+      const { token } = await apiRequest<{token:string}>(`/api/invoicing/invoices/${encodeURIComponent(String(row.id))}/share-link`, {method:'POST'});
+      if (!token) throw new Error('Invoice download link was not returned.');
+      const url = `/portal/invoice/${encodeURIComponent(token)}`;
+      if (popup && !popup.closed) popup.location.replace(url);
+      else window.location.assign(url);
+    } catch (err) {
+      if (popup && !popup.closed) popup.close();
+      setError(err instanceof Error ? err.message : 'Unable to open invoice. Please try again.');
     }
   };
 
@@ -579,7 +563,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
             <>
               <a
                 href="/api/finance/accounting/export?format=xero"
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-blue-200 bg-blue-50/50 hover:bg-blue-100/60 text-blue-900 text-xs font-semibold transition-colors whitespace-nowrap shadow-2xs"
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-blue-200 bg-blue-50/50 hover:bg-blue-100/60 text-blue-900 text-sm font-semibold transition-colors whitespace-nowrap shadow-2xs"
                 title="Australian Tax Invoice Ledger (Xero CSV format)"
               >
                 <Download className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
@@ -587,7 +571,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
               </a>
               <a
                 href="/api/finance/accounting/export?format=myob"
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-purple-200 bg-purple-50/50 hover:bg-purple-100/60 text-purple-900 text-xs font-semibold transition-colors whitespace-nowrap shadow-2xs"
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-purple-200 bg-purple-50/50 hover:bg-purple-100/60 text-purple-900 text-sm font-semibold transition-colors whitespace-nowrap shadow-2xs"
                 title="Australian General Journal Ledger (MYOB JSON format)"
               >
                 <Download className="w-3.5 h-3.5 text-purple-700" aria-hidden="true" />
@@ -597,7 +581,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
           )}
           <a
             href={`/api/modules/${moduleKey}/${activeEntity.key}/export`}
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold transition-colors whitespace-nowrap shadow-2xs"
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-sm font-semibold transition-colors whitespace-nowrap shadow-2xs"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Export CSV</span>
@@ -607,7 +591,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
             onClick={() => importInputRef.current?.click()}
             disabled={importing}
             title="Import an app-exported CSV as new records"
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-800 text-xs font-semibold transition-colors whitespace-nowrap shadow-2xs"
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-800 text-sm font-semibold transition-colors whitespace-nowrap shadow-2xs"
           >
             <Upload className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{importing ? 'Importing…' : 'Import CSV'}</span>
@@ -617,7 +601,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
             onClick={() => void handleDownloadPdf()}
             disabled={downloadingPdf || loading}
             title="Download the displayed records as a High-Resolution PDF"
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-800 text-xs font-semibold transition-colors whitespace-nowrap shadow-2xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-800 text-sm font-semibold transition-colors whitespace-nowrap shadow-2xs cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{downloadingPdf ? 'Preparing PDF…' : 'Download PDF'}</span>
@@ -629,7 +613,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
               type="button"
               onClick={() => setExportMenuOpen((prev) => !prev)}
               disabled={loading || rows.length === 0}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-800 text-xs font-semibold transition-colors whitespace-nowrap shadow-2xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-800 text-sm font-semibold transition-colors whitespace-nowrap shadow-2xs cursor-pointer"
               title="Download table in 8 enterprise formats (High-Res PDF, Excel, Word, CSV, JSON, HTML, Markdown, SQL)"
             >
               <Download className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
@@ -637,8 +621,8 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
             </button>
 
             {exportMenuOpen && (
-              <div className="absolute right-0 mt-1.5 w-60 rounded-xl bg-white border border-slate-200 shadow-xl py-1.5 z-40 text-xs divide-y divide-slate-100">
-                <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+              <div className="absolute right-0 mt-1.5 w-60 rounded-xl bg-white border border-slate-200 shadow-xl py-1.5 z-40 text-sm divide-y divide-slate-100">
+                <div className="px-3 py-1.5 text-sm font-bold text-slate-400 uppercase tracking-wider">
                   Download Table ({rows.length} records)
                 </div>
                 <div className="py-1">
@@ -651,7 +635,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                       <span className="w-2 h-2 rounded-full bg-red-500" />
                       <span>High-Res PDF Report</span>
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400 font-bold">.pdf · 300 DPI</span>
+                    <span className="font-mono text-sm text-slate-400 font-bold">.pdf · 300 DPI</span>
                   </button>
                   <button
                     type="button"
@@ -662,7 +646,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                       <span className="w-2 h-2 rounded-full bg-emerald-600" />
                       <span>Excel Spreadsheet</span>
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400 font-bold">.xls</span>
+                    <span className="font-mono text-sm text-slate-400 font-bold">.xls</span>
                   </button>
                   <button
                     type="button"
@@ -673,7 +657,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                       <span className="w-2 h-2 rounded-full bg-blue-600" />
                       <span>Word Document</span>
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400 font-bold">.doc</span>
+                    <span className="font-mono text-sm text-slate-400 font-bold">.doc</span>
                   </button>
                   <button
                     type="button"
@@ -684,7 +668,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                       <span className="w-2 h-2 rounded-full bg-sky-600" />
                       <span>CSV Spreadsheet</span>
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400 font-bold">.csv</span>
+                    <span className="font-mono text-sm text-slate-400 font-bold">.csv</span>
                   </button>
                 </div>
                 <div className="py-1">
@@ -697,7 +681,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                       <span className="w-2 h-2 rounded-full bg-amber-500" />
                       <span>Structured JSON Data</span>
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400 font-bold">.json</span>
+                    <span className="font-mono text-sm text-slate-400 font-bold">.json</span>
                   </button>
                   <button
                     type="button"
@@ -708,7 +692,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                       <span className="w-2 h-2 rounded-full bg-purple-500" />
                       <span>Printable HTML Report</span>
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400 font-bold">.html</span>
+                    <span className="font-mono text-sm text-slate-400 font-bold">.html</span>
                   </button>
                   <button
                     type="button"
@@ -719,7 +703,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                       <span className="w-2 h-2 rounded-full bg-slate-600" />
                       <span>Markdown Table</span>
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400 font-bold">.md</span>
+                    <span className="font-mono text-sm text-slate-400 font-bold">.md</span>
                   </button>
                   <button
                     type="button"
@@ -730,7 +714,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                       <span className="w-2 h-2 rounded-full bg-teal-600" />
                       <span>SQL INSERT Script</span>
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400 font-bold">.sql</span>
+                    <span className="font-mono text-sm text-slate-400 font-bold">.sql</span>
                   </button>
                 </div>
               </div>
@@ -740,7 +724,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
           <button
             type="button"
             onClick={() => setFileeModalOpen(true)}
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-sky-300 bg-sky-50/70 hover:bg-sky-100/80 text-sky-900 text-xs font-semibold transition-colors whitespace-nowrap shadow-2xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-sky-300 bg-sky-50/70 hover:bg-sky-100/80 text-sky-900 text-sm font-semibold transition-colors whitespace-nowrap shadow-2xs cursor-pointer"
             title={`Smart data importer and format studio for ${activeEntity.label}`}
           >
             <Sparkles className="w-3.5 h-3.5 text-sky-700" aria-hidden="true" />
@@ -751,7 +735,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
       </div>
 
       {notice && (
-        <div className="px-4 py-2.5 rounded border border-emerald-200 bg-emerald-50 text-xs font-medium text-emerald-900 flex items-center justify-between gap-3">
+        <div className="px-4 py-2.5 rounded border border-emerald-200 bg-emerald-50 text-sm font-medium text-emerald-900 flex items-center justify-between gap-3">
           <span>{notice}</span>
           <button
             type="button"
@@ -767,7 +751,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
       {error && (
         <div
           role="alert"
-          className="px-4 py-2.5 rounded border border-[#FECACA] bg-[#FEE2E2] text-xs font-medium text-[#991B1B]"
+          className="px-4 py-2.5 rounded border border-[#FECACA] bg-[#FEE2E2] text-sm font-medium text-[#991B1B]"
         >
           {error}
         </div>
@@ -794,7 +778,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                     setActiveEntityKey(ent.key);
                     setSearchQuery('');
                   }}
-                  className={`px-3 py-1.5 text-xs rounded-lg transition-all whitespace-nowrap cursor-pointer ${
+                  className={`px-3 py-1.5 text-sm rounded-lg transition-all whitespace-nowrap cursor-pointer ${
                     active
                       ? 'bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white font-bold shadow-xs'
                       : 'text-slate-600 hover:text-purple-950 hover:bg-purple-50/50 font-semibold'
@@ -806,7 +790,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
             })}
           </div>
         ) : (
-          <span className="font-mono text-xs font-bold text-slate-900 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-300">
+          <span className="font-mono text-sm font-bold text-slate-900 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-300">
             {activeEntity.label} · {rows.length} {rows.length === 1 ? 'record' : 'records'}
           </span>
         )}
@@ -825,7 +809,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={`Filter ${activeEntity.label.toLowerCase()}...`}
-            className="w-full h-9 pl-9 pr-8 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-900 placeholder:text-slate-500 transition-all focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
+            className="w-full h-9 pl-9 pr-8 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-900 placeholder:text-slate-500 transition-all focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
           />
           {searchQuery && (
             <button
@@ -842,9 +826,9 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
 
       {moduleKey === 'crm' && activeEntity.key === 'deals' && (
         <div className="flex items-center justify-between gap-3">
-          <p className="text-xs text-slate-500">{rows.length} opportunities · {formatCurrency(rows.reduce((total, row) => total + Number(row.value || 0), 0))} pipeline value</p>
+          <p className="text-sm text-slate-500">{rows.length} opportunities · {formatCurrency(rows.reduce((total, row) => total + Number(row.value || 0), 0))} pipeline value</p>
           <div className="inline-flex p-1 rounded-lg border border-slate-200 bg-white" role="group" aria-label="Pipeline layout">
-            {(['board', 'table'] as const).map(layout => <button key={layout} type="button" aria-pressed={dealLayout === layout} onClick={() => setDealLayout(layout)} className={`px-3 py-1.5 rounded-md text-xs font-semibold capitalize ${dealLayout === layout ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500 hover:bg-slate-50'}`}>{layout} view</button>)}
+            {(['board', 'table'] as const).map(layout => <button key={layout} type="button" aria-pressed={dealLayout === layout} onClick={() => setDealLayout(layout)} className={`px-3 py-1.5 rounded-md text-sm font-semibold capitalize ${dealLayout === layout ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500 hover:bg-slate-50'}`}>{layout} view</button>)}
           </div>
         </div>
       )}
@@ -865,7 +849,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
             <h2 className="font-display text-lg font-bold text-slate-900">
               No {activeEntity.label.toLowerCase()} found
             </h2>
-            <p className="text-xs text-slate-700 font-medium mt-1.5 leading-relaxed">
+            <p className="text-sm text-slate-700 font-medium mt-1.5 leading-relaxed">
               {searchQuery
                 ? `No records match "${searchQuery}". Clear your search filter or add a new record.`
                 : `Get started by recording your first ${activeEntity.singularLabel.toLowerCase()} in this secure ledger.`}
@@ -879,7 +863,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                   setModalOpen(true);
                 }
               }}
-              className="mt-4 inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-semibold shadow-xs hover:shadow-md transition-all cursor-pointer"
+              className="mt-4 inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold shadow-xs hover:shadow-md transition-all cursor-pointer"
             >
               {searchQuery ? (
                 'Clear search filter'
@@ -921,14 +905,14 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                     {activeEntity.columns.map((col) => (
                       <th
                         key={col.key}
-                        className={`py-3 px-4 font-mono text-[11px] font-bold text-slate-900 uppercase tracking-wider ${
+                        className={`py-3 px-4 font-mono text-sm font-bold text-slate-900 uppercase tracking-wider ${
                           col.align === 'right' ? 'text-right' : ''
                         }`}
                       >
                         {col.label}
                       </th>
                     ))}
-                    <th className="py-3 px-4 font-mono text-[11px] font-bold text-slate-900 uppercase tracking-wider text-right">
+                    <th className="py-3 px-4 font-mono text-sm font-bold text-slate-900 uppercase tracking-wider text-right">
                       Actions
                     </th>
                   </tr>
@@ -957,7 +941,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                                 type="button"
                                 onClick={() => void openContactTimeline(row)}
                                 aria-label={`Timeline & Reply for ${row.full_name}`}
-                                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-sky-300 bg-sky-50/80 hover:bg-sky-100 text-xs font-semibold text-sky-900 shadow-2xs cursor-pointer"
+                                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-sky-300 bg-sky-50/80 hover:bg-sky-100 text-sm font-semibold text-sky-900 shadow-2xs cursor-pointer"
                               >
                                 <MessageSquare className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
                                 <span>Timeline &amp; Reply</span>
@@ -968,7 +952,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                                 type="button"
                                 onClick={() => handleMarkHired(row)}
                                 aria-label={`Mark ${row.full_name} Hired`}
-                                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shadow-xs"
+                                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold shadow-xs"
                               >
                                 <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>Mark hired</span>
@@ -979,7 +963,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                                 type="button"
                                 onClick={() => openTicketReplies(row)}
                                 aria-label={`Replies for ${row.ticket_code}`}
-                                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-800 shadow-2xs"
+                                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-sm font-semibold text-slate-800 shadow-2xs"
                               >
                                 <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>Replies</span>
@@ -990,7 +974,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                                 type="button"
                                 onClick={() => openGstInvoice(row)}
                                 aria-label={`Create GST invoice for ${row.invoice_number}`}
-                                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-xs font-semibold text-sky-950 shadow-2xs"
+                                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sm font-semibold text-sky-950 shadow-2xs"
                               >
                                 <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>GST invoice</span>
@@ -1003,7 +987,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                                   onClick={(e) => void handleDownloadInvoice(row, e)}
                                   aria-label={`Download Invoice ${String(row.invoice_number ?? '')}`}
                                   title="Download / Print Official Signed Invoice PDF"
-                                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs font-bold text-indigo-700 shadow-2xs transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-sm font-bold text-indigo-700 shadow-2xs transition-colors cursor-pointer"
                                 >
                                   <Download className="w-3.5 h-3.5 text-indigo-600" aria-hidden="true" />
                                   <span>Download</span>
@@ -1014,7 +998,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                                     download={`${String(row.invoice_number ?? 'invoice')}-peppol.xml`}
                                     aria-label={`Download Peppol XML for ${String(row.invoice_number ?? '')}`}
                                     title="Download Peppol UBL 2.1 E-Invoice XML"
-                                    className="inline-flex items-center gap-1 h-8 px-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-2xs transition-colors"
+                                    className="inline-flex items-center gap-1 h-8 px-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 shadow-2xs transition-colors"
                                   >
                                     <FileText className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                                     <span>XML</span>
@@ -1074,7 +1058,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                           <button
                             type="button"
                             onClick={() => void openContactTimeline(row)}
-                            className="h-8 px-2.5 rounded-lg border border-sky-300 bg-sky-50 text-xs font-semibold text-sky-900"
+                            className="h-8 px-2.5 rounded-lg border border-sky-300 bg-sky-50 text-sm font-semibold text-sky-900"
                           >
                             Timeline &amp; Reply
                           </button>
@@ -1083,7 +1067,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                           <button
                             type="button"
                             onClick={() => handleMarkHired(row)}
-                            className="h-8 px-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold"
+                            className="h-8 px-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold"
                           >
                             Hire
                           </button>
@@ -1092,7 +1076,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                           <button
                             type="button"
                             onClick={() => openTicketReplies(row)}
-                            className="h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800"
+                            className="h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-800"
                           >
                             Replies
                           </button>
@@ -1102,7 +1086,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                             type="button"
                             onClick={() => openGstInvoice(row)}
                             aria-label={`Create GST invoice for ${row.invoice_number}`}
-                            className="inline-flex items-center gap-1 h-8 rounded-lg border border-sky-300 bg-sky-50 px-2.5 text-xs font-semibold text-sky-950 hover:bg-sky-100 transition-colors shadow-2xs cursor-pointer"
+                            className="inline-flex items-center gap-1 h-8 rounded-lg border border-sky-300 bg-sky-50 px-2.5 text-sm font-semibold text-sky-950 hover:bg-sky-100 transition-colors shadow-2xs cursor-pointer"
                           >
                             <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>GST</span>
@@ -1114,7 +1098,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                             onClick={(e) => void handleDownloadInvoice(row, e)}
                             aria-label={`Download Invoice ${String(row.invoice_number ?? '')}`}
                             title="Download / Print Official Signed Invoice PDF"
-                            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs font-bold text-indigo-700 shadow-2xs transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-sm font-bold text-indigo-700 shadow-2xs transition-colors cursor-pointer"
                           >
                             <Download className="w-3.5 h-3.5 text-indigo-600" aria-hidden="true" />
                             <span>Download</span>
@@ -1135,10 +1119,10 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                         )}
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="grid grid-cols-2 gap-2 text-sm">
                       {activeEntity.columns.slice(1).map((col) => (
                         <div key={col.key}>
-                          <span className="block font-mono text-[11px] font-bold text-slate-700">
+                          <span className="block font-mono text-sm font-bold text-slate-700">
                             {col.label}
                           </span>
                           <div className="mt-0.5">{formatCellValue(col, row[col.key])}</div>
@@ -1203,7 +1187,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
           <div className="relative z-10 w-full max-w-md bg-white h-full ep-modal flex flex-col shadow-2xl">
             <div className="px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-3">
               <div>
-                <span className="font-mono text-xs font-bold text-sky-800">
+                <span className="font-mono text-sm font-bold text-sky-800">
                   {String(replyTicket.ticket_code)} · {String(replyTicket.customer_name)}
                 </span>
                 <h2 id="ticket-drawer-title" className="font-display text-lg font-bold text-slate-900 mt-1">
@@ -1224,15 +1208,15 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
               {replyLoading ? (
                 <div className="h-20 bg-slate-100 rounded-lg animate-pulse" />
               ) : replies.length === 0 ? (
-                <p className="text-xs text-slate-700 font-medium">No replies posted yet. Add the first update below.</p>
+                <p className="text-sm text-slate-700 font-medium">No replies posted yet. Add the first update below.</p>
               ) : (
                 replies.map((rep) => (
                   <div key={rep.id} className="p-3.5 rounded-lg border border-slate-200 bg-slate-50">
-                    <div className="flex items-center justify-between text-xs mb-1">
+                    <div className="flex items-center justify-between text-sm mb-1">
                       <span className="font-bold text-slate-900">{rep.author_name}</span>
-                      <span className="font-mono text-[11px] text-slate-600 font-medium">{rep.created_at}</span>
+                      <span className="font-mono text-sm text-slate-600 font-medium">{rep.created_at}</span>
                     </div>
-                    <p className="text-xs text-slate-900 leading-relaxed font-medium">{rep.body}</p>
+                    <p className="text-sm text-slate-900 leading-relaxed font-medium">{rep.body}</p>
                   </div>
                 ))
               )}
@@ -1253,7 +1237,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
               <div className="flex justify-end">
                 <button
                   type="submit"
-                  className="h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-semibold shadow-xs hover:shadow-md cursor-pointer"
+                  className="h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold shadow-xs hover:shadow-md cursor-pointer"
                 >
                   Post reply
                 </button>
@@ -1279,7 +1263,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
           <div className="relative z-10 w-full max-w-lg bg-white h-full ep-modal flex flex-col shadow-2xl border-l border-slate-300">
             <div className="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-start justify-between gap-3">
               <div>
-                <span className="font-mono text-[11px] font-bold text-[#0284C7] uppercase tracking-wider">
+                <span className="font-mono text-sm font-bold text-[#0284C7] uppercase tracking-wider">
                   Unified Communication Timeline · {String(timelineContact.account_name ?? '')}
                 </span>
                 <h2
@@ -1288,7 +1272,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                 >
                   {String(timelineContact.full_name ?? '')}
                 </h2>
-                <div className="flex flex-wrap items-center gap-3 mt-1 font-mono text-xs text-slate-600 font-medium">
+                <div className="flex flex-wrap items-center gap-3 mt-1 font-mono text-sm text-slate-600 font-medium">
                   <span>{String(timelineContact.email ?? '')}</span>
                   {timelineContact.phone ? <span>· {String(timelineContact.phone)}</span> : null}
                 </div>
@@ -1310,7 +1294,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                   <div className="h-20 bg-slate-100 rounded-lg animate-pulse" />
                 </div>
               ) : contactTimeline.length === 0 ? (
-                <div className="p-6 text-center rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-700 font-medium">
+                <div className="p-6 text-center rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-700 font-medium">
                   No email messages recorded for this contact yet. Send the first quick reply below.
                 </div>
               ) : (
@@ -1326,7 +1310,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                           : 'bg-sky-50/50 border-sky-200'
                       }`}
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-mono">
                         <div className="flex items-center gap-1.5">
                           <span className="px-2 py-0.5 rounded font-bold border bg-sky-50 text-sky-800 border-sky-200">
                             {channelLabel}
@@ -1348,12 +1332,12 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                       </div>
 
                       {item.subject && (
-                        <div className="text-xs font-bold text-slate-900">{item.subject}</div>
+                        <div className="text-sm font-bold text-slate-900">{item.subject}</div>
                       )}
-                      <p className="text-xs text-slate-800 leading-relaxed whitespace-pre-wrap font-medium">
+                      <p className="text-sm text-slate-800 leading-relaxed whitespace-pre-wrap font-medium">
                         {item.body}
                       </p>
-                      <div className="text-[11px] font-mono text-slate-500 pt-1">
+                      <div className="text-sm font-mono text-slate-500 pt-1">
                         {item.sender} → {item.recipient}
                       </div>
                     </div>
@@ -1368,7 +1352,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
               className="p-4 border-t border-slate-200 bg-slate-50 space-y-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                <div className="flex items-center gap-1.5 text-sm font-bold text-slate-800">
                   <Mail className="w-4 h-4 text-sky-700" />
                   <span>Send Direct Email</span>
                 </div>
@@ -1377,7 +1361,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                   aria-label="Email provider"
                   value={replyProvider}
                   onChange={(e) => setReplyProvider(e.target.value as 'gmail' | 'outlook')}
-                  className="h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-900"
+                  className="h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-900"
                 >
                   <option value="gmail">Gmail API</option>
                   <option value="outlook">Microsoft Graph Outlook</option>
@@ -1394,7 +1378,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                   value={replySubject}
                   onChange={(e) => setReplySubject(e.target.value)}
                   placeholder="Subject line..."
-                  className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
+                  className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
                 />
               </div>
 
@@ -1409,7 +1393,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                   value={replyMessageBody}
                   onChange={(e) => setReplyMessageBody(e.target.value)}
                   placeholder={`Write email to ${String(timelineContact.email)}...`}
-                  className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-xs sm:text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
+                  className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
                 />
               </div>
 
@@ -1417,7 +1401,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                 <button
                   type="submit"
                   disabled={sendingCommunication || !replyMessageBody.trim()}
-                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] disabled:opacity-50 text-white text-xs font-semibold shadow-xs cursor-pointer"
+                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] disabled:opacity-50 text-white text-sm font-semibold shadow-xs cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>{sendingCommunication ? 'Sending…' : 'Send Message'}</span>

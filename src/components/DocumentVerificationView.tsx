@@ -299,7 +299,7 @@ export function DocumentVerificationView({
               <button
                 type="button"
                 onClick={() => setCommandFeedback(null)}
-                className="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                className="text-xs font-bold text-emerald-700 hover:underline cursor-pointer"
               >
                 Clear
               </button>
@@ -319,7 +319,7 @@ export function DocumentVerificationView({
             <div className="mt-2 text-2xl font-bold font-mono text-slate-900">
               {ingestData.invariantResult.invariantsEvaluated}
             </div>
-            <div className="mt-1 text-[11px] font-medium text-emerald-700 flex items-center gap-1">
+            <div className="mt-1 text-xs font-medium text-emerald-700 flex items-center gap-1">
               <CheckCircle2 className="w-3 h-3" />
               <span>Zero SMT Violations Detected</span>
             </div>
@@ -333,7 +333,7 @@ export function DocumentVerificationView({
             <div className="mt-2 text-2xl font-bold font-mono text-slate-900">
               {ingestData.headerMappingDiagnostics.length} Headers
             </div>
-            <div className="mt-1 text-[11px] text-slate-500">
+            <div className="mt-1 text-xs text-slate-500">
               Exact Levenshtein distance $\le 3$
             </div>
           </div>
@@ -346,7 +346,7 @@ export function DocumentVerificationView({
             <div className="mt-2 text-2xl font-bold font-mono text-slate-900">
               ${ingestData.invariantResult.documentSummary.grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}
             </div>
-            <div className="mt-1 text-[11px] text-slate-500">
+            <div className="mt-1 text-xs text-slate-500">
               Subtotal: ${ingestData.invariantResult.documentSummary.subtotal.toFixed(2)} + Tax: ${ingestData.invariantResult.documentSummary.totalTax.toFixed(2)}
             </div>
           </div>
@@ -359,7 +359,7 @@ export function DocumentVerificationView({
             <div className="mt-2 text-xs font-mono font-bold text-indigo-950 truncate" title={ingestData.merkleReceipt.merkleRoot}>
               {ingestData.merkleReceipt.merkleRoot.slice(0, 16)}...
             </div>
-            <div className="mt-1 text-[11px] text-slate-500 flex items-center justify-between">
+            <div className="mt-1 text-xs text-slate-500 flex items-center justify-between">
               <span>{ingestData.merkleReceipt.leafCount} Leaf Hashes</span>
               <button
                 onClick={handleDownloadProofBundle}
@@ -446,7 +446,7 @@ export function DocumentVerificationView({
                 <div>
                   <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                     <span>Verified Tabular Data Matrix</span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-100 text-slate-700">
+                    <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-slate-100 text-slate-700">
                       {ingestData.invariantResult.records.length} Records Verified
                     </span>
                   </h2>
@@ -456,13 +456,13 @@ export function DocumentVerificationView({
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">
+                  <span className="inline-flex items-center gap-1 text-xs font-mono px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">
                     [VERIFIED]
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 font-semibold">
+                  <span className="inline-flex items-center gap-1 text-xs font-mono px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 font-semibold">
                     [IMPUTED]
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
+                  <span className="inline-flex items-center gap-1 text-xs font-mono px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
                     [TYPO_RESOLVED]
                   </span>
                 </div>
@@ -476,7 +476,7 @@ export function DocumentVerificationView({
                   </div>
                   <button
                     onClick={() => setSelectedCellDiagnostic(null)}
-                    className="text-[11px] font-bold text-indigo-700 hover:underline cursor-pointer"
+                    className="text-xs font-bold text-indigo-700 hover:underline cursor-pointer"
                   >
                     Dismiss
                   </button>
@@ -486,7 +486,7 @@ export function DocumentVerificationView({
               <div className="overflow-x-auto border border-slate-200 rounded-xl">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-mono text-[11px]">
+                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-mono text-xs">
                       <th className="py-2.5 px-4 font-bold">#</th>
                       <th className="py-2.5 px-4 font-bold">Invoice No</th>
                       <th className="py-2.5 px-4 font-bold">Client Name</th>
@@ -553,12 +553,12 @@ export function DocumentVerificationView({
                           </td>
                           <td className="py-3 px-4 text-center">
                             {rec.invariantsPassed ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                                 <CheckCircle2 className="w-3 h-3 text-emerald-600" />
                                 <span>100% PROVED</span>
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-50 text-rose-800 border border-rose-200">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-rose-50 text-rose-800 border border-rose-200">
                                 <AlertTriangle className="w-3 h-3 text-rose-600" />
                                 <span>VIOLATION</span>
                               </span>
@@ -581,7 +581,7 @@ export function DocumentVerificationView({
                   <h3 className="text-sm font-bold text-slate-900">Lean 4 & Z3 SMT-LIB2 Mathematical Proof Witness</h3>
                   <p className="text-xs text-slate-500">First-order logic theorems proving non-negativity and linear conservation of money.</p>
                 </div>
-                <span className="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1">
+                <span className="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                   <span>{ingestData.smtWitness.verificationStatus}</span>
                 </span>
@@ -589,8 +589,8 @@ export function DocumentVerificationView({
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* Lean 4 Code */}
-                <div className="bg-slate-900 rounded-xl p-4 text-slate-100 font-mono text-[11px] overflow-x-auto border border-slate-800">
-                  <div className="text-slate-400 pb-2 mb-2 border-b border-slate-800 text-[10px] uppercase font-bold flex items-center justify-between">
+                <div className="bg-slate-900 rounded-xl p-4 text-slate-100 font-mono text-xs overflow-x-auto border border-slate-800">
+                  <div className="text-slate-400 pb-2 mb-2 border-b border-slate-800 text-xs uppercase font-bold flex items-center justify-between">
                     <span>Lean 4 Proof Theorem</span>
                     <span className="text-emerald-400">mathlib.linarith</span>
                   </div>
@@ -598,8 +598,8 @@ export function DocumentVerificationView({
                 </div>
 
                 {/* SMT-LIB2 Script */}
-                <div className="bg-slate-900 rounded-xl p-4 text-slate-100 font-mono text-[11px] overflow-x-auto border border-slate-800">
-                  <div className="text-slate-400 pb-2 mb-2 border-b border-slate-800 text-[10px] uppercase font-bold flex items-center justify-between">
+                <div className="bg-slate-900 rounded-xl p-4 text-slate-100 font-mono text-xs overflow-x-auto border border-slate-800">
+                  <div className="text-slate-400 pb-2 mb-2 border-b border-slate-800 text-xs uppercase font-bold flex items-center justify-between">
                     <span>Z3 SMT-LIB2 Verification Script</span>
                     <span className="text-indigo-400">QF_LRA (Satisfiable)</span>
                   </div>
@@ -629,7 +629,7 @@ export function DocumentVerificationView({
                   <h3 className="text-sm font-bold text-slate-900">Verification receipt</h3>
                   <p className="text-xs text-slate-500">Arithmetic circuit polynomial commitments over 254-bit prime field $\mathbb{'{'}F{'}'}_p$.</p>
                 </div>
-                <span className="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 flex items-center gap-1">
+                <span className="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
                   <span>{ingestData.zkProof.proofType}</span>
                 </span>
@@ -637,8 +637,8 @@ export function DocumentVerificationView({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 font-mono text-xs">
                 <div className="p-4 bg-white border border-slate-200 rounded-xl space-y-2">
-                  <div className="text-slate-500 font-bold text-[11px] uppercase">Public Circuit Inputs</div>
-                  <div className="text-[11px] text-slate-800 break-all">
+                  <div className="text-slate-500 font-bold text-xs uppercase">Public Circuit Inputs</div>
+                  <div className="text-xs text-slate-800 break-all">
                     <div><span className="text-slate-400">Dataset Commitment:</span> {String(ingestData.zkProof.publicInputs.datasetCommitment)}</div>
                     <div><span className="text-slate-400">Rows Verified:</span> {String(ingestData.zkProof.publicInputs.verifiedRowCount)}</div>
                     <div><span className="text-slate-400">Subtotal Hash:</span> {String(ingestData.zkProof.publicInputs.subtotalHash)}</div>
@@ -647,8 +647,8 @@ export function DocumentVerificationView({
                 </div>
 
                 <div className="p-4 bg-white border border-slate-200 rounded-xl space-y-2">
-                  <div className="text-slate-500 font-bold text-[11px] uppercase">Polynomial Commitments</div>
-                  <div className="text-[11px] text-slate-800 break-all">
+                  <div className="text-slate-500 font-bold text-xs uppercase">Polynomial Commitments</div>
+                  <div className="text-xs text-slate-800 break-all">
                     <div><span className="text-slate-400">Wire A:</span> {ingestData.zkProof.proofCommitments.wireCommitmentA.slice(0, 26)}...</div>
                     <div><span className="text-slate-400">Wire B:</span> {ingestData.zkProof.proofCommitments.wireCommitmentB.slice(0, 26)}...</div>
                     <div><span className="text-slate-400">Wire C:</span> {ingestData.zkProof.proofCommitments.wireCommitmentC.slice(0, 26)}...</div>
@@ -664,7 +664,7 @@ export function DocumentVerificationView({
                   <span className="text-emerald-400">IMMUTABLE BLAKE3 LEDGER</span>
                 </div>
                 <div className="text-emerald-300 break-all select-all">{ingestData.dagCid}</div>
-                <div className="text-[11px] text-slate-400 pt-1">
+                <div className="text-xs text-slate-400 pt-1">
                   Merkle Root: {ingestData.merkleReceipt.merkleRoot} · Leaf Count: {ingestData.merkleReceipt.leafCount}
                 </div>
               </div>
@@ -679,13 +679,13 @@ export function DocumentVerificationView({
                   <h3 className="text-sm font-bold text-slate-900">Context-Free Grammar Abstract Syntax Tree (AST)</h3>
                   <p className="text-xs text-slate-500">Lark / Tree-sitter style parse tree with deterministic token coordinates.</p>
                 </div>
-                <span className="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-slate-100 text-slate-700">
+                <span className="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-slate-100 text-slate-700">
                   CFG TOKENS: {ingestData.invariantResult.records.length * 8 + 8}
                 </span>
               </div>
 
               <div className="bg-slate-900 rounded-xl p-4 text-emerald-300 font-mono text-xs overflow-x-auto max-h-80 border border-slate-800">
-                <div className="text-slate-400 pb-2 mb-2 border-b border-slate-800 text-[10px] uppercase font-bold">
+                <div className="text-slate-400 pb-2 mb-2 border-b border-slate-800 text-xs uppercase font-bold">
                   AST Hierarchy (Node Types & Literals)
                 </div>
                 <pre className="whitespace-pre-wrap">{`DOCUMENT_ROOT (line: 1, col: 1)

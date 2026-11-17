@@ -130,14 +130,14 @@ export function BizSidebar({
           onClick={() => navigate(view)}
           aria-current={isActive ? 'page' : undefined}
           title={isCompact ? label : undefined}
-          className={`w-full group relative flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+          className={`w-full group relative flex items-center gap-3 px-3 py-2.5 min-h-11 rounded-xl text-base font-semibold transition-all cursor-pointer ${
             isActive
               ? 'bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white font-bold shadow-xs'
               : 'text-slate-600 hover:text-purple-900 hover:bg-purple-50/60'
           }`}
         >
           <Icon
-            className={`w-4 h-4 shrink-0 transition-colors ${
+            className={`w-5 h-5 shrink-0 transition-colors ${
               isActive
                 ? 'text-white'
                 : 'text-slate-400 group-hover:text-purple-600'
@@ -255,7 +255,7 @@ export function BizSidebar({
             {!external && (
               <div className="space-y-1">
                 {!isCompact && (
-                  <p className="px-3 text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                  <p className="px-3 text-xs font-bold uppercase tracking-wider text-slate-600 mt-2 mb-2">
                     Intelligence
                   </p>
                 )}
@@ -275,7 +275,7 @@ export function BizSidebar({
             {!external && (
               <div className="space-y-1">
                 {!isCompact && (
-                  <p className="px-3 text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                  <p className="px-3 text-xs font-bold uppercase tracking-wider text-slate-600 mt-2 mb-2">
                     Operations
                   </p>
                 )}
@@ -295,7 +295,7 @@ export function BizSidebar({
 
             <div className="space-y-1">
               {!isCompact && (
-                <p className="px-3 text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                <p className="px-3 text-xs font-bold uppercase tracking-wider text-slate-600 mt-2 mb-2">
                   Industry Vertical
                 </p>
               )}
@@ -305,7 +305,7 @@ export function BizSidebar({
             {!external && (
               <div className="space-y-1">
                 {!isCompact && (
-                  <p className="px-3 text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                  <p className="px-3 text-xs font-bold uppercase tracking-wider text-slate-600 mt-2 mb-2">
                     Collaboration
                   </p>
                 )}
@@ -316,7 +316,7 @@ export function BizSidebar({
             {!external && (
               <div className="space-y-1">
                 {!isCompact && (
-                  <p className="px-3 text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                  <p className="px-3 text-xs font-bold uppercase tracking-wider text-slate-600 mt-2 mb-2">
                     Governance
                   </p>
                 )}
@@ -388,7 +388,7 @@ export function BizSidebar({
       {/* Desktop Persistent Sidebar - Fixed to Left Viewport */}
       <aside
         className={`hidden md:block shrink-0 transition-all duration-200 ease-in-out border-r border-white/80 bg-white/80 backdrop-blur-xl shadow-xs z-30 fixed left-0 top-0 bottom-0 h-screen ${
-          collapsed ? 'w-[74px]' : 'w-64'
+          collapsed ? 'w-[74px]' : 'w-[var(--app-sidebar-width)]'
         }`}
       >
         <div className="h-full w-full">{renderContent(false)}</div>

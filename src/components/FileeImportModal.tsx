@@ -510,11 +510,11 @@ export function FileeImportModal({
                 >
                   Smart Data Importer & Format Studio
                 </h2>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-sky-100 text-sky-800 border border-sky-200">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-sky-100 text-sky-800 border border-sky-200">
                   <ShieldCheck className="w-3 h-3 text-sky-700" />
                   100% Local-First
                 </span>
-                <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200">
                   Zero Cloud Upload
                 </span>
               </div>
@@ -548,7 +548,7 @@ export function FileeImportModal({
           >
             <Wand2 className="w-4 h-4 text-sky-600" />
             <span>Smart Auto-Field Import</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-normal">
+            <span className="text-xs px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-normal">
               3 Steps
             </span>
           </button>
@@ -564,7 +564,7 @@ export function FileeImportModal({
           >
             <ArrowRightLeft className="w-4 h-4 text-purple-600" />
             <span>Universal Format Converter</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded bg-purple-100 text-purple-800 font-normal">
+            <span className="text-xs px-1.5 py-0.2 rounded bg-purple-100 text-purple-800 font-normal">
               Grid Studio
             </span>
           </button>
@@ -596,7 +596,7 @@ export function FileeImportModal({
                       : 'text-slate-600 bg-transparent'
                   }`}
                 >
-                  <span className="w-5 h-5 rounded-full bg-sky-600 text-white flex items-center justify-center text-[11px] shrink-0">
+                  <span className="w-5 h-5 rounded-full bg-sky-600 text-white flex items-center justify-center text-xs shrink-0">
                     1
                   </span>
                   <span>Upload File or Paste Text</span>
@@ -610,7 +610,7 @@ export function FileeImportModal({
                   }`}
                 >
                   <span
-                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] shrink-0 ${
+                    className={`w-5 h-5 rounded-full flex items-center justify-center text-xs shrink-0 ${
                       mappedRows.length > 0 ? 'bg-sky-600 text-white' : 'bg-slate-300 text-slate-600'
                     }`}
                   >
@@ -627,7 +627,7 @@ export function FileeImportModal({
                   }`}
                 >
                   <span
-                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] shrink-0 ${
+                    className={`w-5 h-5 rounded-full flex items-center justify-center text-xs shrink-0 ${
                       mappedRows.length > 0 ? 'bg-emerald-600 text-white' : 'bg-slate-300 text-slate-600'
                     }`}
                   >
@@ -707,11 +707,11 @@ export function FileeImportModal({
                     <p className="text-xs font-bold text-slate-900">
                       Drop Excel, CSV, PDF, JSON, or text file
                     </p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-xs text-slate-500 mt-0.5">
                       Or click to browse from your device
                     </p>
                     {fileName && (
-                      <span className="mt-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold bg-sky-100 text-sky-900 border border-sky-200">
+                      <span className="mt-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-mono font-semibold bg-sky-100 text-sky-900 border border-sky-200">
                         <FileSpreadsheet className="w-3.5 h-3.5" />
                         {fileName}
                       </span>
@@ -724,7 +724,7 @@ export function FileeImportModal({
                       <label htmlFor="smart-paste-box" className="text-xs font-bold text-slate-900">
                         Or Paste Messy Text, Notes, Receipts
                       </label>
-                      <span className="text-[10px] font-mono text-slate-500">
+                      <span className="text-xs font-mono text-slate-500">
                         {rawText.length} characters
                       </span>
                     </div>
@@ -740,7 +740,7 @@ export function FileeImportModal({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
+                  <div className="text-xs text-slate-500 flex items-center gap-1.5">
                     <Zap className="w-3.5 h-3.5 text-amber-500" />
                     <span>Auto-detects currencies, normalizes dates, and completes missing defaults.</span>
                   </div>
@@ -779,37 +779,37 @@ export function FileeImportModal({
                         <div className="text-lg font-bold font-mono text-emerald-900">
                           {cleaningReport.totalRowsDetected}
                         </div>
-                        <div className="text-[11px] font-medium text-emerald-700">Records Ready</div>
+                        <div className="text-xs font-medium text-emerald-700">Records Ready</div>
                       </div>
                       <div className="bg-white p-2.5 rounded-lg border border-emerald-200 shadow-2xs text-center">
                         <div className="text-lg font-bold font-mono text-emerald-900">
                           {cleaningReport.messyCellsRepaired}
                         </div>
-                        <div className="text-[11px] font-medium text-emerald-700">Messy Values Cleaned</div>
+                        <div className="text-xs font-medium text-emerald-700">Messy Values Cleaned</div>
                       </div>
                       <div className="bg-white p-2.5 rounded-lg border border-emerald-200 shadow-2xs text-center">
                         <div className="text-lg font-bold font-mono text-emerald-900">
                           {cleaningReport.autoFilledDefaults}
                         </div>
-                        <div className="text-[11px] font-medium text-emerald-700">Missing Fields Completed</div>
+                        <div className="text-xs font-medium text-emerald-700">Missing Fields Completed</div>
                       </div>
                       <div className="bg-white p-2.5 rounded-lg border border-emerald-200 shadow-2xs text-center">
                         <div className="text-lg font-bold font-mono text-emerald-900">
                           {Object.keys(cleaningReport.fieldMappingMap).length}
                         </div>
-                        <div className="text-[11px] font-medium text-emerald-700">Column Headers Mapped</div>
+                        <div className="text-xs font-medium text-emerald-700">Column Headers Mapped</div>
                       </div>
                     </div>
 
                     {Object.keys(cleaningReport.fieldMappingMap).length > 0 && (
                       <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                        <span className="text-[11px] font-bold text-emerald-900 mr-1">
+                        <span className="text-xs font-bold text-emerald-900 mr-1">
                           Matched Headers:
                         </span>
                         {Object.entries(cleaningReport.fieldMappingMap).map(([raw, target]) => (
                           <span
                             key={raw}
-                            className="px-2 py-0.5 rounded text-[10px] font-mono bg-white border border-emerald-200 text-emerald-900"
+                            className="px-2 py-0.5 rounded text-xs font-mono bg-white border border-emerald-200 text-emerald-900"
                           >
                             {raw} <ArrowRight className="inline w-2.5 h-2.5 text-emerald-600" /> {target}
                           </span>
@@ -827,7 +827,7 @@ export function FileeImportModal({
                           Editable Preview ({mappedRows.length} Records)
                         </h3>
                       </div>
-                      <span className="text-[11px] text-slate-500">
+                      <span className="text-xs text-slate-500">
                         Click any cell below to adjust values before saving
                       </span>
                     </div>
@@ -836,7 +836,7 @@ export function FileeImportModal({
                       <div className="overflow-x-auto max-h-72">
                         <table className="w-full text-left border-collapse">
                           <thead>
-                            <tr className="bg-slate-100/90 border-b border-slate-200 text-[11px] font-bold text-slate-800 uppercase tracking-wider sticky top-0 z-10 backdrop-blur-xs">
+                            <tr className="bg-slate-100/90 border-b border-slate-200 text-xs font-bold text-slate-800 uppercase tracking-wider sticky top-0 z-10 backdrop-blur-xs">
                               <th className="py-2.5 px-3 w-10 text-center">#</th>
                               {targetFields.map((field) => (
                                 <th key={field.key} className="py-2.5 px-3 whitespace-nowrap">
@@ -850,7 +850,7 @@ export function FileeImportModal({
                           <tbody className="divide-y divide-slate-100 text-xs">
                             {mappedRows.map((row, rIdx) => (
                               <tr key={rIdx} className="hover:bg-sky-50/40 transition-colors">
-                                <td className="py-2 px-3 text-center font-mono text-[11px] text-slate-500">
+                                <td className="py-2 px-3 text-center font-mono text-xs text-slate-500">
                                   {rIdx + 1}
                                 </td>
                                 {targetFields.map((field) => (
@@ -914,7 +914,7 @@ export function FileeImportModal({
                               type="button"
                               onClick={() => void handleDownloadCleaned(item.format)}
                               disabled={exportingFormat !== null}
-                              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-[11px] font-semibold text-slate-800 transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
+                              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-800 transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
                             >
                               <Download className="w-3 h-3 text-slate-600" />
                               <span>{exportingFormat === item.format ? 'Exporting...' : item.label}</span>
@@ -957,7 +957,7 @@ export function FileeImportModal({
                     <span className="text-xs font-bold text-purple-950">
                       Source Content ({converterFileName})
                     </span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-purple-100 text-purple-800">
+                    <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-purple-100 text-purple-800">
                       .{converterSourceFormat}
                     </span>
                   </div>
@@ -998,7 +998,7 @@ export function FileeImportModal({
                   <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">
                     Select Target Category
                   </span>
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-xs text-slate-500">
                     {currentCategory.description}
                   </span>
                 </div>
@@ -1055,12 +1055,12 @@ export function FileeImportModal({
 
                         <div>
                           <div className="text-xs font-bold text-slate-900">{fmt.label}</div>
-                          <div className="text-[11px] text-slate-500 mt-0.5 line-clamp-2">
+                          <div className="text-xs text-slate-500 mt-0.5 line-clamp-2">
                             {fmt.desc}
                           </div>
                         </div>
 
-                        <div className="mt-3 pt-2 border-t border-slate-100 text-[11px] font-semibold text-purple-700 flex items-center gap-1">
+                        <div className="mt-3 pt-2 border-t border-slate-100 text-xs font-semibold text-purple-700 flex items-center gap-1">
                           <span>Convert Now</span>
                           <ArrowRight className="w-3 h-3" />
                         </div>
@@ -1080,7 +1080,7 @@ export function FileeImportModal({
                         <h4 className="text-xs font-bold text-purple-950">
                           Conversion Ready: {convertResult.outputFileName}
                         </h4>
-                        <p className="text-[11px] text-purple-700">
+                        <p className="text-xs text-purple-700">
                           {convertResult.mimeType} · {convertResult.stats.bytesOut} bytes generated
                         </p>
                       </div>
@@ -1108,7 +1108,7 @@ export function FileeImportModal({
 
                   {/* Route Chain & Stats */}
                   <div className="bg-white p-3 rounded-lg border border-purple-200 shadow-2xs flex flex-wrap items-center gap-2">
-                    <span className="text-[11px] font-bold text-purple-950 mr-1">
+                    <span className="text-xs font-bold text-purple-950 mr-1">
                       Conversion Path ({convertResult.route.mode}):
                     </span>
                     {convertResult.route.hops.map((hop, idx) => (
@@ -1122,7 +1122,7 @@ export function FileeImportModal({
                       </React.Fragment>
                     ))}
 
-                    <div className="ml-auto text-[11px] font-mono text-slate-500">
+                    <div className="ml-auto text-xs font-mono text-slate-500">
                       ⚡ {convertResult.stats.durationMs}ms
                     </div>
                   </div>

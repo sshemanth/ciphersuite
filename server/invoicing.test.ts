@@ -292,6 +292,20 @@ test('Quote-to-Cash Invoicing Engine & Public Client Portal Flow', async () => {
     assert.equal(verifyData.signature.verified, true);
     assert.equal(verifyData.auditChain.valid, true);
 
+    // Status-only edits must preserve every signed line and total.
+    const login = await fetch(`${baseUrl}/api/auth/login`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'demo@example.com',password:'demo-pass-2468'})});
+    assert.equal(login.status,200);
+    const cookie=(login.headers.get('set-cookie')||'').split(';')[0];
+    const original = db.prepare('SELECT * FROM fin_invoices WHERE id=?').get(invoice.id) as any;
+    const beforeLines=db.prepare('SELECT * FROM fin_invoice_line_items WHERE invoice_id=? ORDER BY position').all(invoice.id);
+    const editPayload={invoice_number:original.invoice_number,client_name:original.client_name,net_amount:original.net_amount,tax_rate_pct:original.tax_rate_pct,due_date:original.due_date,status:'sent'};
+    const statusEdit=await fetch(`${baseUrl}/api/modules/finance/invoices/${invoice.id}`,{method:'PUT',headers:{'Content-Type':'application/json',Cookie:cookie},body:JSON.stringify(editPayload)});
+    assert.equal(statusEdit.status,200);
+    assert.deepEqual(db.prepare('SELECT * FROM fin_invoice_line_items WHERE invoice_id=? ORDER BY position').all(invoice.id),beforeLines);
+    assert.equal((await (await fetch(`${baseUrl}/api/portal/invoices/${encodeURIComponent(invoice.publicToken)}/verify`)).json() as any).verified,true);
+    const sealedEdit=await fetch(`${baseUrl}/api/modules/finance/invoices/${invoice.id}`,{method:'PUT',headers:{'Content-Type':'application/json',Cookie:cookie},body:JSON.stringify({...editPayload,net_amount:1})});
+    assert.equal(sealedEdit.status,409);
+
     // 4. Download Peppol UBL 2.1 XML via Public Portal
     const ublRes = await fetch(`${baseUrl}/api/portal/invoices/${encodeURIComponent(invoice.publicToken)}/ubl`);
     assert.equal(ublRes.status, 200);

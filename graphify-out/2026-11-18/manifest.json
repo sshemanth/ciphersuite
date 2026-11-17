@@ -534,9 +534,9 @@
     "semantic_hash": "8b8cf8b7e24925717a0f7eb2e0a505b7"
   },
   "server/app.ts": {
-    "mtime": 1794945815.417209,
-    "seen": 1794946332.9368582,
-    "ast_hash": "dad8991c1998ad0e0cdbfa122e0b6339",
+    "mtime": 1794946903.841239,
+    "seen": 1794947016.0350971,
+    "ast_hash": "a97247652aa07849b593cb9cb09ca7da",
     "semantic_hash": ""
   },
   "server/assistant.ts": {
@@ -1038,9 +1038,9 @@
     "semantic_hash": "1d696b042fec27f6d64467fb4d67bb96"
   },
   "src/App.tsx": {
-    "mtime": 1794945859.1375444,
-    "seen": 1794946332.93809,
-    "ast_hash": "9b97f225b32fb23b6ae503bdfd2f2adc",
+    "mtime": 1794946828.1450205,
+    "seen": 1794947016.036266,
+    "ast_hash": "414d7d4323d522804f0d09681b4f570f",
     "semantic_hash": ""
   },
   "src/components/AssistantSettings.tsx": {
@@ -1104,9 +1104,9 @@
     "semantic_hash": ""
   },
   "src/components/BizTopBar.tsx": {
-    "mtime": 1794909689.3613126,
-    "seen": 1794912066.123467,
-    "ast_hash": "1b8309703e3a85c299d88b34a638489f",
+    "mtime": 1794946903.84143,
+    "seen": 1794947016.036382,
+    "ast_hash": "21d87da290cb863540dcdebeb1ec31b2",
     "semantic_hash": ""
   },
   "src/components/CipherLogo.tsx": {
@@ -1188,9 +1188,9 @@
     "semantic_hash": ""
   },
   "src/types/bizsuite.ts": {
-    "mtime": 1794830781.0164678,
-    "seen": 1794832908.287694,
-    "ast_hash": "baef0cdead5460276e5c8db44ca66f20",
+    "mtime": 1794946780.7095597,
+    "seen": 1794947016.036672,
+    "ast_hash": "84923b08d98225383082360e8dc28a2f",
     "semantic_hash": ""
   },
   "src/types/dialogue.ts": {
@@ -1212,15 +1212,15 @@
     "semantic_hash": "e7463e33a834f4546e977cae74547d75"
   },
   "src/utils/format.test.ts": {
-    "mtime": 1794831072.0911086,
-    "seen": 1794832908.287728,
-    "ast_hash": "9e08b07d8ce77b86c236181e975d5135",
+    "mtime": 1794946843.957032,
+    "seen": 1794947016.036733,
+    "ast_hash": "bdd436f789aa3120403675a5d64ebf7c",
     "semantic_hash": ""
   },
   "src/utils/format.ts": {
-    "mtime": 1794831055.5922456,
-    "seen": 1794832908.2877288,
-    "ast_hash": "bf6c45bd5f5bdeb0ac1f3134647ca9b5",
+    "mtime": 1794946811.7554862,
+    "seen": 1794947016.0367339,
+    "ast_hash": "b42b2fef162f1b0d2aff46b8547aa02b",
     "semantic_hash": ""
   },
   "tsconfig.json": {
@@ -1692,9 +1692,9 @@
     "semantic_hash": ""
   },
   "server/authAndChannels.ts": {
-    "mtime": 1794919120.525407,
-    "seen": 1794919192.179255,
-    "ast_hash": "ef95567ef6c45637f257ef4451356738",
+    "mtime": 1794946780.7080405,
+    "seen": 1794947016.035116,
+    "ast_hash": "1613dcf76319a4c837701d54d1735dde",
     "semantic_hash": ""
   },
   "server/authChannelsSpam.test.ts": {
@@ -1998,15 +1998,15 @@
     "semantic_hash": ""
   },
   "src/components/SlackWorkspace.tsx": {
-    "mtime": 1794945933.338266,
-    "seen": 1794946332.938411,
-    "ast_hash": "210f63e6dfa4b92114fc07ad4c07f415",
+    "mtime": 1794946903.8416274,
+    "seen": 1794947016.036573,
+    "ast_hash": "0961df14c859caf75e5056425b34635c",
     "semantic_hash": ""
   },
   "src/utils/rocketChatFullClient.ts": {
-    "mtime": 1794945859.1247761,
-    "seen": 1794946332.938635,
-    "ast_hash": "aab4ec8f52c0eeafd6e7b159de482269",
+    "mtime": 1794946811.7702432,
+    "seen": 1794947016.0367649,
+    "ast_hash": "1c2b78cc0b6cd8445159c842969c6e15",
     "semantic_hash": ""
   },
   "src/components/GSTInvoiceWorkspace.tsx": {
@@ -2034,15 +2034,15 @@
     "semantic_hash": ""
   },
   "server/teamChat.test.ts": {
-    "mtime": 1794945886.4728162,
-    "seen": 1794946332.937612,
-    "ast_hash": "24809f3da53908e5429ec1d3b17c52bc",
+    "mtime": 1794946843.969787,
+    "seen": 1794947016.03581,
+    "ast_hash": "abc0ce982a35aacc24c9d04e3f98ebd6",
     "semantic_hash": ""
   },
   "server/teamChat.ts": {
-    "mtime": 1794945891.6526256,
-    "seen": 1794946332.937613,
-    "ast_hash": "172b0ae5e2f6a0d992b05c360cad7676",
+    "mtime": 1794946780.7085419,
+    "seen": 1794947016.0358112,
+    "ast_hash": "573ab2cd57141de642fbb0f875b5a1a1",
     "semantic_hash": ""
   }
 }

@@ -443,7 +443,7 @@ export function AgentesMcpHubView({
                 <h2 className="font-display text-lg font-bold text-slate-900">
                   Team &amp; AI Copilot Chat
                 </h2>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-indigo-100 text-indigo-950 border border-indigo-300">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-indigo-100 text-indigo-950 border border-indigo-300">
                   <ShieldCheck className="w-3.5 h-3.5 text-indigo-700" />
                   <span>AI Work Assistants · Human Approval Required for Sensitive Changes · Private to Your Company</span>
                 </span>
@@ -468,7 +468,7 @@ export function AgentesMcpHubView({
         {/* Hub Metrics */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2 border-t border-slate-200">
           <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Active AI Assistants
             </span>
             <div className="text-base font-bold text-slate-900 mt-0.5">
@@ -476,7 +476,7 @@ export function AgentesMcpHubView({
             </div>
           </div>
           <div className="p-3 bg-amber-50 rounded-lg border border-amber-200">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800">
+            <span className="text-xs font-bold uppercase tracking-wider text-amber-800">
               Pending Approvals
             </span>
             <div className="text-base font-bold text-amber-900 mt-0.5">
@@ -484,7 +484,7 @@ export function AgentesMcpHubView({
             </div>
           </div>
           <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Total Month Budget
             </span>
             <div className="text-base font-bold text-slate-900 mt-0.5">
@@ -493,7 +493,7 @@ export function AgentesMcpHubView({
             </div>
           </div>
           <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Permitted Tools
             </span>
             <div className="text-base font-bold text-slate-900 mt-0.5">
@@ -525,7 +525,7 @@ export function AgentesMcpHubView({
                     setNewAgentAllowedTools(tools.map((t) => t.name));
                     setNewAgentModalOpen(true);
                   }}
-                  className="inline-flex items-center gap-1 h-7 px-2.5 rounded bg-blue-900 hover:bg-blue-800 text-white text-[11px] font-bold cursor-pointer shadow-2xs"
+                  className="inline-flex items-center gap-1 h-7 px-2.5 rounded bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer shadow-2xs"
                 >
                   <Plus className="w-3 h-3" />
                   <span>New Agent</span>
@@ -561,7 +561,7 @@ export function AgentesMcpHubView({
                         <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                           <span>{agent.name}</span>
                           <span
-                            className={`text-[10px] font-bold px-1.5 py-0.2 rounded border ${
+                            className={`text-xs font-bold px-1.5 py-0.2 rounded border ${
                               agent.status === 'active'
                                 ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
                                 : 'bg-slate-100 text-slate-600 border-slate-300'
@@ -570,7 +570,7 @@ export function AgentesMcpHubView({
                             {agent.status}
                           </span>
                         </h4>
-                        <p className="text-[11px] font-medium text-slate-600 mt-0.5">
+                        <p className="text-xs font-medium text-slate-600 mt-0.5">
                           {agent.agent_role}
                         </p>
                       </div>
@@ -580,7 +580,7 @@ export function AgentesMcpHubView({
                           type="button"
                           onClick={() => void handleToggleAgentStatus(agent)}
                           title={`Click to ${agent.status === 'active' ? 'pause' : 'activate'}`}
-                          className="text-[10px] font-bold px-2 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer"
+                          className="text-xs font-bold px-2 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer"
                         >
                           {agent.status === 'active' ? 'Pause' : 'Activate'}
                         </button>
@@ -588,10 +588,10 @@ export function AgentesMcpHubView({
                     </div>
 
                     {/* Owner & Approval Status */}
-                    <div className="flex items-center justify-between text-[11px] text-slate-500">
+                    <div className="flex items-center justify-between text-xs text-slate-500">
                       <span>Owner: {agent.owner_name}</span>
                       {agent.require_hitl_approval === 1 && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-900 bg-amber-100 px-1.5 py-0.5 rounded border border-amber-300">
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-900 bg-amber-100 px-1.5 py-0.5 rounded border border-amber-300">
                           <ShieldAlert className="w-2.5 h-2.5 text-amber-700" />
                           <span>Approval Required for Writes</span>
                         </span>
@@ -600,7 +600,7 @@ export function AgentesMcpHubView({
 
                     {/* Budget Progress Bar */}
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between text-[10px] font-mono">
+                      <div className="flex items-center justify-between text-xs font-mono">
                         <span className="text-slate-600">Monthly Budget</span>
                         <span className="font-bold text-slate-900">
                           {formatCurrency(agent.spent_usd || 0, false, company.currency)} /{' '}
@@ -623,7 +623,7 @@ export function AgentesMcpHubView({
 
                     {/* Permitted MCP Tools */}
                     <div className="pt-2 border-t border-slate-100">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
                         Permitted Tools ({allowedToolsList.length})
                       </span>
                       <div className="flex flex-wrap gap-1">
@@ -633,7 +633,7 @@ export function AgentesMcpHubView({
                           return (
                             <span
                               key={tName}
-                              className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${
+                              className={`text-xs font-mono px-1.5 py-0.5 rounded border ${
                                 isHitl
                                   ? 'bg-amber-50 text-amber-900 border-amber-200'
                                   : 'bg-blue-50 text-blue-900 border-blue-200'
@@ -680,7 +680,7 @@ export function AgentesMcpHubView({
                   Ask AI Helper to Run a Task
                 </h3>
               </div>
-              <span className="text-[11px] font-mono text-slate-500">
+              <span className="text-xs font-mono text-slate-500">
                 POST /api/mcp/verticals/call
               </span>
             </div>
@@ -688,7 +688,7 @@ export function AgentesMcpHubView({
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label htmlFor="agent-mcp-select" className="block text-[11px] font-bold text-slate-800 mb-1">
+                  <label htmlFor="agent-mcp-select" className="block text-xs font-bold text-slate-800 mb-1">
                     Select Agent Persona
                   </label>
                   <select
@@ -706,7 +706,7 @@ export function AgentesMcpHubView({
                 </div>
 
                 <div>
-                  <label htmlFor="tool-mcp-select" className="block text-[11px] font-bold text-slate-800 mb-1">
+                  <label htmlFor="tool-mcp-select" className="block text-xs font-bold text-slate-800 mb-1">
                     Select Permitted Tool
                   </label>
                   <select
@@ -731,11 +731,11 @@ export function AgentesMcpHubView({
                     {tools.find((t) => t.name === selectedToolName)?.description || selectedToolName}
                   </span>
                   {tools.find((t) => t.name === selectedToolName)?.requiresHitl ? (
-                    <span className="shrink-0 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                    <span className="shrink-0 px-2 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
                       Approval Required
                     </span>
                   ) : (
-                    <span className="shrink-0 px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-900 border border-blue-300">
+                    <span className="shrink-0 px-2 py-0.5 rounded text-xs font-bold bg-blue-100 text-blue-900 border border-blue-300">
                       Direct Read
                     </span>
                   )}
@@ -745,7 +745,7 @@ export function AgentesMcpHubView({
               {/* Tool Arguments Editor */}
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label htmlFor="tool-args-textarea" className="text-[11px] font-bold text-slate-800">
+                  <label htmlFor="tool-args-textarea" className="text-xs font-bold text-slate-800">
                     Tool Input Arguments (JSON)
                   </label>
                   <button
@@ -754,7 +754,7 @@ export function AgentesMcpHubView({
                       const sample = DEFAULT_TOOL_ARGS[selectedToolName] || {};
                       setToolArgsJson(JSON.stringify(sample, null, 2));
                     }}
-                    className="text-[10px] font-bold text-sky-800 hover:underline cursor-pointer"
+                    className="text-xs font-bold text-sky-800 hover:underline cursor-pointer"
                   >
                     Reset to Default Sample
                   </button>
@@ -804,16 +804,16 @@ export function AgentesMcpHubView({
                       </span>
                     </span>
                     {lastToolResult.approvalId && (
-                      <span className="font-mono text-[10px] bg-amber-100 px-1.5 py-0.5 rounded border border-amber-300">
+                      <span className="font-mono text-xs bg-amber-100 px-1.5 py-0.5 rounded border border-amber-300">
                         {lastToolResult.approvalId}
                       </span>
                     )}
                   </div>
                   {lastToolResult.impactSummary && (
-                    <p className="text-[11px] font-medium">{lastToolResult.impactSummary}</p>
+                    <p className="text-xs font-medium">{lastToolResult.impactSummary}</p>
                   )}
                   {lastToolResult.data !== undefined && (
-                    <pre className="p-2 bg-white/80 rounded text-[10px] font-mono overflow-x-auto max-h-24">
+                    <pre className="p-2 bg-white/80 rounded text-xs font-mono overflow-x-auto max-h-24">
                       {JSON.stringify(lastToolResult.data, null, 2)}
                     </pre>
                   )}
@@ -839,7 +839,7 @@ export function AgentesMcpHubView({
                     key={ch}
                     type="button"
                     onClick={() => setActiveChannel(ch)}
-                    className={`px-2.5 py-1 text-[11px] font-bold rounded cursor-pointer transition-colors ${
+                    className={`px-2.5 py-1 text-xs font-bold rounded cursor-pointer transition-colors ${
                       activeChannel === ch
                         ? 'bg-white text-slate-900 shadow-2xs border border-slate-300'
                         : 'text-slate-600 hover:text-slate-900'
@@ -881,11 +881,11 @@ export function AgentesMcpHubView({
                             </span>
                           )}
                           <span className="font-bold text-slate-900">{msg.sender_name}</span>
-                          <span className="text-[10px] font-mono text-slate-400">
+                          <span className="text-xs font-mono text-slate-400">
                             #{msg.channel_scope}
                           </span>
                         </div>
-                        <span className="text-[10px] text-slate-500 font-mono">
+                        <span className="text-xs text-slate-500 font-mono">
                           {new Date(msg.created_at).toLocaleTimeString([], {
                             hour: '2-digit',
                             minute: '2-digit',
@@ -900,12 +900,12 @@ export function AgentesMcpHubView({
                       {(msg.mcp_tool_called || msg.approval_id) && (
                         <div className="flex flex-wrap items-center gap-1.5 pl-6 pt-1">
                           {msg.mcp_tool_called && (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-100 text-blue-900 border border-blue-200">
+                            <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-blue-100 text-blue-900 border border-blue-200">
                               Tool: {msg.mcp_tool_called}
                             </span>
                           )}
                           {msg.approval_id && (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                            <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-amber-100 text-amber-900 border border-amber-300">
                               Approval: {msg.approval_id}
                             </span>
                           )}
@@ -955,7 +955,7 @@ export function AgentesMcpHubView({
                 <button
                   type="button"
                   onClick={() => setApprovalFilter('pending')}
-                  className={`px-2 py-0.5 text-[10px] font-bold rounded cursor-pointer ${
+                  className={`px-2 py-0.5 text-xs font-bold rounded cursor-pointer ${
                     approvalFilter === 'pending'
                       ? 'bg-white text-slate-900 shadow-2xs font-bold'
                       : 'text-slate-600 hover:text-slate-900'
@@ -966,7 +966,7 @@ export function AgentesMcpHubView({
                 <button
                   type="button"
                   onClick={() => setApprovalFilter('all')}
-                  className={`px-2 py-0.5 text-[10px] font-bold rounded cursor-pointer ${
+                  className={`px-2 py-0.5 text-xs font-bold rounded cursor-pointer ${
                     approvalFilter === 'all'
                       ? 'bg-white text-slate-900 shadow-2xs font-bold'
                       : 'text-slate-600 hover:text-slate-900'
@@ -1003,7 +1003,7 @@ export function AgentesMcpHubView({
                     >
                       <div className="flex items-start justify-between gap-1">
                         <div>
-                          <span className="text-[10px] font-mono text-slate-500 block">
+                          <span className="text-xs font-mono text-slate-500 block">
                             {app.id}
                           </span>
                           <h4 className="text-xs font-bold text-slate-900 mt-0.5">
@@ -1011,7 +1011,7 @@ export function AgentesMcpHubView({
                           </h4>
                         </div>
                         <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+                          className={`text-xs font-bold px-2 py-0.5 rounded border ${
                             isPending
                               ? 'bg-amber-100 text-amber-900 border-amber-300 animate-pulse'
                               : isApproved
@@ -1025,7 +1025,7 @@ export function AgentesMcpHubView({
 
                       {/* Tool & Summary */}
                       <div className="space-y-1">
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-800 border border-slate-200 inline-block">
+                        <span className="px-1.5 py-0.5 rounded text-xs font-mono font-bold bg-slate-100 text-slate-800 border border-slate-200 inline-block">
                           Tool: {app.tool_name}
                         </span>
                         <p className="text-xs font-semibold text-slate-800 leading-snug">
@@ -1034,18 +1034,18 @@ export function AgentesMcpHubView({
                       </div>
 
                       {/* Arguments JSON */}
-                      <details className="text-[11px] group cursor-pointer">
+                      <details className="text-xs group cursor-pointer">
                         <summary className="font-semibold text-sky-800 group-hover:underline">
                           View Arguments JSON
                         </summary>
-                        <pre className="mt-1.5 p-2 bg-slate-900 text-slate-100 rounded text-[10px] font-mono overflow-x-auto whitespace-pre-wrap max-h-32">
+                        <pre className="mt-1.5 p-2 bg-slate-900 text-slate-100 rounded text-xs font-mono overflow-x-auto whitespace-pre-wrap max-h-32">
                           {app.tool_arguments_json}
                         </pre>
                       </details>
 
                       {/* Review details */}
                       {!isPending && (
-                        <div className="text-[10px] text-slate-500 font-mono pt-1 border-t border-slate-200">
+                        <div className="text-xs text-slate-500 font-mono pt-1 border-t border-slate-200">
                           Reviewed by {app.reviewed_by_name || 'Admin'} on{' '}
                           {new Date(app.reviewed_at || app.created_at).toLocaleDateString()}
                         </div>
@@ -1060,7 +1060,7 @@ export function AgentesMcpHubView({
                                 type="button"
                                 onClick={() => void handleDecideApproval(app.id, 'REJECTED')}
                                 disabled={actionLoading}
-                                className="px-2.5 py-1 rounded bg-white hover:bg-red-50 text-red-700 border border-red-300 text-[11px] font-bold cursor-pointer transition-colors shadow-2xs"
+                                className="px-2.5 py-1 rounded bg-white hover:bg-red-50 text-red-700 border border-red-300 text-xs font-bold cursor-pointer transition-colors shadow-2xs"
                               >
                                 Reject
                               </button>
@@ -1068,14 +1068,14 @@ export function AgentesMcpHubView({
                                 type="button"
                                 onClick={() => void handleDecideApproval(app.id, 'APPROVED')}
                                 disabled={actionLoading}
-                                className="px-3 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-bold cursor-pointer transition-colors shadow-2xs flex items-center gap-1"
+                                className="px-3 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer transition-colors shadow-2xs flex items-center gap-1"
                               >
                                 <Check className="w-3 h-3" />
                                 <span>Approve &amp; Execute Write</span>
                               </button>
                             </>
                           ) : (
-                            <span className="text-[10px] text-slate-500 italic">
+                            <span className="text-xs text-slate-500 italic">
                               Manager or Admin required to approve
                             </span>
                           )}
@@ -1200,9 +1200,9 @@ export function AgentesMcpHubView({
                           }}
                           className="w-3.5 h-3.5 rounded border-slate-300 text-blue-900 focus:ring-blue-900 cursor-pointer"
                         />
-                        <span className="font-mono text-[11px] truncate">{t.name}</span>
+                        <span className="font-mono text-xs truncate">{t.name}</span>
                         {t.requiresHitl && (
-                          <span className="text-[9px] font-bold px-1 rounded bg-amber-100 text-amber-900 border border-amber-300">
+                          <span className="text-xs font-bold px-1 rounded bg-amber-100 text-amber-900 border border-amber-300">
                             HITL
                           </span>
                         )}

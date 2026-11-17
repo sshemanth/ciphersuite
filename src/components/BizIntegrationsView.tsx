@@ -426,7 +426,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
           role="tab"
           aria-selected={activeTab === 'channels'}
           onClick={() => setActiveTab('channels')}
-          className={`px-3.5 py-1.5 text-xs rounded-md transition-colors cursor-pointer flex items-center gap-1.5 ${
+          className={`px-3.5 py-1.5 text-sm rounded-md transition-colors cursor-pointer flex items-center gap-1.5 ${
             activeTab === 'channels'
               ? 'bg-white text-slate-950 font-bold shadow-xs border border-slate-300'
               : 'text-slate-700 hover:text-slate-950 hover:bg-slate-200/60 font-semibold'
@@ -440,7 +440,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
           role="tab"
           aria-selected={activeTab === 'spam'}
           onClick={() => setActiveTab('spam')}
-          className={`px-3.5 py-1.5 text-xs rounded-md transition-colors cursor-pointer flex items-center gap-1.5 ${
+          className={`px-3.5 py-1.5 text-sm rounded-md transition-colors cursor-pointer flex items-center gap-1.5 ${
             activeTab === 'spam'
               ? 'bg-white text-slate-950 font-bold shadow-xs border border-slate-300'
               : 'text-slate-700 hover:text-slate-950 hover:bg-slate-200/60 font-semibold'
@@ -454,7 +454,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
           role="tab"
           aria-selected={activeTab === 'passkeys'}
           onClick={() => setActiveTab('passkeys')}
-          className={`px-3.5 py-1.5 text-xs rounded-md transition-colors cursor-pointer flex items-center gap-1.5 ${
+          className={`px-3.5 py-1.5 text-sm rounded-md transition-colors cursor-pointer flex items-center gap-1.5 ${
             activeTab === 'passkeys'
               ? 'bg-white text-slate-950 font-bold shadow-xs border border-slate-300'
               : 'text-slate-700 hover:text-slate-950 hover:bg-slate-200/60 font-semibold'
@@ -466,7 +466,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
       </div>
 
       {notice && (
-        <div className="px-4 py-2.5 rounded-lg border border-emerald-200 bg-emerald-50 text-xs font-semibold text-emerald-900 flex items-center justify-between gap-3">
+        <div className="px-4 py-2.5 rounded-lg border border-emerald-200 bg-emerald-50 text-sm font-semibold text-emerald-900 flex items-center justify-between gap-3">
           <span>{notice}</span>
           <button
             type="button"
@@ -482,7 +482,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
       {error && (
         <div
           role="alert"
-          className="px-4 py-2.5 rounded-lg border border-red-300 bg-red-50 text-xs font-semibold text-red-900 flex items-center justify-between gap-3"
+          className="px-4 py-2.5 rounded-lg border border-red-300 bg-red-50 text-sm font-semibold text-red-900 flex items-center justify-between gap-3"
         >
           <span>{error}</span>
           <button
@@ -514,27 +514,27 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                       </div>
                       <div>
                         <h2 className="font-display text-base font-bold text-slate-900">{item.title}</h2>
-                        <span className="font-mono text-[10px] text-slate-600 font-semibold">
+                        <span className="font-mono text-sm text-slate-600 font-semibold">
                           {item.webhookBadge}
                         </span>
                       </div>
                     </div>
                     {conn ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-sm font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                         <CheckCircle2 className="w-3 h-3 text-emerald-600" />
                         Connected
                       </span>
                     ) : (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-300">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-sm font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-300">
                         Not Connected
                       </span>
                     )}
                   </div>
 
-                  <p className="text-xs text-slate-700 font-medium leading-relaxed">{item.subtitle}</p>
+                  <p className="text-sm text-slate-700 font-medium leading-relaxed">{item.subtitle}</p>
 
                   {conn && (
-                    <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-1 font-mono">
+                    <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-sm space-y-1 font-mono">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-slate-600">Account:</span>
                         <span className="font-bold text-slate-900 truncate">{conn.accountIdentifier}</span>
@@ -557,7 +557,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                   <button
                     type="button"
                     onClick={() => openConnectModal(item.provider)}
-                    className="h-8 px-3 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 shadow-2xs"
+                    className="h-8 px-3 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold cursor-pointer inline-flex items-center gap-1.5 shadow-2xs"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>{conn ? 'Update Credentials' : 'Connect Channel'}</span>
@@ -566,7 +566,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                   <button
                     type="button"
                     onClick={() => void handleSimulateWebhook(item.provider)}
-                    className="h-8 px-2.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 text-xs font-semibold cursor-pointer inline-flex items-center gap-1"
+                    className="h-8 px-2.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 text-sm font-semibold cursor-pointer inline-flex items-center gap-1"
                     title="Send a test inbound webhook event into the CRM Contact Timeline"
                   >
                     <Send className="w-3 h-3 text-sky-700" />
@@ -578,7 +578,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                       <button
                         type="button"
                         onClick={() => void handleRefreshToken(conn)}
-                        className="h-8 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold cursor-pointer inline-flex items-center gap-1"
+                        className="h-8 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold cursor-pointer inline-flex items-center gap-1"
                       >
                         <RefreshCw className="w-3 h-3" />
                         <span>Refresh Token Now</span>
@@ -586,7 +586,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                       <button
                         type="button"
                         onClick={() => void handleDisconnectChannel(conn)}
-                        className="h-8 px-2.5 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-red-700 text-xs font-semibold cursor-pointer inline-flex items-center gap-1"
+                        className="h-8 px-2.5 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-red-700 text-sm font-semibold cursor-pointer inline-flex items-center gap-1"
                       >
                         <Trash2 className="w-3 h-3" />
                         <span>Disconnect</span>
@@ -614,7 +614,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                 <h3 id="connect-channel-title" className="font-display text-lg font-bold text-slate-900">
                   Connect {connectingProvider.toUpperCase()} Channel
                 </h3>
-                <p className="text-xs text-slate-600 font-medium mt-0.5">
+                <p className="text-sm text-slate-600 font-medium mt-0.5">
                   OAuth tokens are sealed at rest with AES-256-GCM (12-byte IV + 16-byte authentication tag).
                 </p>
               </div>
@@ -629,7 +629,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
 
             <form onSubmit={handleConnectChannel} className="space-y-3.5">
               <div>
-                <label htmlFor="conn-identifier" className="block text-xs font-bold text-slate-900 mb-1">
+                <label htmlFor="conn-identifier" className="block text-sm font-bold text-slate-900 mb-1">
                   Connected Mailbox Email Address
                 </label>
                 <input
@@ -643,7 +643,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
               </div>
 
               <div>
-                <label htmlFor="conn-access-token" className="block text-xs font-bold text-slate-900 mb-1">
+                <label htmlFor="conn-access-token" className="block text-sm font-bold text-slate-900 mb-1">
                   OAuth Access Token / System User Token (Optional in Sandbox)
                 </label>
                 <input
@@ -658,7 +658,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="conn-refresh-token" className="block text-xs font-bold text-slate-900 mb-1">
+                  <label htmlFor="conn-refresh-token" className="block text-sm font-bold text-slate-900 mb-1">
                     Refresh Token (Optional)
                   </label>
                   <input
@@ -667,11 +667,11 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                     value={refreshToken}
                     onChange={(e) => setRefreshToken(e.target.value)}
                     placeholder="Auto-refresh token"
-                    className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 font-medium"
+                    className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 font-medium"
                   />
                 </div>
                 <div>
-                  <label htmlFor="conn-webhook-secret" className="block text-xs font-bold text-slate-900 mb-1">
+                  <label htmlFor="conn-webhook-secret" className="block text-sm font-bold text-slate-900 mb-1">
                     Webhook Secret / ClientState
                   </label>
                   <input
@@ -680,7 +680,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                     value={webhookSecret}
                     onChange={(e) => setWebhookSecret(e.target.value)}
                     placeholder="HMAC / clientState secret"
-                    className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 font-medium"
+                    className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 font-medium"
                   />
                 </div>
               </div>
@@ -689,14 +689,14 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                 <button
                   type="button"
                   onClick={() => setConnectingProvider(null)}
-                  className="h-9 px-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+                  className="h-9 px-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingChannel}
-                  className="h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-semibold shadow-xs cursor-pointer"
+                  className="h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold shadow-xs cursor-pointer"
                 >
                   {submittingChannel ? 'Encrypting & Connecting…' : 'Save & Seal Connection'}
                 </button>
@@ -714,7 +714,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
               <h2 className="font-display text-base font-bold text-slate-900">
                 Zero-Trust Email &amp; Inbound Spam Guard Controls
               </h2>
-              <p className="text-xs text-slate-600 font-medium mt-0.5">
+              <p className="text-sm text-slate-600 font-medium mt-0.5">
                 Applied across signup, OAuth 2.0 callbacks, CRM contact creation, and inbound webhooks.
               </p>
             </div>
@@ -746,8 +746,8 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                 return (
                   <div key={item.key} className="py-3 flex items-center justify-between gap-4">
                     <div>
-                      <div className="text-xs font-bold text-slate-900">{item.title}</div>
-                      <div className="text-[11px] text-slate-600 font-medium mt-0.5">{item.desc}</div>
+                      <div className="text-sm font-bold text-slate-900">{item.title}</div>
+                      <div className="text-sm text-slate-600 font-medium mt-0.5">{item.desc}</div>
                     </div>
                     <button
                       type="button"
@@ -759,7 +759,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                         })
                       }
                       aria-pressed={enabled}
-                      className={`px-3 py-1 rounded-full text-xs font-mono font-bold border transition-colors cursor-pointer shrink-0 ${
+                      className={`px-3 py-1 rounded-full text-sm font-mono font-bold border transition-colors cursor-pointer shrink-0 ${
                         enabled
                           ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
                           : 'bg-slate-100 border-slate-300 text-slate-600'
@@ -775,7 +775,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
             {/* Allowlist & Blocklist Editors */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-200">
               <div className="space-y-2">
-                <label htmlFor="allowlist-domain-input" className="block text-xs font-bold text-slate-900">
+                <label htmlFor="allowlist-domain-input" className="block text-sm font-bold text-slate-900">
                   Tenant Allowlist Domains ({spamRules.allowlistDomains.length})
                 </label>
                 <div className="flex gap-1.5">
@@ -785,12 +785,12 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                     value={newAllowDomain}
                     onChange={(e) => setNewAllowDomain(e.target.value)}
                     placeholder="partner.io"
-                    className="flex-1 h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 font-mono"
+                    className="flex-1 h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 font-mono"
                   />
                   <button
                     type="button"
                     onClick={handleAddAllowDomain}
-                    className="h-8 px-3 rounded-lg bg-[#0F2A4A] text-white text-xs font-semibold cursor-pointer"
+                    className="h-8 px-3 rounded-lg bg-[#0F2A4A] text-white text-sm font-semibold cursor-pointer"
                   >
                     Add
                   </button>
@@ -799,7 +799,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                   {spamRules.allowlistDomains.map((d) => (
                     <span
                       key={d}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[11px] font-mono font-semibold text-emerald-900"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-sm font-mono font-semibold text-emerald-900"
                     >
                       {d}
                       <button
@@ -816,7 +816,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="blocklist-domain-input" className="block text-xs font-bold text-slate-900">
+                <label htmlFor="blocklist-domain-input" className="block text-sm font-bold text-slate-900">
                   Tenant Blocklist Domains ({spamRules.blocklistDomains.length})
                 </label>
                 <div className="flex gap-1.5">
@@ -826,12 +826,12 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                     value={newBlockDomain}
                     onChange={(e) => setNewBlockDomain(e.target.value)}
                     placeholder="competitor-spam.org"
-                    className="flex-1 h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 font-mono"
+                    className="flex-1 h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 font-mono"
                   />
                   <button
                     type="button"
                     onClick={handleAddBlockDomain}
-                    className="h-8 px-3 rounded-lg bg-[#0F2A4A] text-white text-xs font-semibold cursor-pointer"
+                    className="h-8 px-3 rounded-lg bg-[#0F2A4A] text-white text-sm font-semibold cursor-pointer"
                   >
                     Block
                   </button>
@@ -840,7 +840,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                   {spamRules.blocklistDomains.map((d) => (
                     <span
                       key={d}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-50 border border-red-200 text-[11px] font-mono font-semibold text-red-900"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-50 border border-red-200 text-sm font-mono font-semibold text-red-900"
                     >
                       {d}
                       <button
@@ -864,7 +864,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
               <h2 className="font-display text-base font-bold text-slate-900">
                 Test Any Email Against Guard
               </h2>
-              <p className="text-xs text-slate-600 font-medium mt-0.5">
+              <p className="text-sm text-slate-600 font-medium mt-0.5">
                 Inspect disposable domain detection, subdomain walking, +alias canonicalization, and live DNS MX lookup.
               </p>
             </div>
@@ -875,12 +875,12 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                 value={testEmailInput}
                 onChange={(e) => setTestEmailInput(e.target.value)}
                 placeholder="e.g. user+tag@sub.yopmail.com"
-                className="flex-1 h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
+                className="flex-1 h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
               />
               <button
                 type="submit"
                 disabled={testingEmail}
-                className="h-10 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-semibold cursor-pointer shrink-0"
+                className="h-10 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold cursor-pointer shrink-0"
               >
                 {testingEmail ? 'Checking…' : 'Verify Email'}
               </button>
@@ -888,7 +888,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
 
             {testEmailVerdict && (
               <div
-                className={`p-4 rounded-xl border space-y-2.5 text-xs ${
+                className={`p-4 rounded-xl border space-y-2.5 text-sm ${
                   testEmailVerdict.valid
                     ? 'bg-emerald-50/70 border-emerald-300 text-emerald-950'
                     : 'bg-red-50/70 border-red-300 text-red-950'
@@ -898,14 +898,14 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                   <span className="font-display font-bold text-sm">
                     Verdict: {testEmailVerdict.valid ? 'Allowed (Valid Corporate Email)' : 'Blocked by Spam Guard'}
                   </span>
-                  <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-white border border-slate-300">
+                  <span className="font-mono text-sm font-bold px-2 py-0.5 rounded bg-white border border-slate-300">
                     {testEmailVerdict.errorCode || 'OK'}
                   </span>
                 </div>
                 {testEmailVerdict.reason && (
                   <p className="font-semibold text-red-800">{testEmailVerdict.reason}</p>
                 )}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-200/80 font-mono text-[11px]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-200/80 font-mono text-sm">
                   <div>
                     <span className="text-slate-600">Normalized:</span>{' '}
                     <span className="font-bold text-slate-900">{testEmailVerdict.normalizedEmail}</span>
@@ -945,7 +945,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                   <Fingerprint className="w-4 h-4 text-[#0284C7]" />
                   <span>WebAuthn Hardware Passkeys (FIDO2)</span>
                 </h2>
-                <p className="text-xs text-slate-600 font-medium mt-0.5">
+                <p className="text-sm text-slate-600 font-medium mt-0.5">
                   Phishing-resistant P-256 / RS256 hardware security keys and biometric authenticators with clone-detection counters.
                 </p>
               </div>
@@ -957,12 +957,12 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                 value={newPasskeyDeviceName}
                 onChange={(e) => setNewPasskeyDeviceName(e.target.value)}
                 placeholder="e.g. YubiKey 5C NFC or Touch ID"
-                className="flex-1 h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 font-medium"
+                className="flex-1 h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 font-medium"
               />
               <button
                 type="submit"
                 disabled={registeringPasskey}
-                className="h-9 px-3.5 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 shrink-0"
+                className="h-9 px-3.5 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold cursor-pointer inline-flex items-center gap-1.5 shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{registeringPasskey ? 'Registering…' : 'Register New Passkey'}</span>
@@ -972,7 +972,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
             {loading ? (
               <div className="h-24 bg-slate-100 rounded-lg animate-pulse" />
             ) : passkeys.length === 0 ? (
-              <div className="p-6 text-center rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-600 font-medium">
+              <div className="p-6 text-center rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-600 font-medium">
                 No passkeys registered yet. Click &ldquo;Register New Passkey&rdquo; above to enroll a hardware key or biometric passkey.
               </div>
             ) : (
@@ -981,12 +981,12 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                   <div key={pk.id} className="p-3.5 bg-white flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-slate-900 truncate">{pk.deviceName}</span>
-                        <span className="px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 font-mono text-[10px] font-bold text-sky-800">
+                        <span className="text-sm font-bold text-slate-900 truncate">{pk.deviceName}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 font-mono text-sm font-bold text-sky-800">
                           Counter: {pk.counter}
                         </span>
                       </div>
-                      <div className="font-mono text-[11px] text-slate-600 truncate mt-0.5">
+                      <div className="font-mono text-sm text-slate-600 truncate mt-0.5">
                         ID: {pk.credentialId} · Transports: {pk.transports.join(', ') || 'internal'}
                       </div>
                     </div>
@@ -994,7 +994,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                       type="button"
                       onClick={() => void handleRevokePasskey(pk.id, pk.deviceName)}
                       aria-label={`Revoke passkey ${pk.deviceName}`}
-                      className="h-8 px-2.5 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-red-700 text-xs font-semibold cursor-pointer inline-flex items-center gap-1 shrink-0"
+                      className="h-8 px-2.5 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-red-700 text-sm font-semibold cursor-pointer inline-flex items-center gap-1 shrink-0"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Revoke</span>
@@ -1010,13 +1010,13 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
               <h2 className="font-display text-base font-bold text-slate-900">
                 Linked OAuth 2.0 Identity Providers
               </h2>
-              <p className="text-xs text-slate-600 font-medium mt-0.5">
+              <p className="text-sm text-slate-600 font-medium mt-0.5">
                 Direct PKCE (S256) identity bindings verified with cryptographic state and OIDC nonce.
               </p>
             </div>
 
             {identityProviders.length === 0 ? (
-              <div className="p-6 text-center rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-600 font-medium">
+              <div className="p-6 text-center rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-600 font-medium">
                 No external OAuth identity providers linked to this user yet. Sign in with Google or Microsoft on the login screen to auto-link your verified corporate email.
               </div>
             ) : (
@@ -1024,12 +1024,12 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                 {identityProviders.map((idp) => (
                   <div key={idp.id} className="p-3.5 bg-white flex items-center justify-between gap-3">
                     <div>
-                      <div className="text-xs font-bold text-slate-900 uppercase font-mono">
+                      <div className="text-sm font-bold text-slate-900 uppercase font-mono">
                         {idp.provider === 'google' ? 'Google Workspace OAuth 2.0' : 'Microsoft Entra ID OIDC'}
                       </div>
-                      <div className="font-mono text-xs text-slate-600 mt-0.5">{idp.email}</div>
+                      <div className="font-mono text-sm text-slate-600 mt-0.5">{idp.email}</div>
                     </div>
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 font-mono text-[10px] font-bold text-emerald-800">
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 font-mono text-sm font-bold text-emerald-800">
                       PKCE Verified
                     </span>
                   </div>

@@ -311,7 +311,7 @@ export function MineruDocumentAiView({
                 <h2 className="font-display text-lg font-bold text-slate-900">
                   Smart Document Scanner &amp; Table Reader
                 </h2>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-100 text-emerald-950 border border-emerald-300">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-100 text-emerald-950 border border-emerald-300">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
                   <span>Automatically reads PDFs &amp; invoices into tables · Temporary files auto-deleted for privacy</span>
                 </span>
@@ -378,13 +378,13 @@ export function MineruDocumentAiView({
                   >
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
-                        <span className={`text-[11px] font-bold px-2 py-0.5 rounded border ${meta.badgeClass}`}>
+                        <span className={`text-xs font-bold px-2 py-0.5 rounded border ${meta.badgeClass}`}>
                           {meta.shortBadge}
                         </span>
                         {active && <Check className="w-4 h-4 text-blue-900 font-bold" />}
                       </div>
                       <h4 className="text-xs font-bold text-slate-900">{meta.label}</h4>
-                      <p className="text-[11px] text-slate-600 mt-1 leading-snug">{meta.description}</p>
+                      <p className="text-xs text-slate-600 mt-1 leading-snug">{meta.description}</p>
                     </div>
                   </button>
                 );
@@ -440,7 +440,7 @@ export function MineruDocumentAiView({
                       ? `Selected: ${uploadedFileMeta.name} (${Math.round(uploadedFileMeta.size / 1024)} KB)`
                       : 'Click to browse or drop document here'}
                   </span>
-                  <span className="text-[11px] text-slate-500 font-mono">
+                  <span className="text-xs text-slate-500 font-mono">
                     Base64 automatically prepared for stateless transmission
                   </span>
                 </div>
@@ -576,10 +576,10 @@ export function MineruDocumentAiView({
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${meta.badgeClass}`}>
+                      <span className={`text-xs font-bold px-2 py-0.5 rounded border ${meta.badgeClass}`}>
                         {meta.shortBadge}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-[10px] font-mono text-emerald-800 font-bold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+                      <span className="inline-flex items-center gap-1 text-xs font-mono text-emerald-800 font-bold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
                         <Lock className="w-2.5 h-2.5" />
                         <span>Purged 0o600</span>
                       </span>
@@ -589,7 +589,7 @@ export function MineruDocumentAiView({
                       {doc.file_name}
                     </div>
 
-                    <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+                    <div className="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-slate-100">
                       <span>By: {doc.uploaded_by_name}</span>
                       <span className="font-mono">{new Date(doc.created_at).toLocaleDateString()}</span>
                     </div>
@@ -609,11 +609,11 @@ export function MineruDocumentAiView({
                         <h4 className="font-display text-sm font-bold text-slate-900">
                           {selectedDoc.file_name}
                         </h4>
-                        <span className={`text-[11px] font-bold px-2 py-0.5 rounded border ${CATEGORY_META[selectedDoc.doc_category]?.badgeClass || 'bg-slate-100'}`}>
+                        <span className={`text-xs font-bold px-2 py-0.5 rounded border ${CATEGORY_META[selectedDoc.doc_category]?.badgeClass || 'bg-slate-100'}`}>
                           {CATEGORY_META[selectedDoc.doc_category]?.label || selectedDoc.doc_category}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-500 mt-0.5 font-mono">
+                      <p className="text-xs text-slate-500 mt-0.5 font-mono">
                         ID: {selectedDoc.id} · Uploaded by {selectedDoc.uploaded_by_name} on {new Date(selectedDoc.created_at).toLocaleString()}
                       </p>
                     </div>
@@ -651,21 +651,21 @@ export function MineruDocumentAiView({
                   {selectedDoc.metadata && (
                     <div className="flex flex-wrap items-center gap-2">
                       {selectedDoc.metadata.parser && (
-                        <span className="px-2.5 py-1 rounded-md text-[11px] font-mono bg-sky-50 text-sky-900 border border-sky-200">
+                        <span className="px-2.5 py-1 rounded-md text-xs font-mono bg-sky-50 text-sky-900 border border-sky-200">
                           Engine: <strong>{String(selectedDoc.metadata.parser)}</strong>
                         </span>
                       )}
                       {selectedDoc.metadata.confidence_score !== undefined && (
-                        <span className="px-2.5 py-1 rounded-md text-[11px] font-mono bg-emerald-50 text-emerald-900 border border-emerald-200">
+                        <span className="px-2.5 py-1 rounded-md text-xs font-mono bg-emerald-50 text-emerald-900 border border-emerald-200">
                           Confidence Score: <strong>{(Number(selectedDoc.metadata.confidence_score) * 100).toFixed(1)}%</strong>
                         </span>
                       )}
                       {selectedDoc.metadata.total_amount !== undefined && (
-                        <span className="px-2.5 py-1 rounded-md text-[11px] font-mono bg-purple-50 text-purple-900 border border-purple-200">
+                        <span className="px-2.5 py-1 rounded-md text-xs font-mono bg-purple-50 text-purple-900 border border-purple-200">
                           Total Extracted: <strong>{formatCurrency(Number(selectedDoc.metadata.total_amount), false, company.currency)}</strong>
                         </span>
                       )}
-                      <span className="px-2.5 py-1 rounded-md text-[11px] font-mono bg-slate-100 text-slate-800 border border-slate-200">
+                      <span className="px-2.5 py-1 rounded-md text-xs font-mono bg-slate-100 text-slate-800 border border-slate-200">
                         Privacy Status: <strong>Temporary Files Purged</strong>
                       </span>
                     </div>
@@ -702,7 +702,7 @@ export function MineruDocumentAiView({
                                 {tableHeaders.map((header) => (
                                   <th
                                     key={header}
-                                    className="px-3.5 py-2.5 font-bold text-slate-800 uppercase tracking-wider text-[11px] whitespace-nowrap"
+                                    className="px-3.5 py-2.5 font-bold text-slate-800 uppercase tracking-wider text-xs whitespace-nowrap"
                                   >
                                     {header.replace(/_/g, ' ')}
                                   </th>

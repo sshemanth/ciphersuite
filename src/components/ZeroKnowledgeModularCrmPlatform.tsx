@@ -39,7 +39,7 @@ export function ZeroKnowledgeModularCrmPlatform() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex antialiased">
+    <div className="app-interface min-h-screen bg-[#F8FAFC] text-[#0F172A] flex antialiased">
       {/* 1. LEFT NAVIGATION RAIL (240px Wide, Crisp Pure White #FFFFFF) */}
       <aside
         className={`fixed inset-y-0 left-0 z-40 w-60 bg-white border-r border-[#E2E8F0] flex flex-col justify-between transition-transform duration-200 lg:translate-x-0 ${
@@ -55,7 +55,7 @@ export function ZeroKnowledgeModularCrmPlatform() {
                 <span className="font-bold text-sm tracking-tight text-slate-900 block leading-tight">
                   CipherSuite
                 </span>
-                <span className="text-[11px] font-medium text-slate-500 truncate block max-w-[130px]">
+                <span className="text-xs font-medium text-slate-500 truncate block max-w-[130px]">
                   Northwind Logistics
                 </span>
               </div>
@@ -67,10 +67,10 @@ export function ZeroKnowledgeModularCrmPlatform() {
             {/* Active Departments Section */}
             <div>
               <div className="px-2 mb-1.5 flex items-center justify-between">
-                <span className="text-[10px] font-mono font-bold tracking-wider uppercase text-slate-400">
+                <span className="text-xs font-mono font-bold tracking-wider uppercase text-slate-400">
                   DEPARTMENTS
                 </span>
-                <span className="font-mono text-[10px] text-slate-400">
+                <span className="font-mono text-xs text-slate-400">
                   {enabledDepartments.length} of 7
                 </span>
               </div>
@@ -116,7 +116,7 @@ export function ZeroKnowledgeModularCrmPlatform() {
             {config.gatingMode === 'lock' && lockedDepartments.length > 0 && (
               <div className="pt-2 border-t border-slate-100">
                 <div className="px-2 mb-1.5 flex items-center justify-between">
-                  <span className="text-[10px] font-mono font-bold tracking-wider uppercase text-slate-400">
+                  <span className="text-xs font-mono font-bold tracking-wider uppercase text-slate-400">
                     LOCKED
                   </span>
                   <Lock className="w-3 h-3 text-slate-400" />
@@ -139,7 +139,7 @@ export function ZeroKnowledgeModularCrmPlatform() {
                         <button
                           type="button"
                           onClick={() => enableDepartment(deptId)}
-                          className="text-[11px] font-semibold text-[#2563EB] hover:underline cursor-pointer"
+                          className="text-xs font-semibold text-[#2563EB] hover:underline cursor-pointer"
                         >
                           Enable
                         </button>
@@ -162,7 +162,7 @@ export function ZeroKnowledgeModularCrmPlatform() {
               <span>Workspace Configurator</span>
             </button>
 
-            <div className="px-3 py-2 flex items-center justify-between text-[11px] font-mono text-slate-400">
+            <div className="px-3 py-2 flex items-center justify-between text-xs font-mono text-slate-400">
               <span>v4.12 Light UI</span>
               <span className="text-emerald-700 font-semibold">• E2EE</span>
             </div>
@@ -248,7 +248,7 @@ export function ZeroKnowledgeModularCrmPlatform() {
                 <span className="font-semibold text-slate-900 block">
                   Priya Raman
                 </span>
-                <span className="text-slate-500 text-[11px] block">
+                <span className="text-slate-500 text-xs block">
                   Head of Operations
                 </span>
               </div>

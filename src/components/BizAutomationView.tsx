@@ -113,13 +113,13 @@ export function BizAutomationView({ userRole }: BizAutomationViewProps) {
           Create a workflow
         </h2>
         {error && (
-          <div role="alert" className="px-3 py-2 rounded bg-[#FEE2E2] text-xs text-[#991B1B]">
+          <div role="alert" className="px-3 py-2 rounded bg-[#FEE2E2] text-sm text-[#991B1B]">
             {error}
           </div>
         )}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div>
-            <label htmlFor="rule-name" className="block text-xs font-semibold text-[#111C2C] mb-1">
+            <label htmlFor="rule-name" className="block text-sm font-semibold text-[#111C2C] mb-1">
               Rule name
             </label>
             <input
@@ -132,14 +132,14 @@ export function BizAutomationView({ userRole }: BizAutomationViewProps) {
             />
           </div>
           <div>
-            <label htmlFor="rule-trigger" className="block text-xs font-semibold text-[#111C2C] mb-1">
+            <label htmlFor="rule-trigger" className="block text-sm font-semibold text-[#111C2C] mb-1">
               Trigger
             </label>
             <select
               id="rule-trigger"
               value={triggerEvent}
               onChange={(e) => setTriggerEvent(e.target.value)}
-              className="w-full h-9 px-3 rounded border border-[#CBD5E1] bg-white text-xs text-[#111C2C]"
+              className="w-full h-9 px-3 rounded border border-[#CBD5E1] bg-white text-sm text-[#111C2C]"
             >
               {Object.entries(TRIGGER_LABELS).map(([k, v]) => (
                 <option key={k} value={k}>
@@ -149,14 +149,14 @@ export function BizAutomationView({ userRole }: BizAutomationViewProps) {
             </select>
           </div>
           <div>
-            <label htmlFor="rule-action" className="block text-xs font-semibold text-[#111C2C] mb-1">
+            <label htmlFor="rule-action" className="block text-sm font-semibold text-[#111C2C] mb-1">
               Action
             </label>
             <select
               id="rule-action"
               value={actionType}
               onChange={(e) => setActionType(e.target.value)}
-              className="w-full h-9 px-3 rounded border border-[#CBD5E1] bg-white text-xs text-[#111C2C]"
+              className="w-full h-9 px-3 rounded border border-[#CBD5E1] bg-white text-sm text-[#111C2C]"
             >
               {Object.entries(ACTION_LABELS).map(([k, v]) => (
                 <option key={k} value={k}>
@@ -166,7 +166,7 @@ export function BizAutomationView({ userRole }: BizAutomationViewProps) {
             </select>
           </div>
           <div>
-            <label htmlFor="rule-target" className="block text-xs font-bold text-slate-900 mb-1">
+            <label htmlFor="rule-target" className="block text-sm font-bold text-slate-900 mb-1">
               Assignee or recipient
             </label>
             <div className="flex gap-2">
@@ -180,7 +180,7 @@ export function BizAutomationView({ userRole }: BizAutomationViewProps) {
               />
               <button
                 type="submit"
-                className="inline-flex items-center gap-1 h-9 px-3.5 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-semibold shrink-0 shadow-xs cursor-pointer"
+                className="inline-flex items-center gap-1 h-9 px-3.5 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold shrink-0 shadow-xs cursor-pointer"
               >
                 <Plus className="w-4 h-4" aria-hidden="true" />
                 <span>Add</span>
@@ -198,13 +198,13 @@ export function BizAutomationView({ userRole }: BizAutomationViewProps) {
               <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
               <h2 className="text-sm font-bold text-slate-900">Distilled Company Brain (Obsidian Vault & Graphify)</h2>
             </div>
-            <p className="text-xs text-slate-700 font-medium mt-1 max-w-xl">
+            <p className="text-sm text-slate-700 font-medium mt-1 max-w-xl">
               Export your approved operational playbooks, departmental SOP policies, and winning win-loss retrospectives as an open-standard Markdown Obsidian Vault with bidirectional <code>[[WikiLinks]]</code>.
             </p>
           </div>
           <a
             href="/api/automation/export-vault"
-            className="inline-flex items-center justify-center gap-2 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-semibold shadow-xs transition-colors shrink-0"
+            className="inline-flex items-center justify-center gap-2 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold shadow-xs transition-colors shrink-0"
           >
             <Download className="w-4 h-4" />
             <span>Export Brain (.zip)</span>
@@ -225,7 +225,7 @@ export function BizAutomationView({ userRole }: BizAutomationViewProps) {
               >
                 <div>
                   <div className="text-sm font-bold text-slate-900">{rule.name}</div>
-                  <div className="text-xs text-slate-700 font-medium mt-0.5">
+                  <div className="text-sm text-slate-700 font-medium mt-0.5">
                     {TRIGGER_LABELS[rule.trigger_event] ?? rule.trigger_event} ·{' '}
                     <span className="font-bold text-sky-800">
                       {ACTION_LABELS[rule.action_type] ?? rule.action_type}
@@ -239,7 +239,7 @@ export function BizAutomationView({ userRole }: BizAutomationViewProps) {
                     type="button"
                     onClick={() => handleToggle(rule)}
                     aria-pressed={Boolean(rule.enabled)}
-                    className={`h-8 px-3 rounded-lg text-xs font-mono font-bold border transition-colors cursor-pointer ${
+                    className={`h-8 px-3 rounded-lg text-sm font-mono font-bold border transition-colors cursor-pointer ${
                       rule.enabled
                         ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
                         : 'bg-slate-100 border-slate-300 text-slate-700'

@@ -911,7 +911,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
             <p className="text-xs font-bold text-slate-900 truncate">
               {att.title}
             </p>
-            <p className="text-[11px] text-slate-500 font-mono">
+            <p className="text-xs text-slate-500 font-mono">
               {att.file_size ? `${Math.round(att.file_size / 1024)} KB` : 'Document'} ·{' '}
               {isPdf ? 'Adobe PDF' : isSheet ? 'Spreadsheet' : 'Data File'}
             </p>
@@ -964,7 +964,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
                     <p className="text-xs font-bold text-slate-900 truncate">
                       {user.fullName}
                     </p>
-                    <p className="text-[11px] text-slate-500 capitalize flex items-center gap-1">
+                    <p className="text-xs text-slate-500 capitalize flex items-center gap-1">
                       <span>{userStatus}</span>
                       <ChevronDown className="w-3 h-3 text-slate-400" />
                     </p>
@@ -1012,7 +1012,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
                 <Search className="w-3.5 h-3.5 text-slate-400" />
                 <span>Jump to...</span>
               </div>
-              <kbd className="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-mono font-semibold text-slate-500 border border-slate-200">
+              <kbd className="px-1.5 py-0.5 rounded bg-slate-100 text-xs font-mono font-semibold text-slate-500 border border-slate-200">
                 ⌘K
               </kbd>
             </button>
@@ -1139,7 +1139,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
                           <div className="flex items-center gap-1.5 shrink-0">
                             {room.unread ? (
                               <span
-                                className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                                className={`px-1.5 py-0.2 rounded-full text-xs font-bold ${
                                   isActive
                                     ? 'bg-white text-indigo-700'
                                     : 'bg-indigo-600 text-white'
@@ -1230,7 +1230,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
                           <div className="flex items-center gap-1.5 shrink-0">
                             {room.unread ? (
                               <span
-                                className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                                className={`px-1.5 py-0.2 rounded-full text-xs font-bold ${
                                   isActive
                                     ? 'bg-white text-indigo-700'
                                     : 'bg-indigo-600 text-white'
@@ -1267,7 +1267,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
         </div>
 
         {/* Live Status Indicator Footer */}
-        <div className="p-3 border-t border-slate-200/80 bg-white/70 flex items-center justify-between text-[11px] text-slate-500 font-mono">
+        <div className="p-3 border-t border-slate-200/80 bg-white/70 flex items-center justify-between text-xs text-slate-500 font-mono">
           <div className="flex items-center gap-1.5">
             <span className={`w-2 h-2 rounded-full ${connected ? 'bg-emerald-500' : 'bg-amber-500'}`} />
             <span className="font-semibold text-slate-700">{connected ? 'Team Chat Connected' : 'Chat Disconnected'}</span>
@@ -1435,16 +1435,16 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
                       <span className="font-bold text-xs text-slate-900">
                         {msg.u.name}
                       </span>
-                      <span className="text-[11px] text-slate-500 font-mono">
+                      <span className="text-xs text-slate-500 font-mono">
                         {formatNotificationTime(msg.ts)}
                       </span>
                       {msg.pinned && (
-                        <span className="flex items-center gap-1 text-[10px] font-semibold text-amber-600 bg-amber-50 px-1.5 py-0.2 rounded border border-amber-200">
+                        <span className="flex items-center gap-1 text-xs font-semibold text-amber-600 bg-amber-50 px-1.5 py-0.2 rounded border border-amber-200">
                           <Pin className="w-2.5 h-2.5" /> Pinned
                         </span>
                       )}
                       {msg.editedAt && (
-                        <span className="text-[10px] text-slate-500 italic">
+                        <span className="text-xs text-slate-500 italic">
                           (edited)
                         </span>
                       )}
@@ -1507,7 +1507,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
                               title={item.usernames.join(', ')}
                             >
                               <span>{emoji}</span>
-                              <span className="text-[11px] font-mono">
+                              <span className="text-xs font-mono">
                                 {item.usernames.length}
                               </span>
                             </button>
@@ -1528,7 +1528,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
                           <span>
                             {msg.tcount} {msg.tcount === 1 ? 'reply' : 'replies'}
                           </span>
-                          <span className="text-[11px] text-slate-500 font-mono font-normal">
+                          <span className="text-xs text-slate-500 font-mono font-normal">
                             Last reply{' '}
                             {msg.tlm
                               ? formatNotificationTime(msg.tlm)
@@ -1689,7 +1689,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
             {/* Mention Suggestions Popover */}
             {mentionSuggestions.length > 0 && (
               <div className="absolute bottom-full left-2 mb-1 w-60 bg-white border border-slate-200 rounded-xl shadow-lg p-1.5 z-40 space-y-0.5">
-                <p className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                <p className="px-2 py-1 text-xs font-bold text-slate-400 uppercase tracking-wider">
                   Mention Team Member
                 </p>
                 {mentionSuggestions.map((mUser, idx) => (
@@ -1709,7 +1709,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
                       )}`}
                     />
                     <span className="font-semibold">{mUser.name}</span>
-                    <span className="text-[11px] text-slate-400 font-mono">
+                    <span className="text-xs text-slate-400 font-mono">
                       @{mUser.username}
                     </span>
                   </button>
@@ -1865,7 +1865,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
                   <span className="font-bold text-xs text-slate-900">
                     {activeThreadParent.u.name}
                   </span>
-                  <span className="text-[10px] text-slate-500 font-mono">
+                  <span className="text-xs text-slate-500 font-mono">
                     {formatNotificationTime(activeThreadParent.ts)}
                   </span>
                 </div>
@@ -1878,7 +1878,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
               <div className="flex-1 overflow-y-auto p-3 space-y-3 scrollbar-thin">
                 <div className="flex items-center gap-2 my-1">
                   <div className="h-[1px] flex-1 bg-slate-200" />
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
                     {threadMessages.length}{' '}
                     {threadMessages.length === 1 ? 'Reply' : 'Replies'}
                   </span>
@@ -1887,7 +1887,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
 
                 {threadMessages.map((reply) => (
                   <div key={reply._id} className="flex gap-2.5 text-xs">
-                    <div className="w-6 h-6 rounded-md bg-indigo-100 text-indigo-700 font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="w-6 h-6 rounded-md bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
                       {reply.u.name.slice(0, 1)}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -1895,7 +1895,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
                         <span className="font-semibold text-slate-900">
                           {reply.u.name}
                         </span>
-                        <span className="text-[10px] text-slate-400 font-mono">
+                        <span className="text-xs text-slate-400 font-mono">
                           {formatNotificationTime(reply.ts)}
                         </span>
                       </div>
@@ -1991,7 +1991,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
                             <button
                               type="button"
                               onClick={() => void handleTogglePin(pMsg)}
-                              className="text-amber-700 hover:text-amber-900 text-[10px] font-bold"
+                              className="text-amber-700 hover:text-amber-900 text-xs font-bold"
                             >
                               Unpin
                             </button>
@@ -2030,7 +2030,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
                       <button
                         type="button"
                         onClick={() => void handleOpenDmWithUser(u)}
-                        className="text-[11px] font-medium text-indigo-600 hover:text-indigo-800"
+                        className="text-xs font-medium text-indigo-600 hover:text-indigo-800"
                       >
                         Message
                       </button>
@@ -2084,7 +2084,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
                 autoFocus
                 className="w-full text-sm text-slate-800 placeholder-slate-400 focus:outline-none"
               />
-              <kbd className="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-mono text-slate-500 border border-slate-200">
+              <kbd className="px-1.5 py-0.5 rounded bg-slate-100 text-xs font-mono text-slate-500 border border-slate-200">
                 ESC
               </kbd>
             </div>
@@ -2124,7 +2124,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
                             {r.t === 'd' ? r.fname || r.name : `# ${r.name}`}
                           </span>
                         </div>
-                        <span className="text-[10px] opacity-70">
+                        <span className="text-xs opacity-70">
                           {r.t === 'd' ? 'Direct Message' : 'Channel'}
                         </span>
                       </button>
@@ -2149,11 +2149,11 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
                             )}`}
                           />
                           <span className="truncate">{u.name}</span>
-                          <span className="text-[10px] opacity-70 font-mono">
+                          <span className="text-xs opacity-70 font-mono">
                             @{u.username}
                           </span>
                         </div>
-                        <span className="text-[10px] opacity-70">Member</span>
+                        <span className="text-xs opacity-70">Member</span>
                       </button>
                     );
                   }
@@ -2227,7 +2227,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
                   <p className="text-xs font-bold text-slate-900">
                     Make Private
                   </p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-slate-500">
                     When private, a channel can only be viewed or joined by invitation.
                   </p>
                 </div>
@@ -2326,7 +2326,7 @@ export const SlackWorkspace: FC<SlackWorkspaceProps> = ({ user, company }) => {
                         <p className="text-xs font-bold text-slate-900 truncate">
                           {targetUser.name}
                         </p>
-                        <p className="text-[11px] text-slate-500 font-mono">
+                        <p className="text-xs text-slate-500 font-mono">
                           @{targetUser.username}
                         </p>
                       </div>
