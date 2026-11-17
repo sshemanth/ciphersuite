@@ -312,9 +312,9 @@
     "semantic_hash": "1460903f1d3eb504108b48abff3714b5"
   },
   "package.json": {
-    "mtime": 1794909705.72215,
-    "seen": 1794912066.1220758,
-    "ast_hash": "3cdf97e81778cd0e337cc2a04f5d55b7",
+    "mtime": 1794916423.5895538,
+    "seen": 1794916499.23229,
+    "ast_hash": "beb38987b344313db538dd5d703e214c",
     "semantic_hash": ""
   },
   "packages/contracts/json-rpc.schema.json": {
@@ -534,9 +534,9 @@
     "semantic_hash": "8b8cf8b7e24925717a0f7eb2e0a505b7"
   },
   "server/app.ts": {
-    "mtime": 1794914013.1191876,
-    "seen": 1794914219.6063108,
-    "ast_hash": "7c3544e1d0a8ebb99a6c66bd85c827fe",
+    "mtime": 1794916225.7075434,
+    "seen": 1794916499.2327192,
+    "ast_hash": "d8bcc5929720ba4603cf2443b1776335",
     "semantic_hash": ""
   },
   "server/assistant.ts": {
@@ -570,9 +570,9 @@
     "semantic_hash": "9fb54fb82c5b8eb59054c495fd628434"
   },
   "server/db.ts": {
-    "mtime": 1794909689.3558857,
-    "seen": 1794912066.122516,
-    "ast_hash": "dd3a8669c83cc38019d5c4ed29ec64e6",
+    "mtime": 1794916155.566072,
+    "seen": 1794916499.232841,
+    "ast_hash": "7768ae0fc7ae4122da8b404bae957455",
     "semantic_hash": ""
   },
   "server/dialogue.test.ts": {
@@ -804,10 +804,10 @@
     "semantic_hash": "c1a1c20352a3f16deef39f8d8b50b3bd"
   },
   "server/vaultExporter.ts": {
-    "mtime": 1794735413.8713167,
-    "seen": 1794805549.1543272,
-    "ast_hash": "9ab449738ef3cea0012f9e969b0f2fff",
-    "semantic_hash": "9ab449738ef3cea0012f9e969b0f2fff"
+    "mtime": 1794915892.4447768,
+    "seen": 1794916499.233591,
+    "ast_hash": "821f1efe27012ff5241722b733868c67",
+    "semantic_hash": ""
   },
   "services/graph/package.json": {
     "mtime": 1794800371.666438,
@@ -1086,9 +1086,9 @@
     "semantic_hash": ""
   },
   "src/components/BizSidebar.tsx": {
-    "mtime": 1794909689.36095,
-    "seen": 1794912066.123455,
-    "ast_hash": "6d497505fe459408662998aceeafc554",
+    "mtime": 1794915958.958131,
+    "seen": 1794916499.234157,
+    "ast_hash": "c074cdd6f9a5b09318b5f5ba4c8e3b97",
     "semantic_hash": ""
   },
   "src/components/BizStatusBadge.tsx": {
@@ -1692,15 +1692,15 @@
     "semantic_hash": ""
   },
   "server/authAndChannels.ts": {
-    "mtime": 1794909689.3554354,
-    "seen": 1794912066.122495,
-    "ast_hash": "425e6d57cbf139b172d1f17d969101b3",
+    "mtime": 1794915724.5253098,
+    "seen": 1794916499.232741,
+    "ast_hash": "32360ef46a0a830fc42b6c67db01c745",
     "semantic_hash": ""
   },
   "server/authChannelsSpam.test.ts": {
-    "mtime": 1794909689.3556828,
-    "seen": 1794912066.122495,
-    "ast_hash": "9802a0493bdb319b41518bab45d636e2",
+    "mtime": 1794915779.3243146,
+    "seen": 1794916499.2327418,
+    "ast_hash": "19b839db4fcc288e8c856eada306d5b5",
     "semantic_hash": ""
   },
   "server/emailSpamGuard.ts": {
@@ -1734,9 +1734,9 @@
     "semantic_hash": ""
   },
   "server/invoicing/auditTrail.ts": {
-    "mtime": 1794913994.6814642,
-    "seen": 1794914219.606826,
-    "ast_hash": "778d5ef5a78ff3897083ebba0aae70ea",
+    "mtime": 1794916455.23038,
+    "seen": 1794916499.2333639,
+    "ast_hash": "4f2794d54ad4cfbe4540f7e34ee87026",
     "semantic_hash": ""
   },
   "server/invoicing/cryptoSigner.ts": {
@@ -1746,15 +1746,15 @@
     "semantic_hash": ""
   },
   "server/invoicing/invoicingEngine.ts": {
-    "mtime": 1794914116.553441,
-    "seen": 1794914219.606839,
-    "ast_hash": "ff9f9c1ab04499361785df71f777cf72",
+    "mtime": 1794916462.778247,
+    "seen": 1794916499.233378,
+    "ast_hash": "ed8c5ce585a97fb948054758378b996b",
     "semantic_hash": ""
   },
   "server/invoicing/invoicingRoutes.ts": {
-    "mtime": 1794914184.140246,
-    "seen": 1794914219.606839,
-    "ast_hash": "db039d82482039f3dd7b2f6ff2d4997a",
+    "mtime": 1794916126.619084,
+    "seen": 1794916499.2333791,
+    "ast_hash": "99a358599ee1f0d2f1c7bcb6bd5c0865",
     "semantic_hash": ""
   },
   "server/invoicing/invoicingSchema.ts": {
@@ -1806,9 +1806,9 @@
     "semantic_hash": ""
   },
   "server/dekaeMil/dekaeRoutes.ts": {
-    "mtime": 1794909689.3566613,
-    "seen": 1794912066.122519,
-    "ast_hash": "2e1186d16e486372889fdb4fcc66bcf9",
+    "mtime": 1794915827.0417526,
+    "seen": 1794916499.232893,
+    "ast_hash": "94b350b993622b099a228a01824472bd",
     "semantic_hash": ""
   },
   "server/dekaeMil/invariantSolver.ts": {
@@ -1896,9 +1896,9 @@
     "semantic_hash": ""
   },
   "src/components/WorkspaceConfiguratorModal.tsx": {
-    "mtime": 1794909689.3647568,
-    "seen": 1794912066.123552,
-    "ast_hash": "91601a93ce9664bb8c275e9759847c55",
+    "mtime": 1794916003.2520134,
+    "seen": 1794916499.2343838,
+    "ast_hash": "b86d06b49e57647b0d9a1016253e2d0d",
     "semantic_hash": ""
   },
   "src/components/WorkspaceUI.tsx": {
@@ -1908,9 +1908,9 @@
     "semantic_hash": ""
   },
   "src/components/ZeroKnowledgeModularCrmPlatform.tsx": {
-    "mtime": 1794909689.3649662,
-    "seen": 1794912066.123553,
-    "ast_hash": "a3ced229673411edf508469662817973",
+    "mtime": 1794916018.0415568,
+    "seen": 1794916499.2343948,
+    "ast_hash": "36751b4d17ed809460e96dd829378257",
     "semantic_hash": ""
   },
   "src/config/workspacePresentation.ts": {
@@ -1998,9 +1998,9 @@
     "semantic_hash": ""
   },
   "src/components/SlackWorkspace.tsx": {
-    "mtime": 1794909689.364285,
-    "seen": 1794912066.123551,
-    "ast_hash": "6cd8c8c420936d3cd59f2427e7f40ae7",
+    "mtime": 1794915938.0194085,
+    "seen": 1794916499.234383,
+    "ast_hash": "72ed9b67bbaef0d177ffa2d4cda8d2b6",
     "semantic_hash": ""
   },
   "src/utils/rocketChatFullClient.ts": {
@@ -2025,6 +2025,12 @@
     "mtime": 1794909689.2817106,
     "seen": 1794912066.123654,
     "ast_hash": "bfd38e6ca9ac76cdf974c658b4c0456f",
+    "semantic_hash": ""
+  },
+  "server/securityRemediation32.test.ts": {
+    "mtime": 1794916402.2759173,
+    "seen": 1794916499.233556,
+    "ast_hash": "984397394b32a795820bbdd9460fb1c8",
     "semantic_hash": ""
   }
 }

@@ -418,29 +418,33 @@ export function GSTInvoiceWorkspace({
 
   return createPortal(
     <div
-      className="gst-workspace fixed inset-0 z-[100] overflow-y-auto bg-slate-950/70 backdrop-blur-xs px-3 sm:px-6 pt-10 sm:pt-14 pb-24 flex justify-center items-start"
+      className="gst-workspace fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 overflow-hidden"
       role="dialog"
       aria-modal="true"
       aria-labelledby="gst-workspace-title"
-      onClick={onClose}
     >
       <div
-        className={`gst-workspace-shell relative mx-auto w-full ${mode === 'preview' ? 'max-w-[240mm]' : 'max-w-5xl'} rounded-2xl bg-slate-50 shadow-2xl border border-slate-200 overflow-hidden mt-2 sm:mt-4 mb-16`}
+        className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs transition-opacity"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+      <div
+        className={`gst-workspace-shell relative z-10 mx-auto w-full ${mode === 'preview' ? 'max-w-[240mm]' : 'max-w-5xl'} max-h-[92vh] flex flex-col rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="gst-ui-chrome sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-6 py-4.5 shadow-xs">
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-800 shadow-2xs">
+        <header className="gst-ui-chrome shrink-0 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 sm:px-6 py-4 shadow-xs">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-800 shadow-2xs">
               <FileText className="h-5 w-5" aria-hidden="true" />
             </div>
-            <div>
-              <h2 id="gst-workspace-title" className="font-display text-lg font-bold text-slate-950">
+            <div className="min-w-0">
+              <h2 id="gst-workspace-title" className="font-display text-base sm:text-lg font-bold text-slate-950 truncate">
                 {mode === 'profile' ? 'Company GST profile' : mode === 'preview' ? 'GST invoice preview' : 'GST invoice details'}
               </h2>
-              <p className="text-xs text-slate-600 font-medium">{invoice.invoice_number} · IRP submission is not enabled</p>
+              <p className="text-xs text-slate-600 font-medium truncate">{invoice.invoice_number} · IRP submission is not enabled</p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             {mode === 'invoice' && (
               <button
                 type="button"
@@ -481,15 +485,16 @@ export function GSTInvoiceWorkspace({
               type="button"
               onClick={onClose}
               aria-label="Close GST invoice editor"
-              className="rounded-xl p-2.5 text-slate-500 hover:bg-slate-100 hover:text-slate-950 transition-colors cursor-pointer"
+              className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-950 transition-colors cursor-pointer"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
         </header>
 
+        <div className="flex-1 overflow-y-auto bg-slate-50 min-h-0">
         {error && (
-          <div role="alert" className="gst-ui-chrome mx-6 mt-4 flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 shadow-2xs">
+          <div role="alert" className="gst-ui-chrome mx-5 sm:mx-6 mt-4 flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 shadow-2xs">
             <span>{error}</span>
             <button
               type="button"
@@ -500,7 +505,7 @@ export function GSTInvoiceWorkspace({
             </button>
           </div>
         )}
-        {notice && <div className="gst-ui-chrome mx-6 mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 shadow-2xs">{notice}</div>}
+        {notice && <div className="gst-ui-chrome mx-5 sm:mx-6 mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 shadow-2xs">{notice}</div>}
 
         {loading || !details ? (
           <div className="gst-ui-chrome p-10 text-center text-sm text-slate-600">{loading ? 'Loading company GST profile and invoice…' : 'Invoice data is unavailable.'}</div>
@@ -673,6 +678,7 @@ export function GSTInvoiceWorkspace({
             title={docTitle[details.documentType]}
           />
         )}
+        </div>
       </div>
     </div>,
     document.body
