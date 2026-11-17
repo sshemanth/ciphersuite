@@ -2,7 +2,9 @@ import type { Express, Request, Response, RequestHandler } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import {
   createInvoice,
+  generatePortalToken,
   verifyPortalToken,
+  revokePortalToken,
   onDealClosedWon,
   createPaymentIntent,
   recordPaymentSettlement,
@@ -24,14 +26,15 @@ export function registerInvoicingRoutes(
   app: Express,
   db: DatabaseSync,
   requireAuth: RequestHandler,
-  requireManagerOrAdmin: RequestHandler
+  requireManagerOrAdmin: RequestHandler,
+  requireFinance: RequestHandler
 ) {
   // ==========================================
-  // INTERNAL AUTHENTICATED INVOICING APIS
+  // INTERNAL AUTHENTICATED INVOICING APIS (Finance Entitled)
   // ==========================================
 
   // 1. List Invoices with enriched summary
-  app.get('/api/invoicing/invoices', requireAuth, (req: Request, res: Response) => {
+  app.get('/api/invoicing/invoices', requireAuth, requireFinance, (req: Request, res: Response) => {
     try {
       const companyId = req.auth!.company.id;
       const rows = db
@@ -615,9 +618,16 @@ export function registerInvoicingRoutes(
         return;
       }
 
+      // Reject empty payment attempts without token or intent
+      if (!paymentMethodToken && !req.body?.paymentIntentId) {
+        res.status(400).json({ error: 'Valid payment method token or payment intent required.' });
+        return;
+      }
+
       const settlement = recordPaymentSettlement(db, {
         invoiceId,
         companyId,
+        paymentIntentId: req.body?.paymentIntentId || (paymentMethodToken ? `pi_${paymentMethodToken}` : undefined),
         paymentMethodType: paymentMethodToken ? `tokenized_${paymentProvider || 'card'}` : 'client_portal_instant_transfer',
         actorUserId: 'CLIENT_SELF_SERVICE',
         ipAddress: getIp(req),

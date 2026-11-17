@@ -521,6 +521,29 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
     });
   };
 
+  const handleDownloadInvoice = async (row: Record<string, unknown>, e?: React.MouseEvent) => {
+    if (e) e.preventDefault();
+    let token = typeof row.public_token === 'string' && row.public_token ? row.public_token : null;
+    if (!token && row.id) {
+      try {
+        const res = await apiRequest<{ token: string }>(`/api/invoicing/invoices/${encodeURIComponent(String(row.id))}/share-link`, {
+          method: 'POST',
+        });
+        if (res?.token) {
+          token = res.token;
+          row.public_token = res.token;
+        }
+      } catch {
+        await fetchRows();
+      }
+    }
+    if (token) {
+      window.open(`/portal/invoice/${token}`, '_blank', 'noopener,noreferrer');
+    } else {
+      openGstInvoice(row);
+    }
+  };
+
   if (!mod || !activeEntity) return null;
   const isGstInvoiceEntity = moduleKey === 'finance' && activeEntity.key === 'invoices';
   const moneyColumn = activeEntity.columns.find(column => column.key === 'total_amount') || activeEntity.columns.find(column => column.format === 'currency');
@@ -964,23 +987,16 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                             )}
                             {moduleKey === 'finance' && activeEntityKey === 'invoices' && (
                               <div className="inline-flex items-center gap-1">
-                                <a
-                                  href={typeof row.public_token === 'string' && row.public_token ? `/portal/invoice/${row.public_token}` : '#'}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  onClick={(e) => {
-                                    if (!row.public_token) {
-                                      e.preventDefault();
-                                      openGstInvoice(row);
-                                    }
-                                  }}
+                                <button
+                                  type="button"
+                                  onClick={(e) => void handleDownloadInvoice(row, e)}
                                   aria-label={`Download Invoice ${String(row.invoice_number ?? '')}`}
                                   title="Download / Print Official Signed Invoice PDF"
                                   className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs font-bold text-indigo-700 shadow-2xs transition-colors cursor-pointer"
                                 >
                                   <Download className="w-3.5 h-3.5 text-indigo-600" aria-hidden="true" />
                                   <span>Download</span>
-                                </a>
+                                </button>
                                 {typeof row.public_token === 'string' && Boolean(row.public_token) && (
                                   <a
                                     href={`/api/portal/invoices/${row.public_token}/ubl`}
@@ -1082,23 +1098,16 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                           </button>
                         )}
                         {moduleKey === 'finance' && activeEntityKey === 'invoices' && (
-                          <a
-                            href={typeof row.public_token === 'string' && row.public_token ? `/portal/invoice/${row.public_token}` : '#'}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => {
-                              if (!row.public_token) {
-                                e.preventDefault();
-                                openGstInvoice(row);
-                              }
-                            }}
+                          <button
+                            type="button"
+                            onClick={(e) => void handleDownloadInvoice(row, e)}
                             aria-label={`Download Invoice ${String(row.invoice_number ?? '')}`}
                             title="Download / Print Official Signed Invoice PDF"
                             className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs font-bold text-indigo-700 shadow-2xs transition-colors cursor-pointer"
                           >
                             <Download className="w-3.5 h-3.5 text-indigo-600" aria-hidden="true" />
                             <span>Download</span>
-                          </a>
+                          </button>
                         )}
                         {activeEntity.allowEdit && (
                           <button

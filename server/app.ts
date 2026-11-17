@@ -359,9 +359,8 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     res.setHeader('X-DNS-Prefetch-Control', 'off');
     res.setHeader('X-Frame-Options', 'DENY');
-    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-    res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
-    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     const production = process.env.NODE_ENV === 'production';
     const strictCsp = production && process.env.CSP_STRICT === '1';
@@ -5489,7 +5488,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     }
   );
 
-  registerInvoicingRoutes(app, db, requireAuth, requireManagerOrAdmin);
+  registerInvoicingRoutes(app, db, requireAuth, requireManagerOrAdmin, requireModule('finance'));
   registerDekaeMilRoutes(app, db);
 
   app.use((err: any, _req: Request, res: Response, next: NextFunction) => {

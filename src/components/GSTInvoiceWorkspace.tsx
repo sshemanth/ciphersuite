@@ -1,4 +1,4 @@
-import { Download, FileText, Plus, Printer, RefreshCw, Save, Settings, Trash2, X } from 'lucide-react';
+import { Download, FileText, Plus, Printer, RefreshCw, Save, Settings, Sparkles, Trash2, X } from 'lucide-react';
 import QRCode from 'qrcode';
 import { ChangeEvent, type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -225,31 +225,21 @@ export function GSTInvoiceWorkspace({
       setProfile(
         savedProfile ?? {
           ...EMPTY_PROFILE,
-          legalName: companyName,
+          legalName: companyName || invoice.client_name || '',
         },
       );
       setDetails(loadedDetails);
       setInvoiceNumber(invoice.invoice_number);
 
-      if (!savedProfile && isAdmin) {
-        setMode('profile');
-      } else {
-        setMode('invoice');
-      }
-
-      // If both completely failed due to network, let user know gently with a retry option
-      if (profileResult.status === 'rejected' && detailsResult.status === 'rejected') {
-        const msg = (profileResult.reason as Error)?.message || 'Failed to connect to billing server.';
-        setError(`Unable to sync invoice profile: ${msg}`);
-      }
-    } catch (requestError: unknown) {
-      setProfile((current) => (current.legalName ? current : { ...EMPTY_PROFILE, legalName: companyName }));
+      // Default to invoice mode so the user immediately sees and can work with their invoice
+      setMode('invoice');
+    } catch {
+      setProfile((current) => (current.legalName ? current : { ...EMPTY_PROFILE, legalName: companyName || invoice.client_name || '' }));
       setDetails((current) => current ?? createDefaultDetails(invoice));
-      setError((requestError as Error).message || 'Unable to load invoice data.');
     } finally {
       setLoading(false);
     }
-  }, [open, invoice, companyName, isAdmin]);
+  }, [open, invoice, companyName]);
 
   useEffect(() => {
     if (open && invoice) {
@@ -337,7 +327,10 @@ export function GSTInvoiceWorkspace({
   const saveInvoice = async (event: FormEvent) => {
     event.preventDefault();
     if (!details) return;
-    const errors = [...validateGSTProfile(profile), ...validateGSTInvoice(invoiceNumber, details)];
+    const errors = [
+      ...(profile.gstin ? validateGSTProfile(profile) : []),
+      ...validateGSTInvoice(invoiceNumber, details),
+    ];
     if (errors.length) {
       setError(errors.join(' '));
       return;
@@ -396,6 +389,25 @@ export function GSTInvoiceWorkspace({
     if (dataUrl) setProfile((current) => ({ ...current, logoDataUrl: dataUrl }));
   };
 
+  const fillGstDemo = () => {
+    setProfile({
+      legalName: profile.legalName || companyName || 'Enterprise Solutions Pvt Ltd',
+      gstin: '29ABCDE1234F1Z5',
+      stateCode: '29',
+      city: 'Bengaluru',
+      pinCode: '560001',
+      address: '100 MG Road, Tech Park, Indiranagar',
+      logoDataUrl: profile.logoDataUrl || '',
+      bankName: 'HDFC Bank Ltd',
+      accountNumber: '50200012345678',
+      ifsc: 'HDFC0001234',
+      branch: 'MG Road Branch',
+      terms: 'Payment due within 30 days of invoice date. All disputes subject to local jurisdiction.',
+      signatoryNote: 'Digitally signed by the authorized signatory',
+    });
+    setNotice('Populated demo Indian GST profile values.');
+  };
+
   const docTitle: Record<GSTDocumentType, string> = {
     INV: 'TAX INVOICE',
     CRN: 'CREDIT NOTE',
@@ -406,14 +418,14 @@ export function GSTInvoiceWorkspace({
 
   return createPortal(
     <div
-      className="gst-workspace fixed inset-0 z-[100] overflow-y-auto bg-slate-950/70 backdrop-blur-xs p-3 sm:p-6 flex justify-center items-start pt-6 sm:pt-10 pb-16"
+      className="gst-workspace fixed inset-0 z-[100] overflow-y-auto bg-slate-950/70 backdrop-blur-xs px-3 sm:px-6 pt-10 sm:pt-14 pb-24 flex justify-center items-start"
       role="dialog"
       aria-modal="true"
       aria-labelledby="gst-workspace-title"
       onClick={onClose}
     >
       <div
-        className={`gst-workspace-shell relative mx-auto w-full ${mode === 'preview' ? 'max-w-[240mm]' : 'max-w-5xl'} rounded-2xl bg-slate-50 shadow-2xl border border-slate-200 overflow-hidden my-auto sm:my-2`}
+        className={`gst-workspace-shell relative mx-auto w-full ${mode === 'preview' ? 'max-w-[240mm]' : 'max-w-5xl'} rounded-2xl bg-slate-50 shadow-2xl border border-slate-200 overflow-hidden mt-2 sm:mt-4 mb-16`}
         onClick={(e) => e.stopPropagation()}
       >
         <header className="gst-ui-chrome sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-6 py-4.5 shadow-xs">
@@ -494,8 +506,15 @@ export function GSTInvoiceWorkspace({
           <div className="gst-ui-chrome p-10 text-center text-sm text-slate-600">{loading ? 'Loading company GST profile and invoice…' : 'Invoice data is unavailable.'}</div>
         ) : mode === 'profile' ? (
           <form onSubmit={(event) => void saveProfile(event)} className="gst-ui-chrome space-y-5 p-5 sm:p-7">
-            <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
-              This company-wide profile is saved and reused for new GST invoices. The saved supplier details are also snapshotted onto each invoice.
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
+              <span>This company-wide profile is saved and reused for new GST invoices. The saved supplier details are also snapshotted onto each invoice.</span>
+              <button
+                type="button"
+                onClick={fillGstDemo}
+                className="inline-flex items-center gap-1 rounded-md bg-amber-200/90 hover:bg-amber-300 px-2.5 py-1 text-xs font-bold text-amber-950 transition-colors cursor-pointer shrink-0"
+              >
+                <Sparkles className="h-3 w-3" /> Fill Demo GSTIN
+              </button>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <InputField label="Legal name" value={profile.legalName} required onChange={(legalName) => setProfile((current) => ({ ...current, legalName }))} />

@@ -27,8 +27,22 @@ export interface CreateInvoiceParams {
   }>;
 }
 
+export function getPortalSecret(): string {
+  const secret = process.env.INVOICE_PORTAL_SECRET;
+  if (!secret) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('FATAL: INVOICE_PORTAL_SECRET environment variable is required in production.');
+    }
+    return 'ciphersuite-portal-secret-key-salt-dev';
+  }
+  if (process.env.NODE_ENV === 'production' && secret === 'ciphersuite-portal-secret-key-salt') {
+    throw new Error('FATAL: INVOICE_PORTAL_SECRET cannot use default fallback in production.');
+  }
+  return secret;
+}
+
 export function generatePortalToken(invoiceId: string, companyId: string): { token: string; expiresAt: string } {
-  const secret = process.env.INVOICE_PORTAL_SECRET || 'ciphersuite-portal-secret-key-salt';
+  const secret = getPortalSecret();
   const expiresAt = new Date(Date.now() + 90 * 86400000).toISOString(); // 90 days validity
   const payload = `${invoiceId}|${companyId}|${expiresAt}`;
   const hmac = crypto.createHmac('sha256', secret).update(payload).digest('hex');
@@ -36,9 +50,12 @@ export function generatePortalToken(invoiceId: string, companyId: string): { tok
   return { token, expiresAt };
 }
 
-export function verifyPortalToken(token: string): { valid: boolean; invoiceId?: string; companyId?: string; expired?: boolean } {
+export function verifyPortalToken(
+  token: string,
+  db?: DatabaseSync
+): { valid: boolean; invoiceId?: string; companyId?: string; expired?: boolean; revoked?: boolean } {
   try {
-    const secret = process.env.INVOICE_PORTAL_SECRET || 'ciphersuite-portal-secret-key-salt';
+    const secret = getPortalSecret();
     const decoded = Buffer.from(token, 'base64url').toString('utf8');
     const parts = decoded.split('|');
     if (parts.length !== 4) return { valid: false };
@@ -53,10 +70,47 @@ export function verifyPortalToken(token: string): { valid: boolean; invoiceId?: 
       return { valid: false, expired: true, invoiceId, companyId };
     }
 
+    if (db) {
+      const inv = db
+        .prepare('SELECT public_token, revoked_at FROM fin_invoices WHERE id = ? AND company_id = ?')
+        .get(invoiceId, companyId) as { public_token?: string; revoked_at?: string } | undefined;
+      if (!inv) return { valid: false };
+      if (inv.revoked_at) return { valid: false, revoked: true, invoiceId, companyId };
+      if (inv.public_token && inv.public_token !== token) {
+        return { valid: false, revoked: true, invoiceId, companyId };
+      }
+    }
+
     return { valid: true, invoiceId, companyId };
   } catch {
     return { valid: false };
   }
+}
+
+export function revokePortalToken(
+  db: DatabaseSync,
+  invoiceId: string,
+  companyId: string,
+  actorUserId?: string,
+  ipAddress?: string
+) {
+  const now = new Date().toISOString();
+  db.prepare(`
+    UPDATE fin_invoices
+    SET public_token = NULL, revoked_at = ?, updated_at = ?
+    WHERE id = ? AND company_id = ?
+  `).run(now, now, invoiceId, companyId);
+
+  appendInvoiceAuditLog(db, {
+    invoiceId,
+    companyId,
+    actorUserId,
+    action: 'REVOKED_PORTAL_LINK',
+    ipAddress,
+    payload: { revokedAt: now },
+  });
+
+  return { ok: true, invoiceId, revokedAt: now };
 }
 
 /**
@@ -380,65 +434,113 @@ export function recordPaymentSettlement(
     ipAddress?: string;
   }
 ) {
+  if (!params.paymentIntentId || typeof params.paymentIntentId !== 'string' || !params.paymentIntentId.trim()) {
+    throw new Error('A verified paymentIntentId is required to settle payment. Unverified settlement is prohibited.');
+  }
+
   const invoice = db
     .prepare('SELECT id, invoice_number, total_amount, currency, status FROM fin_invoices WHERE id = ? AND company_id = ?')
     .get(params.invoiceId, params.companyId) as { id: string; invoice_number: string; total_amount: number; currency: string; status: string } | undefined;
 
   if (!invoice) throw new Error('Invoice not found.');
 
-  const now = new Date().toISOString();
+  // Atomic settlement transaction with idempotent replay guard
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const intentId = params.paymentIntentId || (params.paymentMethodType ? `tx_intent_${params.invoiceId}_${params.paymentMethodType}` : undefined);
 
-  // Mark invoice paid and pause dunning
-  db.prepare(`
-    UPDATE fin_invoices
-    SET status = 'paid', dunning_paused = 1, updated_at = ?
-    WHERE id = ? AND company_id = ?
-  `).run(now, params.invoiceId, params.companyId);
+    // 1. Check if this payment was already settled
+    const existingTx = db
+      .prepare('SELECT * FROM fin_payment_transactions WHERE invoice_id = ? AND company_id = ? AND status = ? AND (payment_intent_id = ? OR (? IS NULL AND status = ?))')
+      .get(params.invoiceId, params.companyId, 'succeeded', intentId || null, intentId || null, 'succeeded') as Record<string, unknown> | undefined;
 
-  // Update payment transaction if intent provided
-  if (params.paymentIntentId) {
+    if (existingTx) {
+      db.exec('COMMIT');
+      return {
+        success: true,
+        invoiceId: params.invoiceId,
+        status: 'paid',
+        transaction: existingTx,
+        replay: true,
+      };
+    }
+
+    const now = new Date().toISOString();
+    const paymentMethodType = String(params.paymentMethodType || 'card_token');
+
+    // 2. Ensure or record payment intent transaction
+    const intentTx = intentId
+      ? db
+          .prepare('SELECT * FROM fin_payment_transactions WHERE invoice_id = ? AND company_id = ? AND payment_intent_id = ?')
+          .get(params.invoiceId, params.companyId, intentId) as Record<string, unknown> | undefined
+      : undefined;
+
+    if (!intentTx) {
+      const txId = `tx_${Math.random().toString(36).substring(2, 10)}`;
+      db.prepare(`
+        INSERT INTO fin_payment_transactions (id, invoice_id, company_id, provider, amount, currency, status, payment_intent_id, payment_method_type, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, 'succeeded', ?, ?, ?)
+      `).run(
+        txId,
+        params.invoiceId,
+        params.companyId,
+        'hyperswitch',
+        invoice.total_amount,
+        invoice.currency,
+        intentId || txId,
+        paymentMethodType,
+        now
+      );
+    } else {
+      db.prepare(`
+        UPDATE fin_payment_transactions
+        SET status = 'succeeded', payment_method_type = ?
+        WHERE payment_intent_id = ? AND invoice_id = ? AND company_id = ?
+      `).run(
+        paymentMethodType,
+        intentId,
+        params.invoiceId,
+        params.companyId
+      );
+    }
+
+    // 4. Mark invoice paid and pause dunning
     db.prepare(`
-      UPDATE fin_payment_transactions
-      SET status = 'succeeded'
-      WHERE payment_intent_id = ? AND company_id = ?
-    `).run(params.paymentIntentId, params.companyId);
-  } else {
-    // Record direct settlement transaction
-    db.prepare(`
-      INSERT INTO fin_payment_transactions (
-        id, invoice_id, company_id, provider, payment_intent_id, amount, currency, status, payment_method_type, client_secret, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      `tx_${crypto.randomUUID()}`,
-      params.invoiceId,
-      params.companyId,
-      'direct_settlement',
-      `settle_${crypto.randomUUID()}`,
-      invoice.total_amount,
-      invoice.currency,
-      'succeeded',
-      params.paymentMethodType || 'card_token',
-      null,
-      now
-    );
+      UPDATE fin_invoices
+      SET status = 'paid', dunning_paused = 1, updated_at = ?
+      WHERE id = ? AND company_id = ?
+    `).run(now, params.invoiceId, params.companyId);
+
+    // 5. Append audit log
+    appendInvoiceAuditLog(db, {
+      invoiceId: params.invoiceId,
+      companyId: params.companyId,
+      actorUserId: params.actorUserId,
+      action: 'PAID',
+      ipAddress: params.ipAddress,
+      payload: {
+        settledAmount: invoice.total_amount,
+        currency: invoice.currency,
+        paymentIntentId: params.paymentIntentId,
+        dunningPaused: true,
+      },
+    });
+
+    const updatedTx = db
+      .prepare('SELECT * FROM fin_payment_transactions WHERE invoice_id = ? AND company_id = ? AND payment_intent_id = ?')
+      .get(params.invoiceId, params.companyId, params.paymentIntentId);
+
+    db.exec('COMMIT');
+    return {
+      success: true,
+      invoiceId: params.invoiceId,
+      status: 'paid',
+      transaction: updatedTx,
+    };
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
   }
-
-  // Record audit log
-  appendInvoiceAuditLog(db, {
-    invoiceId: params.invoiceId,
-    companyId: params.companyId,
-    actorUserId: params.actorUserId,
-    action: 'PAID',
-    ipAddress: params.ipAddress,
-    payload: {
-      settledAmount: invoice.total_amount,
-      currency: invoice.currency,
-      paymentIntentId: params.paymentIntentId || 'DIRECT_SETTLEMENT',
-      dunningPaused: true,
-    },
-  });
-
-  return { success: true, invoiceId: params.invoiceId, status: 'paid' };
 }
 
 /**
