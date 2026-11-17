@@ -28,10 +28,10 @@ export interface CreateInvoiceParams {
 }
 
 export function getPortalSecret(): string {
-  const secret = process.env.INVOICE_PORTAL_SECRET;
+  const secret = process.env.INVOICE_PORTAL_SECRET || process.env.ENCRYPTION_KEY;
   if (!secret) {
     if (process.env.NODE_ENV === 'production') {
-      throw new Error('FATAL: INVOICE_PORTAL_SECRET environment variable is required in production.');
+      throw new Error('FATAL: INVOICE_PORTAL_SECRET or ENCRYPTION_KEY environment variable is required in production.');
     }
     return 'ciphersuite-portal-secret-key-salt-dev';
   }
