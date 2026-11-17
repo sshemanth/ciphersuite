@@ -251,7 +251,7 @@ export function GSTInvoiceWorkspace({
       margin: 1,
       width: 176,
     })
-      .then((dataUrl) => {
+      .then((dataUrl: string) => {
         if (active) setQrDataUrl(dataUrl);
       })
       .catch((qrError: unknown) => {
