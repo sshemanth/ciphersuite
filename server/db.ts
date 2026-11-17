@@ -480,6 +480,30 @@ export function initializeSchema(db: DatabaseSync): void {
       created_at TEXT NOT NULL
     );
 
+    try {
+      const sqlRow = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'auth_challenges'").get() as { sql: string } | undefined;
+      if (sqlRow && !sqlRow.sql.includes('password_reset')) {
+        db.exec(`
+          CREATE TABLE auth_challenges_new (
+            id TEXT PRIMARY KEY,
+            challenge TEXT NOT NULL UNIQUE,
+            flow_type TEXT NOT NULL CHECK (flow_type IN ('oauth_google', 'oauth_microsoft', 'webauthn_register', 'webauthn_login', 'password_reset')),
+            code_verifier TEXT NOT NULL DEFAULT '',
+            nonce TEXT NOT NULL DEFAULT '',
+            user_id TEXT NOT NULL DEFAULT '',
+            metadata_json TEXT NOT NULL DEFAULT '{}',
+            expires_at TEXT NOT NULL,
+            created_at TEXT NOT NULL
+          );
+          INSERT OR IGNORE INTO auth_challenges_new SELECT id, challenge, flow_type, code_verifier, nonce, user_id, metadata_json, expires_at, created_at FROM auth_challenges;
+          DROP TABLE auth_challenges;
+          ALTER TABLE auth_challenges_new RENAME TO auth_challenges;
+        `);
+      }
+    } catch {
+      // Non-fatal
+    }
+
     CREATE TABLE IF NOT EXISTS integration_connections (
       id TEXT PRIMARY KEY,
       tenant_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
