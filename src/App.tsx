@@ -307,6 +307,9 @@ function BusinessApp() {
             setSurface('landing');
           }}
           onLogout={handleLogout}
+          onUpdateCompany={(patch) =>
+            setSession((prev) => (prev ? { ...prev, company: { ...prev.company, ...patch } } : prev))
+          }
         />
 
         {/* Desktop Fixed Sidebar Spacer */}

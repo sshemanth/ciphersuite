@@ -1,10 +1,14 @@
 import {
+  AlertCircle,
   ArrowLeft,
+  ArrowRight,
   Briefcase,
   Building2,
   Check,
   CheckCircle2,
   ChevronRight,
+  Database,
+  FileText,
   HardHat,
   KeyRound,
   Layers,
@@ -16,9 +20,6 @@ import {
   User,
   Users,
   X,
-  AlertCircle,
-  Database,
-  FileText,
 } from 'lucide-react';
 import { FormEvent, useEffect, useState, useMemo } from 'react';
 import { Company, UserProfile } from '../types/bizsuite';
@@ -172,6 +173,14 @@ export function AuthScreen({
     name: string;
   } | null>(null);
 
+  // Dedicated Workspace Onboarding Modal before OAuth Signup
+  const [oauthConfigModal, setOauthConfigModal] = useState<{
+    provider: 'google' | 'microsoft';
+    companyName: string;
+    category: 'general' | 'real_estate' | 'construction';
+    currency: string;
+  } | null>(null);
+
   useEffect(() => {
     setMode(initialMode);
     if (initialVertical) {
@@ -315,10 +324,35 @@ export function AuthScreen({
     }
   };
 
-  const handleStartOAuth = async (provider: 'google' | 'microsoft') => {
+  const handleOAuthClick = (provider: 'google' | 'microsoft') => {
+    // If user is signing up and hasn't entered a company name yet, ask them first!
+    if (mode === 'signup' && !companyName.trim()) {
+      setOauthConfigModal({
+        provider,
+        companyName: '',
+        category: industryVertical,
+        currency,
+      });
+      return;
+    }
+    void handleStartOAuth(provider, {
+      companyName: companyName.trim(),
+      category: industryVertical,
+      currency,
+    });
+  };
+
+  const handleStartOAuth = async (
+    provider: 'google' | 'microsoft',
+    overrideConfig?: { companyName?: string; category?: string; currency?: string }
+  ) => {
     setError(null);
     setSubmitting(true);
     try {
+      const activeCompanyName = overrideConfig?.companyName ?? companyName.trim();
+      const activeCategory = overrideConfig?.category ?? industryVertical;
+      const activeCurrency = overrideConfig?.currency ?? currency;
+
       const flow = await apiRequest<{
         authorizationUrl: string;
         state: string;
@@ -329,6 +363,10 @@ export function AuthScreen({
         method: 'POST',
         body: JSON.stringify({
           redirectUri: `${window.location.origin}/api/auth/oauth/${provider}/callback`,
+          companyName: activeCompanyName || undefined,
+          category: activeCategory,
+          currency: activeCurrency,
+          intent: mode,
         }),
       });
 
@@ -647,6 +685,133 @@ export function AuthScreen({
           </div>
         )}
 
+        {/* Workspace Configuration Modal before OAuth Signup */}
+        {oauthConfigModal && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="oauth-config-modal-title"
+          >
+            <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600">
+                    <Building2 className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 id="oauth-config-modal-title" className="text-base font-bold text-slate-900">
+                      Set Up Your Workspace
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Configure your enterprise details for {oauthConfigModal.provider === 'google' ? 'Google' : 'Microsoft'} sign up
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOauthConfigModal(null)}
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+                  aria-label="Close dialog"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-3.5 pt-1">
+                <div>
+                  <label htmlFor="oauth-config-company-name" className="block text-xs font-bold text-slate-800 mb-1">
+                    Company / Organization Name <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="oauth-config-company-name"
+                    type="text"
+                    required
+                    autoFocus
+                    placeholder="e.g. Acme Corporation"
+                    value={oauthConfigModal.companyName}
+                    onChange={(e) =>
+                      setOauthConfigModal((prev) => (prev ? { ...prev, companyName: e.target.value } : prev))
+                    }
+                    className="w-full h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-all"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="oauth-config-industry" className="block text-xs font-bold text-slate-800 mb-1">
+                    Industry Vertical
+                  </label>
+                  <select
+                    id="oauth-config-industry"
+                    value={oauthConfigModal.category}
+                    onChange={(e) =>
+                      setOauthConfigModal((prev) =>
+                        prev ? { ...prev, category: e.target.value as 'general' | 'real_estate' | 'construction' } : prev
+                      )
+                    }
+                    className="w-full h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-all cursor-pointer"
+                  >
+                    <option value="general">General Enterprise & Operations</option>
+                    <option value="real_estate">Real Estate & Property Development</option>
+                    <option value="construction">Construction & Infrastructure</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="oauth-config-currency" className="block text-xs font-bold text-slate-800 mb-1">
+                    Operating Currency
+                  </label>
+                  <select
+                    id="oauth-config-currency"
+                    value={oauthConfigModal.currency}
+                    onChange={(e) =>
+                      setOauthConfigModal((prev) => (prev ? { ...prev, currency: e.target.value } : prev))
+                    }
+                    className="w-full h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-all cursor-pointer"
+                  >
+                    {WORLD_CURRENCIES.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setOauthConfigModal(null)}
+                    className="h-9 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!oauthConfigModal.companyName.trim() || submitting}
+                    onClick={() => {
+                      const cfg = {
+                        companyName: oauthConfigModal.companyName.trim(),
+                        category: oauthConfigModal.category,
+                        currency: oauthConfigModal.currency,
+                      };
+                      setCompanyName(cfg.companyName);
+                      setIndustryVertical(cfg.category);
+                      setCurrency(cfg.currency);
+                      const prov = oauthConfigModal.provider;
+                      setOauthConfigModal(null);
+                      void handleStartOAuth(prov, cfg);
+                    }}
+                    className="h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-bold text-white transition-all shadow-xs disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                  >
+                    <span>Continue to {oauthConfigModal.provider === 'google' ? 'Google' : 'Microsoft'}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* OAuth 2.0 PKCE Verification Modal */}
         {oauthDialog && (
           <div
@@ -879,7 +1044,7 @@ export function AuthScreen({
               <button
                 type="button"
                 disabled={submitting}
-                onClick={() => void handleStartOAuth('google')}
+                onClick={() => void handleOAuthClick('google')}
                 className="h-10 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 flex items-center justify-center gap-2.5 transition-all shadow-2xs cursor-pointer"
               >
                 <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
@@ -906,7 +1071,7 @@ export function AuthScreen({
               <button
                 type="button"
                 disabled={submitting}
-                onClick={() => void handleStartOAuth('microsoft')}
+                onClick={() => void handleOAuthClick('microsoft')}
                 className="h-10 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 flex items-center justify-center gap-2.5 transition-all shadow-2xs cursor-pointer"
               >
                 <svg className="w-4 h-4 shrink-0" viewBox="0 0 23 23" aria-hidden="true">

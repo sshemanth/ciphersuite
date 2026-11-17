@@ -318,7 +318,8 @@ export function GSTInvoiceWorkspace({
       setNotice('Company GST profile saved.');
       setMode('invoice');
     } catch (saveError) {
-      setError((saveError as Error).message);
+      const msg = (saveError as Error).message || 'Failed to save company GST profile.';
+      setError(msg === 'Load failed' ? 'Could not reach server. Please check your network connection.' : msg);
     } finally {
       setSaving(false);
     }
@@ -351,7 +352,8 @@ export function GSTInvoiceWorkspace({
       onSaved();
       setMode('preview');
     } catch (saveError) {
-      setError((saveError as Error).message);
+      const msg = (saveError as Error).message || 'Failed to save GST invoice.';
+      setError(msg === 'Load failed' ? 'Could not reach server. Please check your network connection.' : msg);
     } finally {
       setSaving(false);
     }
@@ -418,18 +420,14 @@ export function GSTInvoiceWorkspace({
 
   return createPortal(
     <div
-      className="gst-workspace fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 overflow-hidden"
+      className="gst-workspace fixed inset-0 z-[100] overflow-y-auto bg-slate-950/70 backdrop-blur-xs px-3 sm:px-6 pt-6 sm:pt-10 pb-16 flex justify-center items-start"
       role="dialog"
       aria-modal="true"
       aria-labelledby="gst-workspace-title"
+      onClick={onClose}
     >
       <div
-        className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs transition-opacity"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-      <div
-        className={`gst-workspace-shell relative z-10 mx-auto w-full ${mode === 'preview' ? 'max-w-[240mm]' : 'max-w-5xl'} max-h-[92vh] flex flex-col rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden`}
+        className={`gst-workspace-shell relative z-10 mx-auto w-full ${mode === 'preview' ? 'max-w-[240mm]' : 'max-w-5xl'} max-h-[calc(100vh-5rem)] flex flex-col rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden my-auto`}
         onClick={(e) => e.stopPropagation()}
       >
         <header className="gst-ui-chrome shrink-0 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 sm:px-6 py-4 shadow-xs">

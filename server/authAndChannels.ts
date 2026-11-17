@@ -264,6 +264,13 @@ export async function completeOAuthFlow(
     throw new HttpError(400, 'PKCE code_verifier mismatch.');
   }
 
+  let meta: { redirectUri?: string; companyName?: string; category?: string; currency?: string; intent?: string } = {};
+  try {
+    meta = JSON.parse(challengeRow.metadata_json) as typeof meta;
+  } catch {
+    meta = {};
+  }
+
   let profile: OAuthCallbackProfile | null = null;
   const allowSandbox = process.env.NODE_ENV !== 'production';
 
@@ -291,12 +298,6 @@ export async function completeOAuthFlow(
     };
   } else {
     // Live OAuth 2.0 authorization code + PKCE exchange
-    let meta: { redirectUri?: string } = {};
-    try {
-      meta = JSON.parse(challengeRow.metadata_json) as { redirectUri?: string };
-    } catch {
-      meta = {};
-    }
     const redirectUri = params.redirectUri || meta.redirectUri || '';
 
     if (provider === 'google') {
@@ -444,21 +445,54 @@ export async function completeOAuthFlow(
       companyId = createId('comp');
       userId = createId('usr');
       const emailDomain = normalizedEmail.split('@')[1] || 'workspace';
+      const isPublicEmail = [
+        'gmail.com',
+        'googlemail.com',
+        'outlook.com',
+        'hotmail.com',
+        'live.com',
+        'yahoo.com',
+        'icloud.com',
+        'me.com',
+        'aol.com',
+        'proton.me',
+        'protonmail.com',
+      ].includes(emailDomain.toLowerCase());
+
       const domainLabel = emailDomain.split('.')[0] || 'Enterprise';
-      const companyName = `${domainLabel.charAt(0).toUpperCase() + domainLabel.slice(1)} Workspace`;
+      const fallbackCompanyName = isPublicEmail
+        ? `${profile.name?.trim() ? `${profile.name.trim()}'s Workspace` : 'Enterprise Workspace'}`
+        : `${domainLabel.charAt(0).toUpperCase() + domainLabel.slice(1)} Workspace`;
+
+      const companyName = (typeof meta.companyName === 'string' && meta.companyName.trim())
+        ? meta.companyName.trim()
+        : fallbackCompanyName;
+
+      const industryVertical: IndustryVertical =
+        meta.category === 'real_estate' || meta.category === 'construction' || meta.category === 'general'
+          ? (meta.category as IndustryVertical)
+          : 'general';
+
+      const currency =
+        typeof meta.currency === 'string' && /^[A-Z]{3,4}$/.test(meta.currency.trim().toUpperCase())
+          ? meta.currency.trim().toUpperCase()
+          : 'USD';
+
       const slug = slugifyCompanyName(companyName);
       const randomPassHash = hashPassword(crypto.randomBytes(24).toString('hex'));
 
       db.prepare(
         `INSERT INTO companies (
           id, name, slug, industry, industry_vertical, currency, terminology_map, custom_fields_schema, created_at
-        ) VALUES (?, ?, ?, 'Enterprise Operations', 'general', 'USD', ?, ?, ?)`
+        ) VALUES (?, ?, ?, 'Enterprise Operations', ?, ?, ?, ?, ?)`
       ).run(
         companyId,
         companyName,
         slug,
-        JSON.stringify(DEFAULT_TERMINOLOGY_MAP.general ?? {}),
-        JSON.stringify(DEFAULT_CUSTOM_FIELDS_SCHEMA.general ?? {}),
+        industryVertical,
+        currency,
+        JSON.stringify(DEFAULT_TERMINOLOGY_MAP[industryVertical] ?? {}),
+        JSON.stringify(DEFAULT_CUSTOM_FIELDS_SCHEMA[industryVertical] ?? {}),
         now
       );
 
