@@ -1,7 +1,7 @@
 # Graph Report - CipherSuite-main  (2026-11-17)
 
 ## Corpus Check
-- 293 files · ~492,383 words
+- 293 files · ~492,408 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 24 file(s) not represented in the graph (top: (none) 9, .css 4, .wasm 2)
 
@@ -496,7 +496,7 @@ Nodes (10): companyId, db, input, now, userId, output, report, source (+2 more)
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `UserProfile` connect `bizsuite.ts` to `engine.ts`, `cipherAi.ts`, `BizModuleView.tsx`, `fileeImportService.ts`, `runtimeIntegrations.test.ts`, `createId`, `BizVerticalsView.tsx`, `ModuleKey`, `server/app.ts`, `Web Client & Edge AI`, `BizIntegrationsView.tsx`, `authAndChannels.ts`, `SlackWorkspace.tsx`, `assistantWorkbench.ts / assignmentRep...`, `ref_react`, `ref_node_sqlite`, `db.ts`?**
-  _High betweenness centrality (0.054) - this node is a cross-community bridge._
+  _High betweenness centrality (0.053) - this node is a cross-community bridge._
 - **What connects `react`, `react-dom`, `@types/node` to the rest of the system?**
   _131 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `RocketChatFullClient` be split into smaller, more focused modules?**
@@ -506,6 +506,6 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `verify-all.mjs` be split into smaller, more focused modules?**
   _Cohesion score 0.058279370952821465 - nodes in this community are weakly interconnected._
 - **Why does `RocketChatFullClient` connect `RocketChatFullClient` to `SlackWorkspace.tsx`?**
-  _High betweenness centrality (0.036) - this node is a cross-community bridge._
+  _High betweenness centrality (0.035) - this node is a cross-community bridge._
 - **Should `Contracts & Schema` be split into smaller, more focused modules?**
   _Cohesion score 0.09014675052410902 - nodes in this community are weakly interconnected._

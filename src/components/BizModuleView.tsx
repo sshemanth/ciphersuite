@@ -965,17 +965,23 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                             {moduleKey === 'finance' && activeEntityKey === 'invoices' && (
                               <div className="inline-flex items-center gap-1">
                                 <a
-                                  href={typeof row.public_token === 'string' ? `/portal/invoice/${row.public_token}` : '#'}
+                                  href={typeof row.public_token === 'string' && row.public_token ? `/portal/invoice/${row.public_token}` : '#'}
                                   target="_blank"
                                   rel="noopener noreferrer"
+                                  onClick={(e) => {
+                                    if (!row.public_token) {
+                                      e.preventDefault();
+                                      openGstInvoice(row);
+                                    }
+                                  }}
                                   aria-label={`Download Invoice ${String(row.invoice_number ?? '')}`}
                                   title="Download / Print Official Signed Invoice PDF"
-                                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs font-bold text-indigo-700 shadow-2xs transition-colors"
+                                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs font-bold text-indigo-700 shadow-2xs transition-colors cursor-pointer"
                                 >
                                   <Download className="w-3.5 h-3.5 text-indigo-600" aria-hidden="true" />
                                   <span>Download</span>
                                 </a>
-                                {typeof row.public_token === 'string' && (
+                                {typeof row.public_token === 'string' && Boolean(row.public_token) && (
                                   <a
                                     href={`/api/portal/invoices/${row.public_token}/ubl`}
                                     download={`${String(row.invoice_number ?? 'invoice')}-peppol.xml`}
@@ -1069,10 +1075,30 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                             type="button"
                             onClick={() => openGstInvoice(row)}
                             aria-label={`Create GST invoice for ${row.invoice_number}`}
-                            className="h-8 rounded-lg border border-sky-300 bg-sky-50 px-2 text-xs font-semibold text-sky-950"
+                            className="inline-flex items-center gap-1 h-8 rounded-lg border border-sky-300 bg-sky-50 px-2.5 text-xs font-semibold text-sky-950 hover:bg-sky-100 transition-colors shadow-2xs cursor-pointer"
                           >
-                            GST
+                            <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>GST</span>
                           </button>
+                        )}
+                        {moduleKey === 'finance' && activeEntityKey === 'invoices' && (
+                          <a
+                            href={typeof row.public_token === 'string' && row.public_token ? `/portal/invoice/${row.public_token}` : '#'}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => {
+                              if (!row.public_token) {
+                                e.preventDefault();
+                                openGstInvoice(row);
+                              }
+                            }}
+                            aria-label={`Download Invoice ${String(row.invoice_number ?? '')}`}
+                            title="Download / Print Official Signed Invoice PDF"
+                            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs font-bold text-indigo-700 shadow-2xs transition-colors cursor-pointer"
+                          >
+                            <Download className="w-3.5 h-3.5 text-indigo-600" aria-hidden="true" />
+                            <span>Download</span>
+                          </a>
                         )}
                         {activeEntity.allowEdit && (
                           <button
