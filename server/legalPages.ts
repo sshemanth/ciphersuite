@@ -1,6 +1,5 @@
 /**
- * Draft customer-facing policies. These are templates, not legal advice.
- * Final customer-facing text. Have counsel review before a paid launch.
+ * Customer-facing legal text. Have counsel review before a paid launch.
  */
 
 const CONTACT = 'contact@ciphersuite.software';
