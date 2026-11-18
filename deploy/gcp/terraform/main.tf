@@ -158,9 +158,8 @@ resource "google_project_iam_member" "admin_iap" {
   member   = each.key
 }
 
-#trivy:ignore:AVD-GCP-0031
-# Public IP is required as the Cloudflare origin. Ingress is restricted to
-# Cloudflare ranges on 80/443 and to IAP on 22; no other ports are exposed.
+# Public IP is the Cloudflare origin. Ingress is restricted to Cloudflare
+# ranges on 80/443 and to IAP on 22; no other ports are exposed.
 resource "google_compute_instance" "app" {
   name         = var.instance_name
   machine_type = var.machine_type

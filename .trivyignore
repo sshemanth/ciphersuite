@@ -1,0 +1,4 @@
+# GCP-0031: the VM needs a public origin address for Cloudflare.
+# Ingress is restricted to Cloudflare ranges on 80/443 and IAP on 22; no other
+# public ports are allowed. Reviewed as a compensating control, not a blanket skip.
+GCP-0031

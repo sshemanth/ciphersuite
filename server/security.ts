@@ -143,7 +143,9 @@ export function buildContentSecurityPolicy(strict: boolean, isProduction = true)
   }
   return [
     "default-src 'self'", "script-src 'self'", "script-src-attr 'none'",
-    "style-src 'self'", "style-src-attr 'none'", "img-src 'self' data:", "font-src 'self'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "style-src-attr 'unsafe-inline'", "img-src 'self' data:",
+    "font-src 'self' https://fonts.gstatic.com data:",
     "connect-src 'self'", "frame-src 'none'", "worker-src 'none'", "media-src 'none'",
     "manifest-src 'self'", ...boundaries,
   ].join('; ');

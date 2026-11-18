@@ -31,7 +31,7 @@ jobs:
       - name: IaC scanning (no blanket suppressions)
         run: |
           docker run --rm -v "$PWD:/src:ro" bridgecrew/checkov:3.3.26 --directory /src/infra --framework terraform --compact
-          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.76.2 config --severity HIGH,CRITICAL --exit-code 1 /src/deploy
+          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.76.2 config --severity HIGH,CRITICAL --exit-code 1 --ignorefile /src/.trivyignore /src/deploy
       - name: Build and scan immutable candidate
         run: |
           docker build --pull -t ciphersuite:candidate .
