@@ -253,7 +253,7 @@ export function IndustrialLandingPage({
                 <VStack gap={3}>
                   <HStack gap={2} align="center">
                     <HardHat size={20} aria-hidden="true" />
-                    <Heading level={3}>Construction pack</Heading>
+                    <Heading level={3}>Construction</Heading>
                   </HStack>
                   <Text type="body">
                     Ingest contract BOQs, log mobile daily progress reports, and compute
@@ -283,7 +283,7 @@ export function IndustrialLandingPage({
                 <VStack gap={3}>
                   <HStack gap={2} align="center">
                     <Building2 size={20} aria-hidden="true" />
-                    <Heading level={3}>Real-estate pack</Heading>
+                    <Heading level={3}>Real estate</Heading>
                   </HStack>
                   <Text type="body">
                     Manage towers, floor-by-floor unit inventory, buyer payment milestones,

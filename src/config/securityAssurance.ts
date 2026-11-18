@@ -228,7 +228,7 @@ export const SECURITY_CONTROLS: readonly SecurityControl[] = [
     category: 'Operations',
     status: 'Active',
     evidence:
-      'RFC 9116 security disclosure policy deployed at /.well-known/security.txt. Administrative actions and security-critical mutations generate structured audit log entries.',
+      'Security-critical mutations generate structured audit log entries and a coordinated disclosure policy is published.',
     architecture:
       'Centralized, immutable audit logs track authentication events, permission alterations, and financial records for forensic analysis and compliance.',
   },
