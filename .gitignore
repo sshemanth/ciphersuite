@@ -43,3 +43,7 @@ deploy/gcp/terraform/.terraform/
 
 # Generated external reports
 jev-seo-reports/
+
+# Astryx-generated local references
+GEMINI.md
+theme.template.ts
