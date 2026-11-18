@@ -66,6 +66,8 @@ The application is currently in a private design-partner beta with invite-only s
 
 The security assessment in [docs/security/ASSESSMENT-2026-11-18.md](docs/security/ASSESSMENT-2026-11-18.md) is an internal baseline, not a substitute for an independent penetration test.
 
+For a plain-language explanation of how the platform works, how it is secured, where data is stored, and who can access it, read **[docs/SOFTWARE-AND-DATA.md](docs/SOFTWARE-AND-DATA.md)**.
+
 ## Stack
 
 - Node.js 22.13+ and TypeScript
