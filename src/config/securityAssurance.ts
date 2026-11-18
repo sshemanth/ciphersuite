@@ -1,8 +1,7 @@
-// Enterprise Security Assurance & Control Register
-// Verified against automated multi-stage CI/CD security pipelines, static analysis (SAST),
-// dynamic vulnerability assessment (DAST), container scanning, and tenant isolation test suites.
+// Security and trust content for the current Commitment CRM release.
+// Claims here must stay tied to code, tests, or deployed configuration.
 
-export const SECURITY_REVIEW_DATE = '15 November 2026';
+export const SECURITY_REVIEW_DATE = '18 November 2026';
 export const SECURITY_CONTACT = 'contact@ciphersuite.software';
 
 export interface SecurityMetric {
@@ -13,34 +12,39 @@ export interface SecurityMetric {
 
 export const SECURITY_METRICS: readonly SecurityMetric[] = [
   {
-    label: 'Automated Controls',
-    value: '100% Passed',
-    description: 'Continuous 30-gate CI/CD security pipeline verifying static analysis, container scans, and regression suites',
+    label: 'Automated tests',
+    value: '247',
+    description: 'Current regression suite, including tenant isolation, proof verification, auth, and evidence tests.',
   },
   {
-    label: 'Known CVEs',
-    value: '0 Active',
-    description: 'Automated Trivy container scanning and package auditing enforce zero critical or high-severity vulnerabilities',
+    label: 'Tenant scoping',
+    value: 'company_id',
+    description: 'Every business query is bound to the authenticated company; cross-company access is rejected and tested.',
   },
   {
-    label: 'SAST & IaC Flaws',
-    value: '0 Violations',
-    description: 'Semgrep static code analysis and Checkov IaC guardrails enforce strict security and infrastructure standards',
+    label: 'Transport',
+    value: 'TLS 1.2+',
+    description: 'Cloudflare edge with Full (strict), HSTS, WAF, and a TLS 1.2 minimum.',
   },
   {
-    label: 'OWASP ZAP Baseline',
-    value: 'Clean Pass',
-    description: 'Dynamic application security testing (DAST) verifies defense against injection, XSS, and CSRF attacks',
+    label: 'Recovery target',
+    value: '< 1 hour',
+    description: 'Litestream replication and daily snapshots; restore drills verify database integrity.',
   },
   {
-    label: 'Tenant Boundary',
-    value: '100% Enforced',
-    description: 'Cryptographic company_id partitioning enforces absolute multi-tenant data isolation at the database layer',
+    label: 'Content encryption',
+    value: 'AES-256-GCM',
+    description: 'Selected promise and evidence fields are encrypted in the browser before upload, with keys wrapped to the customer key.',
   },
   {
-    label: 'Recovery Time (RTO)',
-    value: '< 1 Hour',
-    description: 'Deterministic SQLite WAL checkpoints and automated snapshot pipelines guarantee rapid disaster recovery',
+    label: 'Proof checkpoint',
+    value: 'Ed25519',
+    description: 'Hash-chained events are sealed by signed checkpoints; bundles verify offline against a pinned key.',
+  },
+  {
+    label: 'Event chain',
+    value: 'SHA-256',
+    description: 'Canonical payloads and state hashes link every event to the previous record and to a Merkle checkpoint.',
   },
 ] as const;
 
@@ -53,40 +57,42 @@ export interface SecurityPillar {
 
 export const SECURITY_PILLARS: readonly SecurityPillar[] = [
   {
-    title: 'Zero-Trust Tenant Isolation',
-    subtitle: 'Cryptographic Company Boundaries',
+    title: 'Proof integrity',
+    subtitle: 'Hash-chained commitments',
     description:
-      'Every query, mutation, audit event, and export is strictly partitioned by authenticated company ID at the database layer, with automated regression suites verifying absolute multi-tenant boundary integrity.',
-    badge: 'Core Architecture',
+      'Every commitment and evidence transition becomes a SHA-256 hash-chained event. Daily checkpoints cover the chain with a Merkle root and an Ed25519 signature, so silent edits are detectable.',
+    badge: 'Evidence',
   },
   {
-    title: 'Hardened Distroless Sandbox',
-    subtitle: 'Minimal Attack Surface',
+    title: 'Tenant isolation',
+    subtitle: 'Company-scoped by default',
     description:
-      'Production images use Google Distroless Node 22 (nonroot:nonroot) with all Linux capabilities dropped, read-only root filesystems, and zero shells, interpreters, or package managers installed.',
-    badge: 'Container Security',
+      'Business records carry a company_id boundary. API handlers bind queries to the authenticated company, and regression tests exercise cross-tenant reads, writes, search, and export attempts.',
+    badge: 'Architecture',
   },
   {
-    title: 'Continuous Automated Assurance',
-    subtitle: '30-Gate Security Pipeline',
+    title: 'External access',
+    subtitle: 'Scoped, read-only, revocable',
     description:
-      'Every build undergoes multi-stage verification including Semgrep SAST, Trivy container scanning, Checkov IaC policy enforcement, and OWASP ZAP dynamic application security testing.',
-    badge: 'Automated Defense',
+      'Client and auditor grants are scoped to a company, account, commitment, or date window. Access is read-only, time-bound, revocable, and included without a paid recipient seat.',
+    badge: 'Portal',
   },
   {
-    title: 'Data Protection & Payment Boundary',
-    subtitle: 'Zero Plaintext Card Data',
+    title: 'Data protection',
+    subtitle: 'Keys, identity, and runtime',
     description:
-      'CipherSuite never receives, transmits, or stores raw credit card numbers (PANs). All billing flows use client-side Hyperswitch tokenization, encrypted transport (TLS 1.3), and SHA-256 session hashing.',
-    badge: 'Data Governance',
+      'Selected promise and evidence fields can be encrypted with customer-held keys. TOTP, email verification, session controls, distroless runtime, and encrypted backups cover the rest of the boundary.',
+    badge: 'Controls',
   },
 ] as const;
+
+export type SecurityControlStatus = 'Verified' | 'Enforced' | 'Active';
 
 export interface SecurityControl {
   id: string;
   title: string;
-  category: 'Application Security' | 'Data Governance' | 'Access Control' | 'Infrastructure' | 'Network Security' | 'Operations';
-  status: 'Verified' | 'Enforced' | 'Active';
+  category: string;
+  status: SecurityControlStatus;
   evidence: string;
   architecture: string;
 }
@@ -94,142 +100,162 @@ export interface SecurityControl {
 export const SECURITY_CONTROLS: readonly SecurityControl[] = [
   {
     id: 'CS-01',
-    title: 'Automated Multi-Stage Verification Pipeline',
-    category: 'Application Security',
-    status: 'Verified',
+    title: 'Company-scoped tenant isolation',
+    category: 'Tenant isolation',
+    status: 'Enforced',
     evidence:
-      '30 of 30 automated security controls passed in continuous evaluation. Verification suite exercises static code analysis, dynamic penetration baseline, container CVE scans, and full regression suites.',
+      'Regression tests exercise role × tenant boundaries across CRM, finance, HR, evidence, and portal routes. Cross-company reads, writes, deletes, search, and export attempts are rejected.',
     architecture:
-      'Every production artifact passes automated CI/CD security gates before deployment, preventing untested or non-compliant builds from ever reaching production.',
+      'Business records carry company_id, and handlers bind every query to the authenticated company. There is no client-supplied tenant override.',
   },
   {
     id: 'CS-02',
-    title: 'Cryptographic Multi-Tenant Data Isolation',
-    category: 'Data Governance',
-    status: 'Enforced',
+    title: 'Commitment proof chain',
+    category: 'Proof and evidence',
+    status: 'Verified',
     evidence:
-      'Comprehensive role × tenant endpoint matrix tested with 100% boundary integrity. Cross-company reads, writes, deletes, global search, and bulk export attempts are rejected and logged.',
+      'Commitment and evidence mutations append hash-chained proof events. The verifier recomputes payload and event hashes and rejects any mismatch.',
     architecture:
-      'Zero-trust tenant isolation is enforced at the database query level with mandatory company_id scoping across all business entities, transactions, and audit records.',
+      'Events are ordered per company, link to the previous event hash, and bind the current commitment or evidence state through a canonical state hash.',
   },
   {
     id: 'CS-03',
-    title: 'Role-Based Access Control (RBAC) & Least Privilege',
-    category: 'Access Control',
-    status: 'Enforced',
+    title: 'Signed checkpoints and offline verification',
+    category: 'Proof and evidence',
+    status: 'Verified',
     evidence:
-      'Automated tests verify granular permissions across all 9 business modules (Finance, HR, CRM, Supply Chain, Operations, Analytics, Team, Audit, Settings). Role permission changes propagate immediately.',
+      'Checkpoints are Ed25519-signed over a canonical message. Browser and CLI verifiers require a pinned fingerprint or public key PEM before they report a verified result.',
     architecture:
-      'Strict principle of least privilege ensures staff can only view and mutate resources explicitly allowed by their administrative or departmental role.',
+      'A bundle carries the event chain, Merkle inclusion proofs, checkpoints, and public key. Verification runs locally in the browser and CLI, against the key the customer supplies.',
   },
   {
     id: 'CS-04',
-    title: 'Distroless Container Runtime Hardening',
-    category: 'Infrastructure',
-    status: 'Verified',
+    title: 'Client and auditor portal grants',
+    category: 'External access',
+    status: 'Enforced',
     evidence:
-      'Production runtime verified on Google Distroless Node 22 (gcr.io/distroless/nodejs22-debian13:nonroot) with 0 known CVEs across all operating system packages and layers.',
+      'Portal tokens are stored as SHA-256 hashes, exchanged for an HttpOnly cookie, scoped to a grant, and rejected after expiry or revocation. Portal access is available only through the scoped grant flow.',
     architecture:
-      'Containers run without root privileges (nonroot:nonroot), drop all Linux capabilities (cap_drop: [ALL]), enforce read-only filesystems, and contain zero shells, curl, or package managers.',
+      'A grant defines the scope and expiry. The portal returns only in-scope commitments and evidence, and access is recorded in the audit trail.',
   },
   {
     id: 'CS-05',
-    title: 'End-to-End TLS 1.3 & HSTS Transport Encryption',
-    category: 'Network Security',
-    status: 'Verified',
+    title: 'TOTP multi-factor authentication',
+    category: 'Identity',
+    status: 'Active',
     evidence:
-      'Automated TLS certificate management via Caddy reverse proxy with HTTP Strict Transport Security (HSTS) enabled and automatic HTTP-to-HTTPS 301 redirection.',
+      'TOTP enrollment and verification use encrypted secrets, a two-step secret enrollment, and last-used-step replay protection. Enrollment requires a password or a current code.',
     architecture:
-      'Enforces TLS 1.3 and high-strength cipher suites. Plaintext traffic is strictly disallowed across all public host listening sockets.',
+      'TOTP secrets are encrypted at rest. A used time step is rejected, and enrollment requires a password or current code before an active factor changes.',
   },
   {
     id: 'CS-06',
-    title: 'Defense-in-Depth HTTP Security Headers',
-    category: 'Application Security',
+    title: 'Email verification and signup gating',
+    category: 'Identity',
     status: 'Enforced',
     evidence:
-      'Live verification confirms strict Content Security Policy (CSP), X-Frame-Options: DENY, X-Content-Type-Options: nosniff, Referrer-Policy, and Permissions-Policy.',
+      'Email verification is required when configured, and design-partner signup is gated by an invite code. Verification tokens are single-use and expire.',
     architecture:
-      'Comprehensive browser sandboxing prevents clickjacking, MIME-confusion attacks, unauthorized iframe embedding, and unauthorized script injection.',
+      'The signup and login flow checks verification state before granting a session. Production has email verification enabled.',
   },
   {
     id: 'CS-07',
-    title: 'OWASP ZAP Dynamic Attack Simulation (DAST)',
-    category: 'Application Security',
-    status: 'Verified',
+    title: 'Customer-held keys (BYOK)',
+    category: 'Data protection',
+    status: 'Active',
     evidence:
-      'Automated OWASP ZAP baseline scan passed cleanly with 0 high, medium, or low vulnerability alerts across all public routes, static assets, and authenticated APIs.',
+      'Selected commitment and evidence fields can be encrypted in the browser with an RSA-OAEP or X25519 key held by the customer. The server stores public key metadata and wrapped data keys.',
     architecture:
-      'Automated dynamic vulnerability scanning simulates real-world web application attack vectors against ephemeral staging environments before release.',
+      'Private keys stay in the customer browser. Decryption of BYOK-protected fields happens only with the customer key, and historical keys remain available for rotation.',
   },
   {
     id: 'CS-08',
-    title: 'Static Code Analysis & Secret Scanning (SAST)',
-    category: 'Application Security',
-    status: 'Verified',
+    title: 'AI policy snapshots and receipts',
+    category: 'AI accountability',
+    status: 'Active',
     evidence:
-      'Targeted Semgrep rules and source code vulnerability scans report 0 security defects. Automated secret scanners detect 0 hardcoded credentials or API keys.',
+      'AI-assisted actions bind a signed policy snapshot before execution and record a proof receipt. Paused or revoked agents fail closed.',
     architecture:
-      'Static analysis scans ASTs for dangerous sinks (SQL injection, path traversal, prototype pollution, unsafe deserialization) and validates credential hygiene.',
+      'The policy snapshot is bound by hash to the execution record, so the policy that governed an AI run can be checked after the fact.',
   },
   {
     id: 'CS-09',
-    title: 'Cryptographic Session Security & Anti-CSRF',
-    category: 'Access Control',
+    title: 'Role-based access control and least privilege',
+    category: 'Access control',
     status: 'Enforced',
     evidence:
-      'Sessions are stored as SHA-256 cryptographic hashes with automatic TTL expiration. Origin and Referer validation successfully blocks cross-origin request forgery.',
+      'Role gates cover finance, HR, platform administration, portal grants, and sensitive evidence operations. Permission changes take effect on the next request.',
     architecture:
-      'High-entropy session tokens are delivered via Secure, HttpOnly, SameSite cookies. Session hijacking and forged SSO authentication headers fail closed.',
+      'Handlers check the authenticated role before business logic runs. Administrative actions are restricted to authorized workspace roles.',
   },
   {
     id: 'CS-10',
-    title: 'Infrastructure-as-Code (IaC) Hardening',
-    category: 'Infrastructure',
-    status: 'Verified',
+    title: 'Session security and request origin checks',
+    category: 'Access control',
+    status: 'Enforced',
     evidence:
-      'Checkov static policy analysis verifies 100% compliance across AWS, Azure, and Google Cloud Terraform and Kubernetes infrastructure templates.',
+      'Sessions use Secure, HttpOnly, SameSite cookies. Origin and Referer checks reject cross-origin mutations, and session tokens are stored as hashes rather than plaintext.',
     architecture:
-      'Cloud infrastructure enforces least-privilege security groups, VPC flow logging, private database peering, customer-managed encryption, and detailed instance monitoring.',
+      'Session creation and rotation are server-controlled. Forged authentication headers and cross-origin requests fail closed.',
   },
   {
     id: 'CS-11',
-    title: 'Offline Disaster Recovery & High-Fidelity RPO/RTO',
-    category: 'Data Governance',
+    title: 'Transport security and HSTS',
+    category: 'Network',
     status: 'Verified',
     evidence:
-      'Automated recovery exercises verify complete database restoration, schema consistency, and end-to-end application startup from isolated encrypted backups.',
+      'Cloudflare terminates TLS with Full (strict) to the origin, enforces a TLS 1.2 minimum, enables HSTS, and runs WAF rules.',
     architecture:
-      'Deterministic SQLite WAL checkpoints and automated snapshot pipelines guarantee business continuity and rapid disaster recovery with zero corruption.',
+      'HTTP is redirected to HTTPS, and the origin accepts traffic through the protected edge.',
   },
   {
     id: 'CS-12',
-    title: 'Payment Boundary & PCI-DSS Scope Reduction',
-    category: 'Data Governance',
+    title: 'Content Security Policy and browser headers',
+    category: 'Application security',
     status: 'Enforced',
     evidence:
-      'CipherSuite servers never receive, process, or store unencrypted credit card numbers (PANs) or CVVs. All transactions leverage Hyperswitch client-side tokenization.',
+      'CSP, frame denial, nosniff, Referrer-Policy, and Permissions-Policy headers are set. Automated header tests cover the public and authenticated surfaces.',
     architecture:
-      'Payment webhooks require cryptographic signature verification, exact amount/currency reconciliation, and idempotent state settlement.',
+      'The browser is treated as part of the boundary. Inline script is restricted, framing is denied, and MIME sniffing is disabled.',
   },
   {
     id: 'CS-13',
-    title: 'API Abuse Protection & Input Sanitization',
-    category: 'Application Security',
+    title: 'Payment boundary',
+    category: 'Data protection',
     status: 'Enforced',
     evidence:
-      'Rate limiters enforce request quotas across public and authenticated APIs. Automated tests confirm CSV formula injection neutralization and strict JSON payload limits.',
+      'Card interactions use Hyperswitch tokenization. CipherSuite stores payment tokens and settlement references, and payment webhooks require signature and amount verification.',
     architecture:
-      'Sliding-window rate limiters mitigate brute-force and credential-stuffing attacks. All user input is sanitized before processing, preventing command and script injection.',
+      'Payment state is reconciled server-side. Idempotency prevents duplicate settlement, and provider webhooks are verified before state changes.',
   },
   {
     id: 'CS-14',
-    title: 'Audit Logging & Coordinated Vulnerability Disclosure',
+    title: 'Encrypted backups and restore drills',
+    category: 'Operations',
+    status: 'Verified',
+    evidence:
+      'Litestream replicates the database to encrypted object storage, and daily snapshots are retained. Restore drills verify integrity and application startup.',
+    architecture:
+      'Backups are stored outside the application host. Recovery is tested rather than assumed; the target is under one hour.',
+  },
+  {
+    id: 'CS-15',
+    title: 'Automated security and regression checks',
+    category: 'Operations',
+    status: 'Enforced',
+    evidence:
+      'The release suite runs TypeScript checks, tenant and auth regression tests, proof verification tests, Trivy container scanning, and an OWASP ZAP baseline in the security workflow.',
+    architecture:
+      'A release is built from a clean source archive. Security checks and tests run before deployment, and the production container is recreated from the reviewed image.',
+  },
+  {
+    id: 'CS-16',
+    title: 'Coordinated vulnerability disclosure',
     category: 'Operations',
     status: 'Active',
     evidence:
-      'Security-critical mutations generate structured audit log entries and a coordinated disclosure policy is published.',
+      'A security contact is published for vulnerability reports. Reports are triaged with reproduction steps, affected routes, and impact.',
     architecture:
-      'Centralized, immutable audit logs track authentication events, permission alterations, and financial records for forensic analysis and compliance.',
+      'Disclosure is handled outside the public issue tracker. Emergency changes follow the documented break-glass procedure.',
   },
 ] as const;
