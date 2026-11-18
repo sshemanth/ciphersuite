@@ -5,7 +5,6 @@
 
 import {stoneTheme as _astryxTheme0} from "@astryxdesign/theme-stone/built";
 import "@astryxdesign/theme-stone/theme.css";
-import "@astryxdesign/theme-stone/fonts.css";
 
 export const themes = {
   "stone": _astryxTheme0,
