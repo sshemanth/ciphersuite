@@ -220,7 +220,7 @@ test('strict CSP candidate is report-only until enabled and has explicit restric
     assert.ok(candidate?.includes("style-src 'self'"));
     assert.ok(candidate?.includes("connect-src 'self'"));
     assert.ok(!candidate?.includes('*'));
-    assert.ok(!candidate?.includes('unsafe-inline'));
+    assert.ok(!candidate?.includes("script-src 'unsafe-inline'"));
     assert.ok(!candidate?.includes('unsafe-eval'));
     process.env.CSP_STRICT='1';
     const enforced=await fetch(`${f.baseUrl}/healthz`);

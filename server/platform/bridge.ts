@@ -30,6 +30,8 @@ export function gateLegacyModules(db:DatabaseSync,companyId:string,modules:Modul
   return modules.filter(module=>allowed.has(module));
 }
 export function effectiveDepartments(db:DatabaseSync,user:UserProfile):Department[] {
+  // External vertical roles never receive internal platform departments.
+  if (!['admin','manager','staff'].includes(user.role)) return [];
   const selected=settings(db,user.companyId).departments;
   return selected.filter(dept=>dept==='security' ? user.role==='admin' : DEPARTMENT_MODULES[dept].some(module=>user.allowedModules.includes(module)));
 }
@@ -64,6 +66,7 @@ export function verifyPlatformGateway(cookie:unknown,time:unknown,proof:unknown)
   if(!crypto.timingSafeEqual(expected,Buffer.from(proof,'hex'))) throw new PolicyGateError('Gateway authentication failed.',401);
 }
 export function platformSession(db:DatabaseSync,user:UserProfile) {
+  if (!['admin','manager','staff'].includes(user.role)) throw new PolicyGateError('The autonomous workspace is limited to internal roles.',403);
   const role: Role = user.role === 'admin' || user.role === 'manager' ? user.role : 'staff';
   const principal:Principal={tenantId:user.companyId,subject:user.id,role,entitlements:effectiveDepartments(db,user),expiresAt:Math.floor(Date.now()/1000)+300};
   return {principal,token:signPrincipalToken(principal,signingKey())};

@@ -1,9 +1,14 @@
-@import "tailwindcss";
+@layer reset, theme, base, astryx-base, components, utilities;
+@import '@astryxdesign/core/reset.css';
+@import '@astryxdesign/core/astryx.css';
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import 'tailwindcss/utilities.css' layer(utilities);
 
 @theme {
-  --font-display: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --font-display: 'Barlow Semi Condensed', 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --font-sans: 'IBM Plex Sans', 'Helvetica Neue', Arial, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 
   --color-canvas: #FAFAFE;
   --color-surface: #FFFFFF;
@@ -30,11 +35,138 @@
   --color-outline-variant: #94A3B8;
 }
 
+@theme {
+  /* Industrial theme skin for the legacy application surfaces. */
+  --color-slate-50: #F7F8FA;
+  --color-slate-100: #EEF1F4;
+  --color-slate-200: #DCE1E7;
+  --color-slate-300: #C3CAD3;
+  --color-slate-400: #98A2B0;
+  --color-slate-500: #667085;
+  --color-slate-600: #475467;
+  --color-slate-700: #344054;
+  --color-slate-800: #1D2939;
+  --color-slate-900: #101828;
+  --color-slate-950: #0B1220;
+
+  --color-gray-50: #F7F8FA;
+  --color-gray-100: #EEF1F4;
+  --color-gray-200: #DCE1E7;
+  --color-gray-300: #C3CAD3;
+  --color-gray-400: #98A2B0;
+  --color-gray-500: #667085;
+  --color-gray-600: #475467;
+  --color-gray-700: #344054;
+  --color-gray-800: #1D2939;
+  --color-gray-900: #101828;
+  --color-gray-950: #0B1220;
+
+  --color-indigo-50: #FFF8EB;
+  --color-indigo-100: #FEECD0;
+  --color-indigo-200: #FDD9A3;
+  --color-indigo-300: #FBBF6B;
+  --color-indigo-400: #F59E0B;
+  --color-indigo-500: #D97706;
+  --color-indigo-600: #B45309;
+  --color-indigo-700: #92400E;
+  --color-indigo-800: #78350F;
+  --color-indigo-900: #5C2A0C;
+  --color-indigo-950: #3B1A06;
+
+  --color-purple-50: #FFF8EB;
+  --color-purple-100: #FEECD0;
+  --color-purple-200: #FDD9A3;
+  --color-purple-300: #FBBF6B;
+  --color-purple-400: #F59E0B;
+  --color-purple-500: #D97706;
+  --color-purple-600: #B45309;
+  --color-purple-700: #92400E;
+  --color-purple-800: #78350F;
+  --color-purple-900: #5C2A0C;
+  --color-purple-950: #3B1A06;
+
+  --color-violet-50: #FFF8EB;
+  --color-violet-100: #FEECD0;
+  --color-violet-200: #FDD9A3;
+  --color-violet-300: #FBBF6B;
+  --color-violet-400: #F59E0B;
+  --color-violet-500: #D97706;
+  --color-violet-600: #B45309;
+  --color-violet-700: #92400E;
+  --color-violet-800: #78350F;
+  --color-violet-900: #5C2A0C;
+  --color-violet-950: #3B1A06;
+
+  --color-pink-50: #FFF8EB;
+  --color-pink-100: #FEECD0;
+  --color-pink-200: #FDD9A3;
+  --color-pink-300: #FBBF6B;
+  --color-pink-400: #F59E0B;
+  --color-pink-500: #D97706;
+  --color-pink-600: #B45309;
+  --color-pink-700: #92400E;
+  --color-pink-800: #78350F;
+  --color-pink-900: #5C2A0C;
+  --color-pink-950: #3B1A06;
+
+  --color-fuchsia-50: #FFF8EB;
+  --color-fuchsia-100: #FEECD0;
+  --color-fuchsia-200: #FDD9A3;
+  --color-fuchsia-300: #FBBF6B;
+  --color-fuchsia-400: #F59E0B;
+  --color-fuchsia-500: #D97706;
+  --color-fuchsia-600: #B45309;
+  --color-fuchsia-700: #92400E;
+  --color-fuchsia-800: #78350F;
+  --color-fuchsia-900: #5C2A0C;
+  --color-fuchsia-950: #3B1A06;
+
+  --color-blue-50: #F2F6FA;
+  --color-blue-100: #E4ECF3;
+  --color-blue-200: #C9D8E6;
+  --color-blue-300: #A3BDD3;
+  --color-blue-400: #7A9BB8;
+  --color-blue-500: #5B7E9E;
+  --color-blue-600: #445E78;
+  --color-blue-700: #344C63;
+  --color-blue-800: #22364A;
+  --color-blue-900: #142636;
+  --color-blue-950: #0B1220;
+
+  --color-sky-50: #F2F6FA;
+  --color-sky-100: #E4ECF3;
+  --color-sky-200: #C9D8E6;
+  --color-sky-300: #A3BDD3;
+  --color-sky-400: #7A9BB8;
+  --color-sky-500: #5B7E9E;
+  --color-sky-600: #445E78;
+  --color-sky-700: #344C63;
+  --color-sky-800: #22364A;
+  --color-sky-900: #142636;
+  --color-sky-950: #0B1220;
+
+  --color-canvas: #F2F4F7;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F7F8FA;
+  --color-surface-tint: #FFF8EB;
+  --color-surface-container: #EEF1F4;
+  --color-navy-950: #0B1220;
+  --color-navy-900: #101828;
+  --color-navy-800: #1D2939;
+  --color-ink-900: #0B1220;
+  --color-ink-600: #475467;
+  --color-ink-500: #344054;
+  --color-border-hairline: #DCE1E7;
+  --color-border-control: #C3CAD3;
+  --color-outline: #475467;
+  --color-outline-variant: #98A2B0;
+}
+
 @layer base {
   body {
     font-family: var(--font-sans);
-    background-color: var(--color-canvas);
-    color: var(--color-ink-900);
+    background-color: #f2f4f7;
+    color: #0b1220;
   }
 
   h1, h2, h3, .font-display {
@@ -48,15 +180,13 @@
 
 /* Ambient Rainbow Aurora Mesh Background */
 .rainbow-mesh {
-  background: radial-gradient(circle at 15% 15%, rgba(254, 205, 211, 0.45) 0%, transparent 40%),
-              radial-gradient(circle at 85% 12%, rgba(199, 210, 254, 0.5) 0%, transparent 45%),
-              radial-gradient(circle at 50% 50%, rgba(254, 240, 138, 0.35) 0%, transparent 40%),
-              radial-gradient(circle at 80% 80%, rgba(167, 243, 208, 0.4) 0%, transparent 45%),
-              radial-gradient(circle at 20% 85%, rgba(221, 214, 254, 0.5) 0%, transparent 40%);
+  background: radial-gradient(circle at 15% 15%, rgba(180, 83, 9, 0.06) 0%, transparent 40%),
+              radial-gradient(circle at 85% 12%, rgba(71, 84, 103, 0.05) 0%, transparent 45%),
+              radial-gradient(circle at 80% 80%, rgba(245, 158, 11, 0.04) 0%, transparent 45%);
 }
 
 .rainbow-text {
-  background: linear-gradient(135deg, #EC4899 0%, #8B5CF6 35%, #3B82F6 70%, #10B981 100%);
+  background: linear-gradient(135deg, #B45309 0%, #F59E0B 55%, #475467 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -65,8 +195,8 @@
   background: rgba(255, 255, 255, 0.86);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 10px 30px -10px rgba(168, 85, 247, 0.10),
-              0 20px 40px -15px rgba(59, 130, 246, 0.08);
+  box-shadow: 0 10px 30px -10px rgba(180, 83, 9, 0.08),
+              0 20px 40px -15px rgba(71, 84, 103, 0.06);
 }
 
 .glow-card-interactive {
@@ -74,29 +204,29 @@
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 10px 30px -10px rgba(168, 85, 247, 0.08),
-              0 20px 40px -15px rgba(59, 130, 246, 0.06);
+  box-shadow: 0 10px 30px -10px rgba(180, 83, 9, 0.06),
+              0 20px 40px -15px rgba(71, 84, 103, 0.05);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .glow-card-interactive:hover {
   transform: translateY(-2px);
-  box-shadow: 0 14px 34px -8px rgba(168, 85, 247, 0.16),
-              0 24px 48px -12px rgba(59, 130, 246, 0.12),
-              0 0 0 1px rgba(192, 132, 252, 0.4);
+  box-shadow: 0 14px 34px -8px rgba(180, 83, 9, 0.12),
+              0 24px 48px -12px rgba(71, 84, 103, 0.08),
+              0 0 0 1px rgba(245, 158, 11, 0.35);
 }
 
 .btn-rainbow {
-  background: linear-gradient(135deg, #EC4899 0%, #9333EA 50%, #4F46E5 100%);
+  background: linear-gradient(135deg, #92400E 0%, #B45309 55%, #475467 100%);
   color: #FFFFFF !important;
-  box-shadow: 0 4px 14px rgba(147, 51, 234, 0.25);
+  box-shadow: 0 4px 14px rgba(180, 83, 9, 0.22);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-rainbow:hover {
   opacity: 0.95;
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(147, 51, 234, 0.35);
+  box-shadow: 0 6px 20px rgba(180, 83, 9, 0.3);
 }
 
 .rainbow-badge {
@@ -322,8 +452,8 @@ html { scroll-behavior: smooth; scroll-padding-top: 96px; }
 .site-account { display: flex; align-items: center; gap: 24px; font-size: 13px; font-weight: 600; }.site-mobile-toggle { display: none; }
 .cs-button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 40px; padding: 9px 18px; border-radius: 12px; font-weight: 700 !important; font-size: 13px !important; transition: all .15s cubic-bezier(0.16, 1, 0.3, 1); cursor: pointer; }
 .cs-button:hover { transform: translateY(-1px); }
-.cs-button.primary { background: linear-gradient(135deg, #EC4899 0%, #9333EA 50%, #4F46E5 100%); color: white; border: none; box-shadow: 0 4px 14px rgba(147, 51, 234, 0.28); }
-.cs-button.primary:hover { opacity: 0.95; box-shadow: 0 6px 20px rgba(147, 51, 234, 0.38); }
+.cs-button.primary { background: linear-gradient(135deg, #92400E 0%, #B45309 55%, #475467 100%); color: white; border: none; box-shadow: 0 4px 14px rgba(147, 51, 234, 0.28); }
+.cs-button.primary:hover { opacity: 0.95; box-shadow: 0 6px 20px rgba(180, 83, 9, 0.32); }
 .cs-button.secondary { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(8px); border: 1px solid rgba(226, 232, 240, 0.9); color: #1E293B; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04); }
 .cs-button.secondary:hover { background: #FFFFFF; border-color: #CBD5E1; color: #0F172A; }
 .site-hero { text-align: center; padding: 70px 24px 0; background: radial-gradient(ellipse at 15% 40%, #eaf5ff80, transparent 45%), radial-gradient(ellipse at 85% 50%, #eee9ff99, transparent 45%), linear-gradient(#fdfdff, #f6f7ff); border-bottom: 1px solid #e6e9f1; }

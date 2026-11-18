@@ -42,6 +42,25 @@ async function loginAs(
   return `bizsuite_sid=${decodeURIComponent(match[1])}`;
 }
 
+
+async function startOAuthFlow(
+  baseUrl: string,
+  provider = 'google',
+  extraHeaders: Record<string, string> = {}
+): Promise<{ state: string; nonce: string; stateCookie: string }> {
+  const res = await fetch(`${baseUrl}/api/auth/oauth/${provider}/start`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...extraHeaders },
+    body: JSON.stringify({}),
+  });
+  assert.equal(res.status, 200);
+  const data = (await res.json()) as { state: string; nonce: string };
+  const setCookie = res.headers.get('set-cookie') ?? '';
+  const match = setCookie.match(/bizsuite_oauth_state=([^;]+)/);
+  assert.ok(match, 'OAuth start must set a browser-bound state cookie');
+  return { ...data, stateCookie: `bizsuite_oauth_state=${match[1]}` };
+}
+
 test('Disposable Domain Rejection & Subdomain Walking across validate-email, signup, CRM contacts, and tenant allowlist override', async () => {
   const { server, baseUrl } = await startAuthChannelsTestServer();
   try {
@@ -210,7 +229,16 @@ test('Live DNS MX Verification rejects domains with empty/null MX records and pa
 });
 
 test('Honeypot field rejection & inbound bulk/auto-reply webhook header filtering', async () => {
-  const { server, baseUrl } = await startAuthChannelsTestServer();
+  const { db, server, baseUrl } = await startAuthChannelsTestServer();
+  const previousSecret = process.env.GMAIL_WEBHOOK_SECRET;
+  process.env.GMAIL_WEBHOOK_SECRET = 'test-gmail-webhook-secret';
+  const now = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO integration_connections (
+      id, tenant_id, user_id, provider, account_identifier, encrypted_access_token,
+      encrypted_refresh_token, token_expires_at, webhook_subscription_id, webhook_secret, status, created_at, updated_at
+    ) VALUES (?, ?, ?, 'gmail', ?, '', '', ?, '', '', 'connected', ?, ?)`
+  ).run('int-gmail-webhook-test', 'comp-meridian', 'usr-demo-admin', 'desk@meridian.io', now, now, now);
   try {
     // 1. Honeypot blocks signup when website_url is filled
     const signupHp = await fetch(`${baseUrl}/api/auth/signup`, {
@@ -242,8 +270,12 @@ test('Honeypot field rejection & inbound bulk/auto-reply webhook header filterin
     // 3. Inbound Gmail & Outlook webhooks ignore Auto-Submitted, Precedence: bulk, and X-Spam-Flag: YES
     const gmailBulk = await fetch(`${baseUrl}/api/webhooks/gmail`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-ciphersuite-webhook-secret': 'test-gmail-webhook-secret',
+      },
       body: JSON.stringify({
+        emailAddress: 'desk@meridian.io',
         messages: [
           {
             externalMessageId: 'msg_auto_1',
@@ -284,57 +316,52 @@ test('Honeypot field rejection & inbound bulk/auto-reply webhook header filterin
     assert.equal(gmailResult.ignored, 3);
     assert.equal(gmailResult.ingested, 1);
   } finally {
+    process.env.GMAIL_WEBHOOK_SECRET = previousSecret;
     server.close();
   }
 });
 
-test('Direct OAuth 2.0 (PKCE + State CSRF + Nonce + Spam Guard + Auto-Linking existing user)', async () => {
+test('Direct OAuth 2.0 (PKCE + browser-bound state + Nonce + Spam Guard + explicit linking)', async () => {
   const { db, server, baseUrl } = await startAuthChannelsTestServer();
   try {
-    // 1. Start Google OAuth 2.0 flow
-    const startRes = await fetch(`${baseUrl}/api/auth/oauth/google/start`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({}),
-    });
-    assert.equal(startRes.status, 200);
-    const startData = (await startRes.json()) as {
-      authorizationUrl: string;
-      state: string;
-      nonce: string;
-      codeChallenge: string;
-    };
-    assert.ok(startData.state);
-    assert.ok(startData.nonce);
-    assert.ok(startData.authorizationUrl.includes('code_challenge_method=S256'));
+    // 1. Start Google OAuth 2.0 flow (sets a browser-bound state cookie)
+    const start = await startOAuthFlow(baseUrl);
+    assert.ok(start.state);
+    assert.ok(start.nonce);
 
-    // 2. Reject tampered state (CSRF check)
+    // 2. Reject a tampered state even when the browser cookie is present
     const badStateRes = await fetch(`${baseUrl}/api/auth/oauth/google/callback`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Cookie: start.stateCookie },
       body: JSON.stringify({
         code: 'demo_oauth_code_1',
         state: 'tampered_csrf_state_token',
         mockProfile: {
           email: 'demo@example.com',
           name: 'Elena Rostova',
-          nonce: startData.nonce,
+          nonce: start.nonce,
         },
       }),
     });
     assert.equal(badStateRes.status, 400);
 
-    // 3. Reject disposable email on OAuth callback via Spam Guard
-    const dispStartRes = await fetch(`${baseUrl}/api/auth/oauth/google/start`, {
+    // 3. Reject a state presented without the browser that started the flow
+    const noCookieRes = await fetch(`${baseUrl}/api/auth/oauth/google/callback`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({}),
+      body: JSON.stringify({
+        code: 'demo_oauth_code_nocookie',
+        state: start.state,
+        mockProfile: { email: 'demo@example.com', name: 'Elena Rostova', nonce: start.nonce },
+      }),
     });
-    const dispStart = (await dispStartRes.json()) as { state: string; nonce: string };
+    assert.equal(noCookieRes.status, 400);
 
+    // 4. Reject disposable email on OAuth callback via Spam Guard
+    const dispStart = await startOAuthFlow(baseUrl);
     const dispCbRes = await fetch(`${baseUrl}/api/auth/oauth/google/callback`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Cookie: dispStart.stateCookie },
       body: JSON.stringify({
         code: 'demo_oauth_code_disp',
         state: dispStart.state,
@@ -347,34 +374,54 @@ test('Direct OAuth 2.0 (PKCE + State CSRF + Nonce + Spam Guard + Auto-Linking ex
     });
     assert.equal(dispCbRes.status, 403);
 
-    // 4. Valid OAuth callback with existing user's verified email (demo@example.com) auto-links identity_providers to usr-demo-admin
-    const validCbRes = await fetch(`${baseUrl}/api/auth/oauth/google/callback`, {
+    // 5. A password account is never auto-linked by email alone
+    const passwordStart = await startOAuthFlow(baseUrl);
+    const passwordCbRes = await fetch(`${baseUrl}/api/auth/oauth/google/callback`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Cookie: passwordStart.stateCookie },
       body: JSON.stringify({
-        code: 'demo_oauth_code_valid',
-        state: startData.state,
+        code: 'demo_oauth_code_password',
+        state: passwordStart.state,
         mockProfile: {
           sub: 'google-oauth-sub-elena-1',
           email: 'demo@example.com',
           name: 'Elena Rostova',
           email_verified: true,
-          nonce: startData.nonce,
+          nonce: passwordStart.nonce,
         },
       }),
     });
-    assert.equal(validCbRes.status, 200);
-    const validCbData = (await validCbRes.json()) as {
-      user: { id: string; email: string };
-      isNewUser: boolean;
-      linkedProvider: string;
-    };
-    assert.equal(validCbData.user.id, 'usr-demo-admin');
-    assert.equal(validCbData.isNewUser, false);
-    assert.equal(validCbData.linkedProvider, 'google');
+    assert.equal(passwordCbRes.status, 409);
+    assert.equal(
+      db.prepare("SELECT * FROM identity_providers WHERE provider_subject_id = 'google-oauth-sub-elena-1'").get(),
+      undefined
+    );
 
-    const setCookie = validCbRes.headers.get('set-cookie') ?? '';
-    assert.match(setCookie, /bizsuite_sid=/);
+    // 6. An authenticated session may link the provider explicitly
+    const sessionCookie = await loginAs(baseUrl);
+    const linkStart = await startOAuthFlow(baseUrl, 'google', { Cookie: sessionCookie });
+    const linkCbRes = await fetch(`${baseUrl}/api/auth/oauth/google/callback`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: `${sessionCookie}; ${linkStart.stateCookie}`,
+      },
+      body: JSON.stringify({
+        code: 'demo_oauth_code_link',
+        state: linkStart.state,
+        mockProfile: {
+          sub: 'google-oauth-sub-elena-1',
+          email: 'demo@example.com',
+          name: 'Elena Rostova',
+          email_verified: true,
+          nonce: linkStart.nonce,
+        },
+      }),
+    });
+    assert.equal(linkCbRes.status, 200);
+    const linkData = (await linkCbRes.json()) as { user: { id: string }; isNewUser: boolean };
+    assert.equal(linkData.user.id, 'usr-demo-admin');
+    assert.equal(linkData.isNewUser, false);
 
     const linkedRow = db
       .prepare("SELECT * FROM identity_providers WHERE user_id = 'usr-demo-admin' AND provider = 'google'")
@@ -382,17 +429,17 @@ test('Direct OAuth 2.0 (PKCE + State CSRF + Nonce + Spam Guard + Auto-Linking ex
     assert.ok(linkedRow);
     assert.equal(linkedRow.provider_subject_id, 'google-oauth-sub-elena-1');
 
-    // 5. Replaying the same state token is rejected because challenges are single-use
+    // 7. Replaying the same state is rejected because challenges are single-use
     const replayRes = await fetch(`${baseUrl}/api/auth/oauth/google/callback`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: `${sessionCookie}; ${linkStart.stateCookie}`,
+      },
       body: JSON.stringify({
-        code: 'demo_oauth_code_valid',
-        state: startData.state,
-        mockProfile: {
-          email: 'demo@example.com',
-          name: 'Elena Rostova',
-        },
+        code: 'demo_oauth_code_link',
+        state: linkStart.state,
+        mockProfile: { email: 'demo@example.com', name: 'Elena Rostova' },
       }),
     });
     assert.equal(replayRes.status, 400);
@@ -400,6 +447,14 @@ test('Direct OAuth 2.0 (PKCE + State CSRF + Nonce + Spam Guard + Auto-Linking ex
     server.close();
   }
 });
+
+function makeAuthData(counter: number, rpId: string, up = true): Buffer {
+  const buf = Buffer.alloc(37);
+  crypto.createHash('sha256').update(rpId).digest().copy(buf, 0);
+  buf[32] = up ? 0x01 : 0x00;
+  buf.writeUInt32BE(counter, 33);
+  return buf;
+}
 
 test('WebAuthn Passkeys registration, origin validation, login, and cloned authenticator counter regression check', async () => {
   const { server, baseUrl } = await startAuthChannelsTestServer();
@@ -495,6 +550,7 @@ test('WebAuthn Passkeys registration, origin validation, login, and cloned authe
             challenge: regOpts2.challenge,
             origin: baseUrl,
           }),
+          authenticatorData: makeAuthData(5, new URL(baseUrl).hostname).toString('base64url'),
         },
       }),
     });
@@ -535,9 +591,7 @@ test('WebAuthn Passkeys registration, origin validation, login, and cloned authe
     assert.equal(loginOptResUp.status, 200);
     const loginOptsUp = (await loginOptResUp.json()) as { challenge: string };
 
-    const authDataNoUp = Buffer.alloc(37);
-    authDataNoUp.writeUInt32BE(6, 33);
-    authDataNoUp[32] = 0x00; // UP flag NOT set
+    const authDataNoUp = makeAuthData(6, new URL(baseUrl).hostname, false);
     const clientDataNoUp = JSON.stringify({
       type: 'webauthn.get',
       challenge: loginOptsUp.challenge,
@@ -571,9 +625,7 @@ test('WebAuthn Passkeys registration, origin validation, login, and cloned authe
     assert.equal(loginOptResValid.status, 200);
     const loginOptsValid = (await loginOptResValid.json()) as { challenge: string };
 
-    const authDataValid = Buffer.alloc(37);
-    authDataValid.writeUInt32BE(6, 33);
-    authDataValid[32] = 0x01; // UP flag SET
+    const authDataValid = makeAuthData(6, new URL(baseUrl).hostname);
     const validClientData = JSON.stringify({
       type: 'webauthn.get',
       challenge: loginOptsValid.challenge,
@@ -607,9 +659,7 @@ test('WebAuthn Passkeys registration, origin validation, login, and cloned authe
     });
     const loginOpts2 = (await loginOptRes2.json()) as { challenge: string };
 
-    const authDataReg = Buffer.alloc(37);
-    authDataReg.writeUInt32BE(4, 33);
-    authDataReg[32] = 0x01;
+    const authDataReg = makeAuthData(4, new URL(baseUrl).hostname);
     const clientDataReg = JSON.stringify({
       type: 'webauthn.get',
       challenge: loginOpts2.challenge,

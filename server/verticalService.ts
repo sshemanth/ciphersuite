@@ -1,6 +1,15 @@
+import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import type { CustomFieldDef, IndustryVertical, UserRole } from '../src/types/bizsuite';
 import { createId, hashPassword } from './db';
+
+// Demo personas are only password-authenticatable outside production. A production
+// deployment gets an unknown random secret instead of the published demo password.
+function seededPersonaPassword(): string {
+  return process.env.NODE_ENV === 'production'
+    ? crypto.randomBytes(32).toString('hex')
+    : 'demo-pass-2468';
+}
 
 export const DEFAULT_TERMINOLOGY_MAP: Record<IndustryVertical, Record<string, string>> = {
   general: {},
@@ -358,7 +367,8 @@ export function seedVerticalWorkspace(
   db: DatabaseSync,
   companyId: string,
   companyName: string,
-  vertical: IndustryVertical
+  vertical: IndustryVertical,
+  includeDemoData = true
 ): void {
   const now = new Date().toISOString();
   const terminology = DEFAULT_TERMINOLOGY_MAP[vertical] ?? {};
@@ -415,9 +425,10 @@ export function seedVerticalWorkspace(
       }
     }
 
+    if (includeDemoData) {
     // Helper to ensure user exists
     const ensureUser = (id: string, email: string, name: string, role: UserRole) => {
-      const existing = db.prepare('SELECT id FROM users WHERE id = ? OR email = ?').get(id, email) as
+      const existing = db.prepare('SELECT id FROM users WHERE company_id = ? AND (id = ? OR email = ?)').get(companyId, id, email) as
         | { id: string }
         | undefined;
       if (existing) return existing.id;
@@ -427,7 +438,7 @@ export function seedVerticalWorkspace(
         id,
         companyId,
         email,
-        hashPassword('demo-pass-2468'),
+        hashPassword(seededPersonaPassword()),
         name,
         role,
         JSON.stringify(['analytics']),
@@ -792,6 +803,7 @@ export function seedVerticalWorkspace(
         );
       }
     }
+    }
   } else if (vertical === 'construction') {
     const rules = [
       {
@@ -818,9 +830,10 @@ export function seedVerticalWorkspace(
       }
     }
 
+    if (includeDemoData) {
     // Helper to ensure user exists
     const ensureUser = (id: string, email: string, name: string, role: UserRole) => {
-      const existing = db.prepare('SELECT id FROM users WHERE id = ? OR email = ?').get(id, email) as
+      const existing = db.prepare('SELECT id FROM users WHERE company_id = ? AND (id = ? OR email = ?)').get(companyId, id, email) as
         | { id: string }
         | undefined;
       if (existing) return existing.id;
@@ -830,7 +843,7 @@ export function seedVerticalWorkspace(
         id,
         companyId,
         email,
-        hashPassword('demo-pass-2468'),
+        hashPassword(seededPersonaPassword()),
         name,
         role,
         JSON.stringify(['analytics']),
@@ -1164,6 +1177,7 @@ export function seedVerticalWorkspace(
           now
         );
       }
+    }
     }
   }
 }

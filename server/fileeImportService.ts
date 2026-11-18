@@ -1423,32 +1423,26 @@ export function executeBulkEntityImport(
       throw err;
     }
 
-    if (moduleKey && !auth.user.allowedModules.includes(moduleKey)) {
+    if (!moduleKey) {
+      const err = new Error('moduleKey is required to import into an internal module.');
+      (err as any).statusCode = 400;
+      throw err;
+    }
+
+    if (!auth.user.allowedModules.includes(moduleKey)) {
       const err = new Error(`Access denied for module ${moduleKey}.`);
       (err as any).statusCode = 403;
       throw err;
     }
 
-    targetTable =
-      getEntityTableName(moduleKey, entityKey) ||
-      (entityKey === 'deals' ? 'crm_deals' :
-       entityKey === 'contacts' ? 'crm_contacts' :
-       entityKey === 'invoices' ? 'fin_invoices' :
-       entityKey === 'expenses' ? 'fin_expenses' :
-       entityKey === 'employees' ? 'hr_employees' :
-       entityKey === 'departments' ? 'hr_departments' :
-       entityKey === 'leaves' || entityKey === 'leave_requests' ? 'hr_leave_requests' :
-       entityKey === 'products' ? 'inv_products' :
-       entityKey === 'orders' || entityKey === 'purchase_orders' ? 'inv_purchase_orders' :
-       entityKey === 'suppliers' ? 'inv_suppliers' :
-       entityKey === 'projects' ? 'proj_projects' :
-       entityKey === 'tasks' ? 'proj_tasks' :
-       entityKey === 'timesheets' ? 'time_entries' :
-       entityKey === 'tickets' ? 'sup_tickets' :
-       entityKey === 'candidates' ? 'rec_candidates' :
-       entityKey === 'openings' ? 'rec_openings' :
-       entityKey === 'knowledge' ? 'knowledge_docs' :
-       `tbl_${entityKey}`);
+    // The entity must belong to the authorized module; an entity key alone is not authority.
+    const resolvedTable = getEntityTableName(moduleKey, entityKey);
+    if (!resolvedTable) {
+      const err = new Error(`Unknown entity '${entityKey}' for module '${moduleKey}'.`);
+      (err as any).statusCode = 400;
+      throw err;
+    }
+    targetTable = resolvedTable;
   }
 
   // 2. Insert records inside an atomic SQLite transaction
@@ -1460,10 +1454,21 @@ export function executeBulkEntityImport(
   try {
     for (const rawRow of rows) {
       const id = createId(entityKey.slice(0, 3));
+      // Caller data must never supply identity, tenant, or cryptographic fields.
+      const sanitizedRow: Record<string, unknown> = { ...rawRow };
+      delete sanitizedRow.id;
+      delete sanitizedRow.company_id;
+      delete sanitizedRow.tenant_id;
+      if (targetTable === 'fin_invoices') {
+        delete sanitizedRow.signature_digest;
+        delete sanitizedRow.signer_pubkey;
+        delete sanitizedRow.signed_pdf_hash;
+        delete sanitizedRow.ubl_xml;
+      }
       const record: Record<string, unknown> = {
+        ...sanitizedRow,
         id,
         company_id: companyId,
-        ...rawRow,
       };
 
       // Ensure created_at / timestamps

@@ -121,7 +121,7 @@ export function WorkspaceConfiguratorModal({ companyName, companySlug }: Workspa
                     onClick={() => toggleDepartment(deptId)}
                     className={`relative p-4 rounded-xl border transition-all duration-200 cursor-pointer flex flex-col justify-between min-h-[148px] select-none ${
                       isEnabled
-                        ? 'bg-white border-[#2563EB] shadow-sm'
+                        ? 'bg-white border-[#B45309] shadow-sm'
                         : 'bg-white/80 border-slate-200 hover:border-slate-300'
                     }`}
                     style={{
@@ -130,8 +130,8 @@ export function WorkspaceConfiguratorModal({ companyName, companySlug }: Workspa
                         : 'translateY(0) scale(1)',
                       boxShadow: isEnabled
                         ? isHovered
-                          ? '0 10px 24px -4px rgba(37, 99, 235, 0.12), 0 0 0 1px #2563EB'
-                          : '0 4px 12px rgba(37, 99, 235, 0.08), 0 0 0 1px #2563EB'
+                          ? '0 10px 24px -4px rgba(37, 99, 235, 0.12), 0 0 0 1px #B45309'
+                          : '0 4px 12px rgba(37, 99, 235, 0.08), 0 0 0 1px #B45309'
                         : isHovered
                         ? '0 6px 16px rgba(15, 23, 42, 0.05)'
                         : '0 1px 3px rgba(15, 23, 42, 0.02)',
@@ -142,8 +142,8 @@ export function WorkspaceConfiguratorModal({ companyName, companySlug }: Workspa
                       <div
                         className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors"
                         style={{
-                          backgroundColor: isEnabled ? dept.accentBg : '#F1F5F9',
-                          color: isEnabled ? dept.color : '#64748B',
+                          backgroundColor: isEnabled ? dept.accentBg : '#EEF1F4',
+                          color: isEnabled ? dept.color : '#475467',
                         }}
                       >
                         <Icon className="w-4 h-4" />
@@ -194,7 +194,7 @@ export function WorkspaceConfiguratorModal({ companyName, companySlug }: Workspa
                       </span>
 
                       {isEnabled ? (
-                        <Check className="w-3.5 h-3.5 text-[#2563EB]" />
+                        <Check className="w-3.5 h-3.5 text-[#B45309]" />
                       ) : (
                         <Lock className="w-3 h-3 text-slate-400" />
                       )}
@@ -218,7 +218,7 @@ export function WorkspaceConfiguratorModal({ companyName, companySlug }: Workspa
                 </div>
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#B45309] hover:underline cursor-pointer"
                 >
                   <span>Request Module</span>
                   <ArrowRight className="w-3 h-3" />
@@ -268,7 +268,7 @@ export function WorkspaceConfiguratorModal({ companyName, companySlug }: Workspa
             <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-xs space-y-2">
               <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                  <Building2 className="w-3.5 h-3.5 text-[#2563EB]" />
+                  <Building2 className="w-3.5 h-3.5 text-[#B45309]" />
                   <span>Northwind Logistics</span>
                 </div>
                 <span className="font-mono text-xs font-bold uppercase text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
@@ -290,7 +290,7 @@ export function WorkspaceConfiguratorModal({ companyName, companySlug }: Workspa
                       key={id}
                       className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                         isActive
-                          ? 'bg-[#EFF6FF] text-[#2563EB] font-semibold'
+                          ? 'bg-[#FFF8EB] text-[#B45309] font-semibold'
                           : 'text-slate-700 hover:bg-slate-50'
                       }`}
                     >
@@ -324,7 +324,7 @@ export function WorkspaceConfiguratorModal({ companyName, companySlug }: Workspa
                               <Icon className="w-3.5 h-3.5 shrink-0" />
                               <span className="truncate">{dept.label}</span>
                             </div>
-                            <span className="text-xs font-semibold text-[#2563EB] flex items-center gap-0.5">
+                            <span className="text-xs font-semibold text-[#B45309] flex items-center gap-0.5">
                               <Lock className="w-2.5 h-2.5" />
                               <span>Enable</span>
                             </span>

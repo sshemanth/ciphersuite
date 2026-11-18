@@ -67,8 +67,20 @@ export function initializeSchema(db: DatabaseSync): void {
         'architect_consultant'
       )),
       allowed_modules TEXT NOT NULL,
+      email_verified_at TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS email_verification_tokens (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      token_hash TEXT NOT NULL UNIQUE,
+      expires_at TEXT NOT NULL,
+      consumed_at TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_email_verification_user ON email_verification_tokens(user_id, created_at);
   `);
 
   // Safely upgrade companies table with new vertical columns on existing databases
@@ -112,10 +124,11 @@ export function initializeSchema(db: DatabaseSync): void {
           'architect_consultant'
         )),
         allowed_modules TEXT NOT NULL,
+        email_verified_at TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL
       );
-      INSERT INTO users_migrated (id, company_id, email, canonical_email, password_hash, full_name, role, allowed_modules, created_at)
-      SELECT id, company_id, email, lower(email), password_hash, full_name, role, allowed_modules, created_at FROM users;
+      INSERT INTO users_migrated (id, company_id, email, canonical_email, password_hash, full_name, role, allowed_modules, email_verified_at, created_at)
+      SELECT id, company_id, email, lower(email), password_hash, full_name, role, allowed_modules, '', created_at FROM users;
       DROP TABLE users;
       ALTER TABLE users_migrated RENAME TO users;
       CREATE INDEX IF NOT EXISTS idx_users_company ON users(company_id);
@@ -127,6 +140,9 @@ export function initializeSchema(db: DatabaseSync): void {
   const userCols = db.prepare('PRAGMA table_info(users)').all() as Array<{ name: string }>;
   if (!userCols.some((c) => c.name === 'canonical_email')) {
     db.exec("ALTER TABLE users ADD COLUMN canonical_email TEXT NOT NULL DEFAULT '';");
+  }
+  if (!userCols.some((c) => c.name === 'email_verified_at')) {
+    db.exec("ALTER TABLE users ADD COLUMN email_verified_at TEXT NOT NULL DEFAULT '';");
   }
   db.exec("UPDATE users SET canonical_email = lower(email) WHERE canonical_email = '';");
   db.exec('CREATE INDEX IF NOT EXISTS idx_users_canonical_email ON users(canonical_email);');
@@ -968,6 +984,26 @@ export function initializeSchema(db: DatabaseSync): void {
     DELETE FROM integration_connections WHERE provider = 'whatsapp';
     DELETE FROM communications WHERE provider = 'whatsapp' OR channel = 'whatsapp';
   `);
+
+  // A mailbox may belong to one workspace. Existing duplicate rows are left in
+  // place (and reported) so the operator can resolve ownership before enforcement.
+  const duplicateMailboxes = db
+    .prepare(
+      `SELECT provider, lower(account_identifier) AS mailbox, COUNT(DISTINCT tenant_id) AS owners
+       FROM integration_connections
+       GROUP BY provider, lower(account_identifier)
+       HAVING owners > 1`
+    )
+    .all() as Array<{ provider: string; mailbox: string; owners: number }>;
+  if (duplicateMailboxes.length === 0) {
+    db.exec(
+      "CREATE UNIQUE INDEX IF NOT EXISTS idx_integration_mailbox_owner ON integration_connections(provider, lower(account_identifier));"
+    );
+  } else {
+    console.warn(
+      `[integration] ${duplicateMailboxes.length} mailbox address(es) are claimed by multiple workspaces; resolve them before inbound mail routing can resume.`
+    );
+  }
 
   // Ensure Quote-to-Cash Invoicing Schema
   ensureInvoicingSchema(db);

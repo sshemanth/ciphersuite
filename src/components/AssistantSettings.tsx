@@ -68,7 +68,7 @@ export function AssistantSettings({ configuration, allowedModules, onSave, onClo
         <input value={warehouse} onChange={event=>setWarehouse(event.target.value)} maxLength={120} placeholder="Add warehouse name" className={input}/></label>}
       {error && <p role="alert" className="text-rose-700 font-bold">{error}</p>}
       <div className="flex justify-end gap-3"><button type="button" disabled={saving} onClick={onClose} className="px-4 py-2 font-semibold text-slate-700 hover:text-slate-950">Cancel</button>
-        <button disabled={saving || !businessType || !currency} className="rounded-xl bg-[#0F2A4A] hover:bg-[#1E3A8A] px-4 py-2 font-semibold text-white disabled:opacity-50 shadow-xs cursor-pointer transition-all">{saving?'Saving…':'Save settings'}</button></div>
+        <button disabled={saving || !businessType || !currency} className="rounded-xl bg-[#0B1220] hover:bg-[#92400E] px-4 py-2 font-semibold text-white disabled:opacity-50 shadow-xs cursor-pointer transition-all">{saving?'Saving…':'Save settings'}</button></div>
     </form>
   </dialog>;
 }

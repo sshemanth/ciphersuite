@@ -26,9 +26,9 @@ export async function scanWithSkillSpector(payload: unknown): Promise<void> {
     const output = path.join(directory, 'scan.json');
     await runFile(executable, ['scan', directory, '--no-llm', '--format', 'json', '--output', output,
       '--fail-on-findings', '--fail-on-incomplete'], {
-      timeout: 15_000, maxBuffer: 1024 * 1024,
-      // Do not give the scanner model credentials or the receipt/memory keys.
-      env: { PATH: process.env.PATH, HOME: process.env.HOME, LANG: 'en_US.UTF-8' },
+      timeout: 15_000, maxBuffer: 1024 * 1024, cwd: directory,
+      // Do not give the scanner the operator's home, temp dir, or provider keys.
+      env: { PATH: '/usr/bin:/bin', HOME: directory, TMPDIR: directory, LANG: 'en_US.UTF-8' },
     });
     const report = JSON.parse(await readFile(output, 'utf8'));
     if (report?.risk_assessment?.recommendation !== 'SAFE') {

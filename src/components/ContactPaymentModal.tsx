@@ -181,14 +181,14 @@ export function ContactPaymentModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#F1F5F9]/60 backdrop-blur-xs overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#EEF1F4]/60 backdrop-blur-xs overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label="Enterprise Consultation & Contact"
     >
-      <div className="relative w-full max-w-4xl bg-white rounded-2xl shadow-2xl border border-[#CBD5E1] overflow-hidden my-auto max-h-[95vh] flex flex-col">
+      <div className="relative w-full max-w-4xl bg-white rounded-2xl shadow-2xl border border-[#C3CAD3] overflow-hidden my-auto max-h-[95vh] flex flex-col">
         {/* Top Accent Header */}
-        <div className="bg-[#F1F5F9] px-5 sm:px-8 py-4 flex items-center justify-between text-slate-900 border-b border-white/10 shrink-0">
+        <div className="bg-[#EEF1F4] px-5 sm:px-8 py-4 flex items-center justify-between text-slate-900 border-b border-white/10 shrink-0">
           <div className="flex items-center gap-3">
             <CipherLogo className="w-7 h-7" />
             <div>
@@ -223,34 +223,34 @@ export function ContactPaymentModal({
                 <span className="font-mono text-xs font-bold text-[#15803D] bg-[#DCFCE7] px-3 py-1 rounded-full uppercase tracking-wider">
                   Inquiry Dispatched
                 </span>
-                <h3 className="font-display text-2xl font-bold text-[#0F2A4A] mt-3">
+                <h3 className="font-display text-2xl font-bold text-[#0B1220] mt-3">
                   Consultation Request Received!
                 </h3>
-                <p className="text-xs sm:text-sm text-[#43474E] mt-2">
-                  Thank you, <strong className="text-[#0F2A4A]">{name}</strong>. Our enterprise software architect has received your request regarding <strong className="text-[#0F2A4A]">{successReceipt.inquiryType}</strong> and will reach out via <strong className="text-[#0F2A4A]">{email}</strong> or <strong className="text-[#0F2A4A]">{phone}</strong> after reviewing your requirements.
+                <p className="text-xs sm:text-sm text-[#475467] mt-2">
+                  Thank you, <strong className="text-[#0B1220]">{name}</strong>. Our enterprise software architect has received your request regarding <strong className="text-[#0B1220]">{successReceipt.inquiryType}</strong> and will reach out via <strong className="text-[#0B1220]">{email}</strong> or <strong className="text-[#0B1220]">{phone}</strong> after reviewing your requirements.
                 </p>
               </div>
 
               {/* Receipt Card */}
-              <div className="p-5 rounded-xl bg-[#F8FAFC] border border-[#CBD5E1] text-left space-y-2.5 font-mono text-xs">
-                <div className="flex items-center justify-between pb-2 border-b border-[#E2E8F0]">
-                  <span className="text-[#64748B]">Reference Number:</span>
-                  <span className="font-bold text-[#0F2A4A]">{successReceipt.receiptNumber}</span>
+              <div className="p-5 rounded-xl bg-[#F7F8FA] border border-[#C3CAD3] text-left space-y-2.5 font-mono text-xs">
+                <div className="flex items-center justify-between pb-2 border-b border-[#DCE1E7]">
+                  <span className="text-[#475467]">Reference Number:</span>
+                  <span className="font-bold text-[#0B1220]">{successReceipt.receiptNumber}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[#64748B]">Engagement Type:</span>
-                  <span className="text-[#0284C7] font-semibold">{successReceipt.inquiryType}</span>
+                  <span className="text-[#475467]">Engagement Type:</span>
+                  <span className="text-[#445E78] font-semibold">{successReceipt.inquiryType}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[#64748B]">Corporate Entity:</span>
-                  <span className="text-[#0F2A4A]">{companyName}</span>
+                  <span className="text-[#475467]">Corporate Entity:</span>
+                  <span className="text-[#0B1220]">{companyName}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[#64748B]">Direct Phone:</span>
-                  <span className="text-[#0F2A4A]">{phone}</span>
+                  <span className="text-[#475467]">Direct Phone:</span>
+                  <span className="text-[#0B1220]">{phone}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[#64748B]">Consultation Fee:</span>
+                  <span className="text-[#475467]">Consultation Fee:</span>
                   <span className="font-bold text-[#15803D]">$0.00 (Complimentary)</span>
                 </div>
               </div>
@@ -258,7 +258,7 @@ export function ContactPaymentModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex items-center gap-2 h-10 px-6 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs sm:text-sm font-semibold transition-all shadow-md cursor-pointer"
+                className="inline-flex items-center gap-2 h-10 px-6 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-xs sm:text-sm font-semibold transition-all shadow-md cursor-pointer"
               >
                 <span>Done</span>
                 <ArrowRight className="w-4 h-4" />
@@ -270,50 +270,50 @@ export function ContactPaymentModal({
               {/* Left Column: Trust Anchors & Contact Details */}
               <div className="lg:col-span-5 space-y-5">
                 <div>
-                  <h3 className="font-display text-xl font-bold text-[#0F2A4A]">
+                  <h3 className="font-display text-xl font-bold text-[#0B1220]">
                     Talk with our Systems Architects
                   </h3>
-                  <p className="text-xs sm:text-sm text-[#43474E] mt-1.5 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#475467] mt-1.5 leading-relaxed">
                     Discuss your company workflows, multi-tenant isolation requirements, and infrastructure rollout directly with our engineering team.
                   </p>
                 </div>
 
                 <div className="space-y-3 pt-2">
-                  <div className="flex items-start gap-3 p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs">
-                    <Mail className="w-4 h-4 text-[#0284C7] shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-3 p-3 rounded-lg bg-[#F7F8FA] border border-[#DCE1E7] text-xs">
+                    <Mail className="w-4 h-4 text-[#445E78] shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-semibold text-[#0F2A4A] block">Direct Executive Email</span>
+                      <span className="font-semibold text-[#0B1220] block">Direct Executive Email</span>
                       <a
                         href="mailto:contact@ciphersuite.software"
-                        className="text-[#0284C7] hover:underline font-mono"
+                        className="text-[#445E78] hover:underline font-mono"
                       >
                         contact@ciphersuite.software
                       </a>
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-3 p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs">
+                  <div className="flex items-start gap-3 p-3 rounded-lg bg-[#F7F8FA] border border-[#DCE1E7] text-xs">
                     <Building2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-semibold text-[#0F2A4A] block">Business Headquarters</span>
-                      <span className="text-[#64748B] block">Enterprise software engineering &amp; cloud architecture</span>
-                      <span className="text-[#64748B] font-mono text-xs">Sydney, New South Wales</span>
+                      <span className="font-semibold text-[#0B1220] block">Business Headquarters</span>
+                      <span className="text-[#475467] block">Enterprise software engineering &amp; cloud architecture</span>
+                      <span className="text-[#475467] font-mono text-xs">Sydney, New South Wales</span>
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-3 p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs">
-                    <ShieldCheck className="w-4 h-4 text-[#0F2A4A] shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-3 p-3 rounded-lg bg-[#F7F8FA] border border-[#DCE1E7] text-xs">
+                    <ShieldCheck className="w-4 h-4 text-[#0B1220] shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-semibold text-[#0F2A4A] block">Verified Confidentiality</span>
-                      <span className="text-[#64748B] block">All discussions protected under mutual non-disclosure standards</span>
+                      <span className="font-semibold text-[#0B1220] block">Verified Confidentiality</span>
+                      <span className="text-[#475467] block">All discussions protected under mutual non-disclosure standards</span>
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-3 p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs">
-                    <Sparkles className="w-4 h-4 text-[#6366F1] shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-3 p-3 rounded-lg bg-[#F7F8FA] border border-[#DCE1E7] text-xs">
+                    <Sparkles className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-semibold text-[#0F2A4A] block">Technical Review &amp; Follow-up</span>
-                      <span className="text-[#64748B] block">Direct follow-up within 1 business day by our lead architect</span>
+                      <span className="font-semibold text-[#0B1220] block">Technical Review &amp; Follow-up</span>
+                      <span className="text-[#475467] block">Direct follow-up within 1 business day by our lead architect</span>
                     </div>
                   </div>
                 </div>
@@ -334,14 +334,14 @@ export function ContactPaymentModal({
                 <form onSubmit={handleSubmit} noValidate className="space-y-4">
                   {/* Topic Selector */}
                   <div>
-                    <label htmlFor="contact-topic" className="block text-xs font-bold text-[#0F2A4A] mb-1.5 uppercase tracking-wider font-mono">
+                    <label htmlFor="contact-topic" className="block text-xs font-bold text-[#0B1220] mb-1.5 uppercase tracking-wider font-mono">
                       Inquiry &amp; Consultation Scope
                     </label>
                     <select
                       id="contact-topic"
                       value={inquiryType}
                       onChange={(e) => setInquiryType(e.target.value)}
-                      className="w-full h-10 px-3 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white focus:bg-white text-xs text-[#111C2C] font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7] cursor-pointer"
+                      className="w-full h-10 px-3 rounded-lg border border-[#C3CAD3] bg-[#F7F8FA] hover:bg-white focus:bg-white text-xs text-[#101828] font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-[#445E78]/20 focus:border-[#445E78] cursor-pointer"
                     >
                       <option value="Enterprise Architecture & Rollout">Enterprise Architecture &amp; Full Platform Rollout</option>
                       <option value="CRM & Financial Governance Integration">CRM &amp; Automated Financial Governance Integration</option>
@@ -354,7 +354,7 @@ export function ContactPaymentModal({
                   {/* Personal and Company Fields */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label htmlFor="contact-name" className="block text-xs font-semibold text-[#111C2C] mb-1">
+                      <label htmlFor="contact-name" className="block text-xs font-semibold text-[#101828] mb-1">
                         Full Name <span className="text-[#EA580C]">*</span>
                       </label>
                       <input
@@ -365,10 +365,10 @@ export function ContactPaymentModal({
                         onChange={(e) => setName(e.target.value)}
                         onBlur={() => handleBlur('name')}
                         placeholder="Elena Rostova"
-                        className={`w-full h-9 px-3 rounded-lg border text-xs text-[#111C2C] transition-all focus:outline-none focus:ring-2 ${
+                        className={`w-full h-9 px-3 rounded-lg border text-xs text-[#101828] transition-all focus:outline-none focus:ring-2 ${
                           fieldErrors.name
                             ? 'border-red-400 bg-red-50/20 focus:ring-red-400/20 focus:border-red-500'
-                            : 'border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white focus:bg-white focus:ring-[#0284C7]/20 focus:border-[#0284C7]'
+                            : 'border-[#C3CAD3] bg-[#F7F8FA] hover:bg-white focus:bg-white focus:ring-[#445E78]/20 focus:border-[#445E78]'
                         }`}
                       />
                       {fieldErrors.name && (
@@ -380,7 +380,7 @@ export function ContactPaymentModal({
                     </div>
 
                     <div>
-                      <label htmlFor="contact-email" className="block text-xs font-semibold text-[#111C2C] mb-1">
+                      <label htmlFor="contact-email" className="block text-xs font-semibold text-[#101828] mb-1">
                         Business Email <span className="text-[#EA580C]">*</span>
                       </label>
                       <input
@@ -391,10 +391,10 @@ export function ContactPaymentModal({
                         onChange={(e) => setEmail(e.target.value)}
                         onBlur={() => handleBlur('email')}
                         placeholder="elena@company.com"
-                        className={`w-full h-9 px-3 rounded-lg border text-xs text-[#111C2C] transition-all focus:outline-none focus:ring-2 ${
+                        className={`w-full h-9 px-3 rounded-lg border text-xs text-[#101828] transition-all focus:outline-none focus:ring-2 ${
                           fieldErrors.email
                             ? 'border-red-400 bg-red-50/20 focus:ring-red-400/20 focus:border-red-500'
-                            : 'border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white focus:bg-white focus:ring-[#0284C7]/20 focus:border-[#0284C7]'
+                            : 'border-[#C3CAD3] bg-[#F7F8FA] hover:bg-white focus:bg-white focus:ring-[#445E78]/20 focus:border-[#445E78]'
                         }`}
                       />
                       {fieldErrors.email && (
@@ -408,7 +408,7 @@ export function ContactPaymentModal({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label htmlFor="contact-company" className="block text-xs font-semibold text-[#111C2C] mb-1">
+                      <label htmlFor="contact-company" className="block text-xs font-semibold text-[#101828] mb-1">
                         Company Name <span className="text-[#EA580C]">*</span>
                       </label>
                       <input
@@ -419,10 +419,10 @@ export function ContactPaymentModal({
                         onChange={(e) => setCompanyName(e.target.value)}
                         onBlur={() => handleBlur('companyName')}
                         placeholder="Acme Logistics Pty Ltd"
-                        className={`w-full h-9 px-3 rounded-lg border text-xs text-[#111C2C] transition-all focus:outline-none focus:ring-2 ${
+                        className={`w-full h-9 px-3 rounded-lg border text-xs text-[#101828] transition-all focus:outline-none focus:ring-2 ${
                           fieldErrors.companyName
                             ? 'border-red-400 bg-red-50/20 focus:ring-red-400/20 focus:border-red-500'
-                            : 'border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white focus:bg-white focus:ring-[#0284C7]/20 focus:border-[#0284C7]'
+                            : 'border-[#C3CAD3] bg-[#F7F8FA] hover:bg-white focus:bg-white focus:ring-[#445E78]/20 focus:border-[#445E78]'
                         }`}
                       />
                       {fieldErrors.companyName && (
@@ -434,7 +434,7 @@ export function ContactPaymentModal({
                     </div>
 
                     <div>
-                      <label htmlFor="contact-phone" className="block text-xs font-semibold text-[#111C2C] mb-1">
+                      <label htmlFor="contact-phone" className="block text-xs font-semibold text-[#101828] mb-1">
                         Direct Phone Number <span className="text-[#EA580C]">*</span>
                       </label>
                       <input
@@ -445,10 +445,10 @@ export function ContactPaymentModal({
                         onChange={(e) => setPhone(e.target.value)}
                         onBlur={() => handleBlur('phone')}
                         placeholder="+61 412 345 678 or +1 (555) 012-3456"
-                        className={`w-full h-9 px-3 rounded-lg border text-xs text-[#111C2C] transition-all focus:outline-none focus:ring-2 ${
+                        className={`w-full h-9 px-3 rounded-lg border text-xs text-[#101828] transition-all focus:outline-none focus:ring-2 ${
                           fieldErrors.phone
                             ? 'border-red-400 bg-red-50/20 focus:ring-red-400/20 focus:border-red-500'
-                            : 'border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white focus:bg-white focus:ring-[#0284C7]/20 focus:border-[#0284C7]'
+                            : 'border-[#C3CAD3] bg-[#F7F8FA] hover:bg-white focus:bg-white focus:ring-[#445E78]/20 focus:border-[#445E78]'
                         }`}
                       />
                       {fieldErrors.phone && (
@@ -461,7 +461,7 @@ export function ContactPaymentModal({
                   </div>
 
                   <div>
-                    <label htmlFor="contact-message" className="block text-xs font-semibold text-[#111C2C] mb-1">
+                    <label htmlFor="contact-message" className="block text-xs font-semibold text-[#101828] mb-1">
                       Project Requirements &amp; Scope <span className="text-[#EA580C]">*</span>
                     </label>
                     <textarea
@@ -472,10 +472,10 @@ export function ContactPaymentModal({
                       onChange={(e) => setMessage(e.target.value)}
                       onBlur={() => handleBlur('message')}
                       placeholder="Outline your team size, modules needed (e.g. CRM, Finance, HR), and deployment goals..."
-                      className={`w-full p-2.5 rounded-lg border text-xs text-[#111C2C] transition-all focus:outline-none focus:ring-2 ${
+                      className={`w-full p-2.5 rounded-lg border text-xs text-[#101828] transition-all focus:outline-none focus:ring-2 ${
                         fieldErrors.message
                           ? 'border-red-400 bg-red-50/20 focus:ring-red-400/20 focus:border-red-500'
-                          : 'border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white focus:bg-white focus:ring-[#0284C7]/20 focus:border-[#0284C7]'
+                          : 'border-[#C3CAD3] bg-[#F7F8FA] hover:bg-white focus:bg-white focus:ring-[#445E78]/20 focus:border-[#445E78]'
                       }`}
                     />
                     {fieldErrors.message && (
@@ -491,7 +491,7 @@ export function ContactPaymentModal({
                     <button
                       type="submit"
                       disabled={loading || Object.keys(fieldErrors).length > 0}
-                      className="w-full h-11 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] disabled:opacity-50 text-white text-sm font-semibold transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full h-11 rounded-lg bg-[#0B1220] hover:bg-[#92400E] disabled:opacity-50 text-white text-sm font-semibold transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer"
                     >
                       {loading ? (
                         <span>Validating &amp; Submitting Request…</span>
@@ -502,7 +502,7 @@ export function ContactPaymentModal({
                         </>
                       )}
                     </button>
-                    <p className="text-center font-mono text-xs text-[#64748B] mt-2">
+                    <p className="text-center font-mono text-xs text-[#475467] mt-2">
                       Verified Enterprise Contact • Direct Architect Follow-Up
                     </p>
                   </div>

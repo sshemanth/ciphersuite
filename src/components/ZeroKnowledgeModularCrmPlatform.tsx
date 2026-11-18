@@ -39,10 +39,10 @@ export function ZeroKnowledgeModularCrmPlatform() {
   );
 
   return (
-    <div className="app-interface min-h-screen bg-[#F8FAFC] text-[#0F172A] flex antialiased">
+    <div className="app-interface min-h-screen bg-[#F7F8FA] text-[#101828] flex antialiased">
       {/* 1. LEFT NAVIGATION RAIL (240px Wide, Crisp Pure White #FFFFFF) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-60 bg-white border-r border-[#E2E8F0] flex flex-col justify-between transition-transform duration-200 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-60 bg-white border-r border-[#DCE1E7] flex flex-col justify-between transition-transform duration-200 lg:translate-x-0 ${
           mobileRailOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -91,20 +91,20 @@ export function ZeroKnowledgeModularCrmPlatform() {
                       }}
                       className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                         isActive
-                          ? 'bg-[#EFF6FF] text-[#2563EB] shadow-2xs'
+                          ? 'bg-[#FFF8EB] text-[#B45309] shadow-2xs'
                           : 'text-slate-700 hover:text-slate-900 hover:bg-slate-50'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 truncate">
                         <Icon
                           className={`w-4 h-4 shrink-0 ${
-                            isActive ? 'text-[#2563EB]' : 'text-slate-400'
+                            isActive ? 'text-[#B45309]' : 'text-slate-400'
                           }`}
                         />
                         <span className="truncate">{dept.label}</span>
                       </div>
                       {isActive && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#B45309]" />
                       )}
                     </button>
                   );
@@ -139,7 +139,7 @@ export function ZeroKnowledgeModularCrmPlatform() {
                         <button
                           type="button"
                           onClick={() => enableDepartment(deptId)}
-                          className="text-xs font-semibold text-[#2563EB] hover:underline cursor-pointer"
+                          className="text-xs font-semibold text-[#B45309] hover:underline cursor-pointer"
                         >
                           Enable
                         </button>
@@ -181,7 +181,7 @@ export function ZeroKnowledgeModularCrmPlatform() {
       {/* 2. MAIN APPLICATION CONTENT WRAPPER (Shifted 240px on Desktop) */}
       <div className="flex-1 lg:pl-60 flex flex-col min-h-screen">
         {/* Top Header Bar (64px Height, Frosted White Glass) */}
-        <header className="sticky top-0 z-30 h-16 bg-white/90 backdrop-blur-md border-b border-[#E2E8F0] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 h-16 bg-white/90 backdrop-blur-md border-b border-[#DCE1E7] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -213,7 +213,7 @@ export function ZeroKnowledgeModularCrmPlatform() {
               <input
                 type="text"
                 placeholder="Search deals, invoices, tickets... ⌘K"
-                className="w-full h-9 pl-9 pr-4 rounded-xl border border-slate-200 bg-slate-50/60 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#2563EB] transition-colors"
+                className="w-full h-9 pl-9 pr-4 rounded-xl border border-slate-200 bg-slate-50/60 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#B45309] transition-colors"
               />
             </div>
           </div>
@@ -236,12 +236,12 @@ export function ZeroKnowledgeModularCrmPlatform() {
               aria-label="Notifications"
             >
               <Bell className="w-4 h-4" />
-              <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB] absolute top-2 right-2" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#B45309] absolute top-2 right-2" />
             </button>
 
             {/* User Avatar */}
             <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
-              <div className="w-8 h-8 rounded-full bg-[#EFF6FF] border border-[#2563EB]/20 text-[#2563EB] font-bold text-xs flex items-center justify-center">
+              <div className="w-8 h-8 rounded-full bg-[#FFF8EB] border border-[#B45309]/20 text-[#B45309] font-bold text-xs flex items-center justify-center">
                 PR
               </div>
               <div className="hidden xl:block text-left text-xs leading-tight">

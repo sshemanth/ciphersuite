@@ -119,7 +119,7 @@ export function BizAutomationView({ userRole }: BizAutomationViewProps) {
         )}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div>
-            <label htmlFor="rule-name" className="block text-sm font-semibold text-[#111C2C] mb-1">
+            <label htmlFor="rule-name" className="block text-sm font-semibold text-[#101828] mb-1">
               Rule name
             </label>
             <input
@@ -128,18 +128,18 @@ export function BizAutomationView({ userRole }: BizAutomationViewProps) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g., Escalate new support tickets"
-              className="w-full h-9 px-3 rounded border border-[#CBD5E1] bg-white text-sm text-[#111C2C]"
+              className="w-full h-9 px-3 rounded border border-[#C3CAD3] bg-white text-sm text-[#101828]"
             />
           </div>
           <div>
-            <label htmlFor="rule-trigger" className="block text-sm font-semibold text-[#111C2C] mb-1">
+            <label htmlFor="rule-trigger" className="block text-sm font-semibold text-[#101828] mb-1">
               Trigger
             </label>
             <select
               id="rule-trigger"
               value={triggerEvent}
               onChange={(e) => setTriggerEvent(e.target.value)}
-              className="w-full h-9 px-3 rounded border border-[#CBD5E1] bg-white text-sm text-[#111C2C]"
+              className="w-full h-9 px-3 rounded border border-[#C3CAD3] bg-white text-sm text-[#101828]"
             >
               {Object.entries(TRIGGER_LABELS).map(([k, v]) => (
                 <option key={k} value={k}>
@@ -149,14 +149,14 @@ export function BizAutomationView({ userRole }: BizAutomationViewProps) {
             </select>
           </div>
           <div>
-            <label htmlFor="rule-action" className="block text-sm font-semibold text-[#111C2C] mb-1">
+            <label htmlFor="rule-action" className="block text-sm font-semibold text-[#101828] mb-1">
               Action
             </label>
             <select
               id="rule-action"
               value={actionType}
               onChange={(e) => setActionType(e.target.value)}
-              className="w-full h-9 px-3 rounded border border-[#CBD5E1] bg-white text-sm text-[#111C2C]"
+              className="w-full h-9 px-3 rounded border border-[#C3CAD3] bg-white text-sm text-[#101828]"
             >
               {Object.entries(ACTION_LABELS).map(([k, v]) => (
                 <option key={k} value={k}>
@@ -180,7 +180,7 @@ export function BizAutomationView({ userRole }: BizAutomationViewProps) {
               />
               <button
                 type="submit"
-                className="inline-flex items-center gap-1 h-9 px-3.5 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold shrink-0 shadow-xs cursor-pointer"
+                className="inline-flex items-center gap-1 h-9 px-3.5 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-sm font-semibold shrink-0 shadow-xs cursor-pointer"
               >
                 <Plus className="w-4 h-4" aria-hidden="true" />
                 <span>Add</span>
@@ -204,7 +204,7 @@ export function BizAutomationView({ userRole }: BizAutomationViewProps) {
           </div>
           <a
             href="/api/automation/export-vault"
-            className="inline-flex items-center justify-center gap-2 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold shadow-xs transition-colors shrink-0"
+            className="inline-flex items-center justify-center gap-2 h-9 px-4 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-sm font-semibold shadow-xs transition-colors shrink-0"
           >
             <Download className="w-4 h-4" />
             <span>Export Brain (.zip)</span>
@@ -217,11 +217,11 @@ export function BizAutomationView({ userRole }: BizAutomationViewProps) {
         {loading ? (
           <div className="p-6 h-28 bg-slate-100 animate-pulse" />
         ) : (
-          <div className="divide-y divide-[#E2E8F0]">
+          <div className="divide-y divide-[#DCE1E7]">
             {rules.map((rule) => (
               <div
                 key={rule.id}
-                className="px-5 py-4 flex flex-wrap items-center justify-between gap-4 hover:bg-[#F8FAFC]"
+                className="px-5 py-4 flex flex-wrap items-center justify-between gap-4 hover:bg-[#F7F8FA]"
               >
                 <div>
                   <div className="text-sm font-bold text-slate-900">{rule.name}</div>

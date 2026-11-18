@@ -73,8 +73,6 @@ export function ClientInvoicePortal({ token }: ClientInvoicePortalProps) {
   } | null>(null);
 
   // Payment states
-  const [paymentProvider, setPaymentProvider] = useState<'card' | 'bank' | 'apple_pay'>('card');
-  const [paying, setPaying] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
   const [copiedHash, setCopiedHash] = useState(false);
   const [showPayDrawer, setShowPayDrawer] = useState(false);
@@ -132,35 +130,6 @@ export function ClientInvoicePortal({ token }: ClientInvoicePortalProps) {
       });
     } finally {
       setVerifying(false);
-    }
-  }
-
-  async function handlePay() {
-    setPaying(true);
-    try {
-      const res = await fetch(`/api/portal/invoices/${encodeURIComponent(token)}/pay`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          paymentMethodToken: `tok_${Math.random().toString(36).substring(2, 10)}`,
-          paymentProvider,
-        }),
-      });
-
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.error || 'Payment execution failed.');
-      }
-
-      setPaymentSuccess(true);
-      setShowPayDrawer(false);
-      if (invoice) {
-        setInvoice({ ...invoice, status: 'paid' });
-      }
-    } catch (err) {
-      alert((err as Error).message);
-    } finally {
-      setPaying(false);
     }
   }
 
@@ -226,7 +195,7 @@ export function ClientInvoicePortal({ token }: ClientInvoicePortalProps) {
             background: #ffffff !important;
             margin: 0 !important;
             padding: 0 !important;
-            color: #0f172a !important;
+            color: #101828 !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }
@@ -299,7 +268,7 @@ export function ClientInvoicePortal({ token }: ClientInvoicePortalProps) {
                 className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
               >
                 <CreditCard className="w-3.5 h-3.5" />
-                <span>Pay Now</span>
+                <span>Payment Options</span>
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showPayDrawer ? 'rotate-180' : ''}`} />
               </button>
             )}
@@ -327,85 +296,32 @@ export function ClientInvoicePortal({ token }: ClientInvoicePortalProps) {
           </div>
         )}
 
-        {/* Online Checkout Drawer (Web Only) */}
+        {/* Payment options panel (Web Only) */}
         {showPayDrawer && !isPaid && (
           <div className="mt-3 p-5 bg-white border border-indigo-200 rounded-2xl shadow-md space-y-4 animate-in fade-in slide-in-from-top-2 duration-200">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Instant Online Settlement</h3>
-                <p className="text-xs text-slate-500">PCI-DSS Tokenized Payment Intent · Zero Card Credentials Stored</p>
+                <h3 className="text-sm font-bold text-slate-900">Payment Options</h3>
+                <p className="text-xs text-slate-500">Payment instructions · No card credentials are collected</p>
               </div>
               <span className="text-sm font-extrabold text-indigo-600 font-mono">
                 {formatMoney(invoice.total_amount, currencyCode)}
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <button
-                type="button"
-                onClick={() => setPaymentProvider('card')}
-                className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
-                  paymentProvider === 'card'
-                    ? 'border-indigo-600 bg-indigo-50/50 ring-1 ring-indigo-600'
-                    : 'border-slate-200 hover:bg-slate-50'
-                }`}
-              >
-                <CreditCard className="w-4 h-4 text-indigo-600 mb-1" />
-                <div className="text-xs font-bold text-slate-900">Credit / Debit Card</div>
-                <div className="text-[10px] text-slate-500">Tokenized instant charge</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPaymentProvider('bank')}
-                className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
-                  paymentProvider === 'bank'
-                    ? 'border-indigo-600 bg-indigo-50/50 ring-1 ring-indigo-600'
-                    : 'border-slate-200 hover:bg-slate-50'
-                }`}
-              >
-                <Building className="w-4 h-4 text-indigo-600 mb-1" />
-                <div className="text-xs font-bold text-slate-900">Direct Bank Transfer</div>
-                <div className="text-[10px] text-slate-500">ACH / Wire / SEPA</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPaymentProvider('apple_pay')}
-                className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
-                  paymentProvider === 'apple_pay'
-                    ? 'border-indigo-600 bg-indigo-50/50 ring-1 ring-indigo-600'
-                    : 'border-slate-200 hover:bg-slate-50'
-                }`}
-              >
-                <Sparkles className="w-4 h-4 text-indigo-600 mb-1" />
-                <div className="text-xs font-bold text-slate-900">Digital Wallet</div>
-                <div className="text-[10px] text-slate-500">Apple Pay & Google Pay</div>
-              </button>
+            <div className="flex items-start gap-3 text-xs text-slate-600">
+              <Building className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p className="font-semibold text-slate-900">Online card settlement is not enabled for this invoice.</p>
+                <p>Pay by bank transfer using the details on the invoice, or contact the issuer for a secure payment link.</p>
+              </div>
             </div>
 
             <div className="flex items-center justify-between pt-2">
               <div className="text-[11px] text-slate-500 flex items-center gap-1">
                 <Lock className="w-3 h-3 text-slate-400" />
-                <span>256-bit TLS encrypted transaction</span>
+                <span>Payments are settled only after provider confirmation</span>
               </div>
-              <button
-                onClick={handlePay}
-                disabled={paying}
-                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-50"
-              >
-                {paying ? (
-                  <>
-                    <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    <span>Processing Settlement...</span>
-                  </>
-                ) : (
-                  <>
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Confirm & Pay {formatMoney(invoice.total_amount, currencyCode)}</span>
-                  </>
-                )}
-              </button>
             </div>
           </div>
         )}

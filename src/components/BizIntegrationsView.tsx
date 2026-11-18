@@ -248,7 +248,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
     try {
       const msgId = `sim_${provider}_${Date.now()}`;
       if (provider === 'gmail') {
-        await apiRequest('/api/webhooks/gmail', {
+        await apiRequest('/api/integrations/gmail/simulate', {
           method: 'POST',
           body: JSON.stringify({
             externalMessageId: msgId,
@@ -460,7 +460,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
               : 'text-slate-700 hover:text-slate-950 hover:bg-slate-200/60 font-semibold'
           }`}
         >
-          <KeyRound className="w-3.5 h-3.5 text-[#0F2A4A]" />
+          <KeyRound className="w-3.5 h-3.5 text-[#0B1220]" />
           <span>Passkeys &amp; Linked Identity Providers ({passkeys.length})</span>
         </button>
       </div>
@@ -557,7 +557,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                   <button
                     type="button"
                     onClick={() => openConnectModal(item.provider)}
-                    className="h-8 px-3 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold cursor-pointer inline-flex items-center gap-1.5 shadow-2xs"
+                    className="h-8 px-3 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-sm font-semibold cursor-pointer inline-flex items-center gap-1.5 shadow-2xs"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>{conn ? 'Update Credentials' : 'Connect Channel'}</span>
@@ -638,7 +638,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                   required
                   value={accountIdentifier}
                   onChange={(e) => setAccountIdentifier(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
+                  className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#445E78]/20 focus:border-[#445E78]"
                 />
               </div>
 
@@ -652,7 +652,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                   value={accessToken}
                   onChange={(e) => setAccessToken(e.target.value)}
                   placeholder="Leave blank to provision sandbox token automatically"
-                  className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
+                  className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#445E78]/20 focus:border-[#445E78]"
                 />
               </div>
 
@@ -696,7 +696,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                 <button
                   type="submit"
                   disabled={submittingChannel}
-                  className="h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold shadow-xs cursor-pointer"
+                  className="h-9 px-4 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-sm font-semibold shadow-xs cursor-pointer"
                 >
                   {submittingChannel ? 'Encrypting & Connecting…' : 'Save & Seal Connection'}
                 </button>
@@ -790,7 +790,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                   <button
                     type="button"
                     onClick={handleAddAllowDomain}
-                    className="h-8 px-3 rounded-lg bg-[#0F2A4A] text-white text-sm font-semibold cursor-pointer"
+                    className="h-8 px-3 rounded-lg bg-[#0B1220] text-white text-sm font-semibold cursor-pointer"
                   >
                     Add
                   </button>
@@ -831,7 +831,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                   <button
                     type="button"
                     onClick={handleAddBlockDomain}
-                    className="h-8 px-3 rounded-lg bg-[#0F2A4A] text-white text-sm font-semibold cursor-pointer"
+                    className="h-8 px-3 rounded-lg bg-[#0B1220] text-white text-sm font-semibold cursor-pointer"
                   >
                     Block
                   </button>
@@ -875,12 +875,12 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                 value={testEmailInput}
                 onChange={(e) => setTestEmailInput(e.target.value)}
                 placeholder="e.g. user+tag@sub.yopmail.com"
-                className="flex-1 h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
+                className="flex-1 h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#445E78]/20 focus:border-[#445E78]"
               />
               <button
                 type="submit"
                 disabled={testingEmail}
-                className="h-10 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold cursor-pointer shrink-0"
+                className="h-10 px-4 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-sm font-semibold cursor-pointer shrink-0"
               >
                 {testingEmail ? 'Checking…' : 'Verify Email'}
               </button>
@@ -942,7 +942,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="font-display text-base font-bold text-slate-900 flex items-center gap-2">
-                  <Fingerprint className="w-4 h-4 text-[#0284C7]" />
+                  <Fingerprint className="w-4 h-4 text-[#445E78]" />
                   <span>WebAuthn Hardware Passkeys (FIDO2)</span>
                 </h2>
                 <p className="text-sm text-slate-600 font-medium mt-0.5">
@@ -962,7 +962,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
               <button
                 type="submit"
                 disabled={registeringPasskey}
-                className="h-9 px-3.5 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold cursor-pointer inline-flex items-center gap-1.5 shrink-0"
+                className="h-9 px-3.5 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-sm font-semibold cursor-pointer inline-flex items-center gap-1.5 shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{registeringPasskey ? 'Registering…' : 'Register New Passkey'}</span>

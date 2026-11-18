@@ -173,9 +173,9 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
   const isRolledBack = receipt.status === 'ROLLED_BACK';
 
   return (
-    <div className="w-full bg-white border border-[#E2E8F0] rounded-xl shadow-sm hover:shadow-md transition-shadow duration-200 overflow-hidden text-[#111C2C]">
+    <div className="w-full bg-white border border-[#DCE1E7] rounded-xl shadow-sm hover:shadow-md transition-shadow duration-200 overflow-hidden text-[#101828]">
       {/* 1. Header Bar: Status Badge + Header Telemetry */}
-      <div className="p-4 sm:p-5 border-b border-[#E2E8F0] bg-white">
+      <div className="p-4 sm:p-5 border-b border-[#DCE1E7] bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           {/* Status Badge */}
           {isCompleted && (
@@ -198,19 +198,19 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
           )}
 
           {/* Quick Execution Telemetry Badges */}
-          <div className="flex items-center gap-2 sm:gap-3 text-xs font-mono text-[#5A6578]">
+          <div className="flex items-center gap-2 sm:gap-3 text-xs font-mono text-[#475467]">
             <span
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#F1F5F9] border border-[#CBD5E1] text-[#0F2A4A] font-medium"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#EEF1F4] border border-[#C3CAD3] text-[#0B1220] font-medium"
               title="Total engine execution latency"
             >
-              <Clock className="w-3.5 h-3.5 text-[#186777]" aria-hidden="true" />
+              <Clock className="w-3.5 h-3.5 text-[#445e78]" aria-hidden="true" />
               <span>{receipt.totalDurationMs} ms</span>
             </span>
             <span
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#F1F5F9] border border-[#CBD5E1] text-[#0F2A4A] font-medium"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#EEF1F4] border border-[#C3CAD3] text-[#0B1220] font-medium"
               title="Total transactional steps executed"
             >
-              <Layers className="w-3.5 h-3.5 text-[#186777]" aria-hidden="true" />
+              <Layers className="w-3.5 h-3.5 text-[#445e78]" aria-hidden="true" />
               <span>{receipt.stepProofs.length} step{receipt.stepProofs.length === 1 ? '' : 's'}</span>
             </span>
           </div>
@@ -222,11 +222,11 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
         </div>
         {/* Prompt Directive */}
         <div className="space-y-1.5">
-          <div className="text-xs font-mono uppercase tracking-wider text-[#186777] font-semibold flex items-center gap-1.5">
+          <div className="text-xs font-mono uppercase tracking-wider text-[#445e78] font-semibold flex items-center gap-1.5">
             <Zap className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Autonomous Directive</span>
           </div>
-          <p className="text-sm font-medium text-[#0F2A4A] leading-snug">
+          <p className="text-sm font-medium text-[#0B1220] leading-snug">
             &ldquo;{receipt.prompt}&rdquo;
           </p>
         </div>
@@ -322,16 +322,16 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
       {/* 3. Interactive Step Timeline */}
       <div className="p-4 sm:p-5 space-y-4">
         <div className="flex items-center justify-between">
-          <h4 className="font-mono text-xs uppercase tracking-wider text-[#186777] font-semibold flex items-center gap-1.5">
+          <h4 className="font-mono text-xs uppercase tracking-wider text-[#445e78] font-semibold flex items-center gap-1.5">
             <Layers className="w-3.5 h-3.5" aria-hidden="true" />
             <span>State Mutation Timeline ({receipt.stepProofs.length} Steps)</span>
           </h4>
-          <span className="text-xs text-[#5A6578] font-mono">
+          <span className="text-xs text-[#475467] font-mono">
             Recorded field changes
           </span>
         </div>
 
-        <div className="space-y-3 relative before:absolute before:left-3.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-[#E2E8F0] before:hidden sm:before:block">
+        <div className="space-y-3 relative before:absolute before:left-3.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-[#DCE1E7] before:hidden sm:before:block">
           {receipt.stepProofs.map((step: StepProof, idx: number) => {
             const stepKey = String(idx);
             const isExpanded = !!expandedSteps[stepKey];
@@ -349,13 +349,13 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
             return (
               <div
                 key={step.stepId || idx}
-                className="relative bg-white rounded-lg border border-[#E2E8F0] hover:border-[#CBD5E1] transition-all overflow-hidden"
+                className="relative bg-white rounded-lg border border-[#DCE1E7] hover:border-[#C3CAD3] transition-all overflow-hidden"
               >
                 {/* Step Header */}
                 <div className="p-3 sm:p-3.5 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                   <div className="flex items-center gap-2.5 flex-wrap">
                     {/* Step Number */}
-                    <span className="w-6 h-6 rounded-full bg-[#F1F5F9] text-slate-900 text-xs font-mono font-bold flex items-center justify-center shrink-0">
+                    <span className="w-6 h-6 rounded-full bg-[#EEF1F4] text-slate-900 text-xs font-mono font-bold flex items-center justify-center shrink-0">
                       {idx + 1}
                     </span>
 
@@ -374,42 +374,42 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
                     </span>
 
                     {/* Target Record */}
-                    <span className="text-xs text-[#0F2A4A] font-mono bg-[#F8FAFC] px-2 py-0.5 rounded border border-[#E2E8F0] truncate max-w-[220px]" title={`${step.targetTable} [${step.targetId}]`}>
+                    <span className="text-xs text-[#0B1220] font-mono bg-[#F7F8FA] px-2 py-0.5 rounded border border-[#DCE1E7] truncate max-w-[220px]" title={`${step.targetTable} [${step.targetId}]`}>
                       {step.targetTable} #{step.targetId}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-2.5 justify-between sm:justify-end">
-                    <span className="font-mono text-xs text-[#5A6578]">
+                    <span className="font-mono text-xs text-[#475467]">
                       {step.durationMs} ms
                     </span>
                     <button
                       type="button"
                       onClick={() => toggleStep(stepKey)}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium text-[#0F2A4A] bg-[#F1F5F9] hover:bg-[#E2E8F0] transition-colors"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium text-[#0B1220] bg-[#EEF1F4] hover:bg-[#DCE1E7] transition-colors"
                       aria-expanded={isExpanded}
                       aria-label={`Toggle diff for step ${idx + 1}`}
                     >
                       <span>Diff ({step.diff.length})</span>
                       {isExpanded ? (
-                        <ChevronUp className="w-3.5 h-3.5 text-[#5A6578]" />
+                        <ChevronUp className="w-3.5 h-3.5 text-[#475467]" />
                       ) : (
-                        <ChevronDown className="w-3.5 h-3.5 text-[#5A6578]" />
+                        <ChevronDown className="w-3.5 h-3.5 text-[#475467]" />
                       )}
                     </button>
                   </div>
                 </div>
 
                 {/* Pre / Post SHA-256 State Hashes */}
-                <div className="px-3 sm:px-3.5 py-2 bg-[#F8FAFC] border-t border-[#F1F5F9] grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <div className="px-3 sm:px-3.5 py-2 bg-[#F7F8FA] border-t border-[#EEF1F4] grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                   {/* Before Hash */}
-                  <div className="flex items-center justify-between gap-2 p-1.5 rounded bg-white border border-[#E2E8F0]">
+                  <div className="flex items-center justify-between gap-2 p-1.5 rounded bg-white border border-[#DCE1E7]">
                     <div className="flex items-center gap-1.5 truncate">
-                      <span className="font-mono text-xs font-semibold text-[#5A6578] uppercase shrink-0">
+                      <span className="font-mono text-xs font-semibold text-[#475467] uppercase shrink-0">
                         Pre-Hash:
                       </span>
                       <code
-                        className="font-mono text-xs text-[#0F2A4A] truncate"
+                        className="font-mono text-xs text-[#0B1220] truncate"
                         title={step.beforeHash}
                       >
                         {step.beforeHash.length > 18
@@ -420,7 +420,7 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
                     <button
                       type="button"
                       onClick={() => handleCopy(`pre-${step.stepId}-${idx}`, step.beforeHash)}
-                      className="text-[#94A3B8] hover:text-[#0F2A4A] p-0.5 rounded transition-colors shrink-0"
+                      className="text-[#98A2B0] hover:text-[#0B1220] p-0.5 rounded transition-colors shrink-0"
                       title="Copy Pre-State SHA-256 Hash"
                       aria-label="Copy Pre-State Hash"
                     >
@@ -433,13 +433,13 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
                   </div>
 
                   {/* After Hash */}
-                  <div className="flex items-center justify-between gap-2 p-1.5 rounded bg-white border border-[#E2E8F0]">
+                  <div className="flex items-center justify-between gap-2 p-1.5 rounded bg-white border border-[#DCE1E7]">
                     <div className="flex items-center gap-1.5 truncate">
-                      <span className="font-mono text-xs font-semibold text-[#5A6578] uppercase shrink-0">
+                      <span className="font-mono text-xs font-semibold text-[#475467] uppercase shrink-0">
                         Post-Hash:
                       </span>
                       <code
-                        className="font-mono text-xs text-[#0F2A4A] truncate"
+                        className="font-mono text-xs text-[#0B1220] truncate"
                         title={step.afterHash}
                       >
                         {step.afterHash.length > 18
@@ -450,7 +450,7 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
                     <button
                       type="button"
                       onClick={() => handleCopy(`post-${step.stepId}-${idx}`, step.afterHash)}
-                      className="text-[#94A3B8] hover:text-[#0F2A4A] p-0.5 rounded transition-colors shrink-0"
+                      className="text-[#98A2B0] hover:text-[#0B1220] p-0.5 rounded transition-colors shrink-0"
                       title="Copy Post-State SHA-256 Hash"
                       aria-label="Copy Post-State Hash"
                     >
@@ -482,16 +482,16 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
 
                 {/* 4. Expandable Before/After Diff Drawer */}
                 {isExpanded && (
-                  <div className="p-3 sm:p-4 border-t border-[#E2E8F0] bg-[#F8FAFC] space-y-2">
-                    <div className="flex items-center justify-between text-xs font-mono text-[#5A6578]">
-                      <span className="font-semibold text-[#0F2A4A] uppercase tracking-wide">
+                  <div className="p-3 sm:p-4 border-t border-[#DCE1E7] bg-[#F7F8FA] space-y-2">
+                    <div className="flex items-center justify-between text-xs font-mono text-[#475467]">
+                      <span className="font-semibold text-[#0B1220] uppercase tracking-wide">
                         State Patch Diffs ({step.diff.length} operations)
                       </span>
                       <span>Sensitive secrets auto-redacted</span>
                     </div>
 
                     {step.diff.length === 0 ? (
-                      <div className="p-2.5 rounded bg-white border border-[#E2E8F0] text-xs text-[#5A6578] font-mono text-center">
+                      <div className="p-2.5 rounded bg-white border border-[#DCE1E7] text-xs text-[#475467] font-mono text-center">
                         No structural attribute changes recorded.
                       </div>
                     ) : (
@@ -512,7 +512,7 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
                                   ? 'bg-emerald-50/80 border-emerald-200 text-emerald-950'
                                   : isRemove
                                   ? 'bg-rose-50/80 border-rose-200 text-rose-950'
-                                  : 'bg-white border-[#E2E8F0] text-[#111C2C]'
+                                  : 'bg-white border-[#DCE1E7] text-[#101828]'
                               }`}
                             >
                               <div className="flex items-center gap-2">
@@ -527,7 +527,7 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
                                 >
                                   {d.op}
                                 </span>
-                                <span className="font-semibold text-[#0F2A4A]">
+                                <span className="font-semibold text-[#0B1220]">
                                   {d.path}
                                 </span>
                               </div>
@@ -539,7 +539,7 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
                                   </span>
                                 )}
                                 {isReplace && (
-                                  <ArrowRight className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                                  <ArrowRight className="w-3 h-3 text-[#98A2B0] shrink-0" />
                                 )}
                                 {(isReplace || isAdd) && d.newValue !== undefined && (
                                   <span className="font-semibold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 truncate" title={cleanNewVal}>
@@ -561,9 +561,9 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
       </div>
 
       {/* 5. One-Click Cryptographic Seal & Merkle Root Verification Bar */}
-      <div className="p-4 sm:p-5 bg-[#F8FAFC] border-t border-[#E2E8F0] space-y-3">
+      <div className="p-4 sm:p-5 bg-[#F7F8FA] border-t border-[#DCE1E7] space-y-3">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-xs font-mono font-semibold uppercase tracking-wider text-[#186777]">
+          <div className="flex items-center gap-1.5 text-xs font-mono font-semibold uppercase tracking-wider text-[#445e78]">
             <Lock className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
             <span>Receipt Integrity & Server Seal</span>
           </div>
@@ -583,16 +583,16 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
         {receipt.receiptHash && <code className="block break-all rounded-lg border border-slate-200 bg-white p-2 text-xs text-slate-600" aria-label="Receipt SHA-256">SHA-256: {receipt.receiptHash}</code>}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {/* Merkle Root */}
-          <div className="p-2.5 rounded-lg bg-white border border-[#CBD5E1] shadow-2xs space-y-1">
+          <div className="p-2.5 rounded-lg bg-white border border-[#C3CAD3] shadow-2xs space-y-1">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-xs uppercase text-[#5A6578] font-semibold flex items-center gap-1">
-                <Hash className="w-3 h-3 text-[#186777]" />
+              <span className="font-mono text-xs uppercase text-[#475467] font-semibold flex items-center gap-1">
+                <Hash className="w-3 h-3 text-[#445e78]" />
                 <span>Merkle State Root (SHA-256)</span>
               </span>
               <button
                 type="button"
                 onClick={() => handleCopy('merkle-root', receipt.merkleStateRoot)}
-                className="inline-flex items-center gap-1 text-xs font-mono text-[#0F2A4A] hover:text-[#186777] transition-colors"
+                className="inline-flex items-center gap-1 text-xs font-mono text-[#0B1220] hover:text-[#445e78] transition-colors"
                 title="Copy Merkle State Root"
                 aria-label="Copy Merkle State Root"
               >
@@ -610,7 +610,7 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
               </button>
             </div>
             <code
-              className="block font-mono text-xs text-[#0F2A4A] truncate bg-[#F8FAFC] p-1.5 rounded border border-[#E2E8F0]"
+              className="block font-mono text-xs text-[#0B1220] truncate bg-[#F7F8FA] p-1.5 rounded border border-[#DCE1E7]"
               title={receipt.merkleStateRoot}
             >
               {receipt.merkleStateRoot}
@@ -618,16 +618,16 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
           </div>
 
           {/* Verification Seal */}
-          <div className="p-2.5 rounded-lg bg-white border border-[#CBD5E1] shadow-2xs space-y-1">
+          <div className="p-2.5 rounded-lg bg-white border border-[#C3CAD3] shadow-2xs space-y-1">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-xs uppercase text-[#5A6578] font-semibold flex items-center gap-1">
+              <span className="font-mono text-xs uppercase text-[#475467] font-semibold flex items-center gap-1">
                 <ShieldCheck className="w-3 h-3 text-emerald-600" />
                 <span>Vault Verification Seal (HMAC-SHA256)</span>
               </span>
               <button
                 type="button"
                 onClick={() => handleCopy('verification-seal', receipt.verificationSeal)}
-                className="inline-flex items-center gap-1 text-xs font-mono text-[#0F2A4A] hover:text-[#186777] transition-colors"
+                className="inline-flex items-center gap-1 text-xs font-mono text-[#0B1220] hover:text-[#445e78] transition-colors"
                 title="Copy HMAC Verification Seal"
                 aria-label="Copy HMAC Verification Seal"
               >
@@ -645,7 +645,7 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
               </button>
             </div>
             <code
-              className="block font-mono text-xs text-[#0F2A4A] truncate bg-[#F8FAFC] p-1.5 rounded border border-[#E2E8F0]"
+              className="block font-mono text-xs text-[#0B1220] truncate bg-[#F7F8FA] p-1.5 rounded border border-[#DCE1E7]"
               title={receipt.verificationSeal}
             >
               {receipt.verificationSeal}
@@ -654,9 +654,9 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
         </div>
 
         {/* Audit Log Chain Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs font-mono text-[#5A6578]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs font-mono text-[#475467]">
           <span className="flex items-center gap-1">
-            <FileText className="w-3 h-3 text-[#94A3B8]" />
+            <FileText className="w-3 h-3 text-[#98A2B0]" />
             <span>Receipt #{receipt.receiptId.slice(0, 12)}...</span>
           </span>
           <span className="text-emerald-800 font-medium">

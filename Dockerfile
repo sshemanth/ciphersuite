@@ -2,7 +2,9 @@
 FROM node:22-trixie-slim AS builder
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci
+ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+ENV PUPPETEER_SKIP_DOWNLOAD=1
+RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build && npm run build:runtime && mkdir -p /app/runtime-data
 

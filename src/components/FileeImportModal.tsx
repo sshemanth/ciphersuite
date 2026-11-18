@@ -499,7 +499,7 @@ export function FileeImportModal({
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 bg-linear-to-r from-slate-50 via-white to-sky-50 flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-linear-to-br from-[#0F2A4A] to-[#1E3A8A] flex items-center justify-center text-white shadow-xs shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-linear-to-br from-[#0B1220] to-[#92400E] flex items-center justify-center text-white shadow-xs shrink-0">
               <Sparkles className="w-5 h-5 text-sky-300" />
             </div>
             <div className="min-w-0">
@@ -542,7 +542,7 @@ export function FileeImportModal({
             onClick={() => setActiveTab('import')}
             className={`py-3 px-3 text-xs font-bold transition-all border-b-2 flex items-center gap-2 whitespace-nowrap cursor-pointer ${
               activeTab === 'import'
-                ? 'border-[#0F2A4A] text-[#0F2A4A] bg-white rounded-t-lg shadow-2xs'
+                ? 'border-[#0B1220] text-[#0B1220] bg-white rounded-t-lg shadow-2xs'
                 : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
             }`}
           >
@@ -558,7 +558,7 @@ export function FileeImportModal({
             onClick={() => setActiveTab('converter')}
             className={`py-3 px-3 text-xs font-bold transition-all border-b-2 flex items-center gap-2 whitespace-nowrap cursor-pointer ${
               activeTab === 'converter'
-                ? 'border-[#0F2A4A] text-[#0F2A4A] bg-white rounded-t-lg shadow-2xs'
+                ? 'border-[#0B1220] text-[#0B1220] bg-white rounded-t-lg shadow-2xs'
                 : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
             }`}
           >
@@ -592,7 +592,7 @@ export function FileeImportModal({
                 <div
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-bold transition-all ${
                     !mappedRows.length
-                      ? 'bg-white text-[#0F2A4A] shadow-xs'
+                      ? 'bg-white text-[#0B1220] shadow-xs'
                       : 'text-slate-600 bg-transparent'
                   }`}
                 >
@@ -605,7 +605,7 @@ export function FileeImportModal({
                 <div
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-bold transition-all ${
                     mappedRows.length > 0
-                      ? 'bg-white text-[#0F2A4A] shadow-xs'
+                      ? 'bg-white text-[#0B1220] shadow-xs'
                       : 'text-slate-400 bg-transparent'
                   }`}
                 >
@@ -749,7 +749,7 @@ export function FileeImportModal({
                     type="button"
                     onClick={handleMatchFields}
                     disabled={parsing || !rawText.trim()}
-                    className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-linear-to-r from-sky-600 to-[#0F2A4A] hover:from-sky-700 hover:to-[#1E3A8A] text-white text-xs font-bold shadow-md hover:shadow-lg disabled:opacity-50 cursor-pointer transition-all"
+                    className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-linear-to-r from-sky-600 to-[#0B1220] hover:from-sky-700 hover:to-[#92400E] text-white text-xs font-bold shadow-md hover:shadow-lg disabled:opacity-50 cursor-pointer transition-all"
                   >
                     <Wand2 className={`w-4 h-4 ${parsing ? 'animate-spin' : ''}`} />
                     <span>{parsing ? 'Matching Fields...' : 'Match Fields Automatically'}</span>
@@ -1011,7 +1011,7 @@ export function FileeImportModal({
                       onClick={() => setConverterCategory(cat.id)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                         converterCategory === cat.id
-                          ? 'bg-[#0F2A4A] text-white shadow-xs'
+                          ? 'bg-[#0B1220] text-white shadow-xs'
                           : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                       }`}
                     >

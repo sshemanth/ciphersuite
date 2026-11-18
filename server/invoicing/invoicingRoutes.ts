@@ -8,6 +8,7 @@ import {
   onDealClosedWon,
   createPaymentIntent,
   recordPaymentSettlement,
+  verifyProviderPayment,
   processDunningWorkflow,
 } from './invoicingEngine';
 import { verifyInvoiceDocumentSignature, signInvoiceDocument } from './cryptoSigner';
@@ -79,7 +80,7 @@ export function registerInvoicingRoutes(
   });
 
   // 2. Get Single Invoice Detail (with line items, audit logs, and payment transactions)
-  app.get('/api/invoicing/invoices/:id', requireAuth, (req: Request, res: Response) => {
+  app.get('/api/invoicing/invoices/:id', requireAuth, requireFinance, (req: Request, res: Response) => {
     try {
       const companyId = req.auth!.company.id;
       const invoiceId = req.params.id;
@@ -347,7 +348,7 @@ export function registerInvoicingRoutes(
   });
 
   // 7. Settle Payment
-  app.post('/api/invoicing/invoices/:id/pay', requireAuth, (req: Request, res: Response) => {
+  app.post('/api/invoicing/invoices/:id/pay', requireAuth, requireFinance, (req: Request, res: Response) => {
     try {
       const companyId = req.auth!.company.id;
       const invoiceId = req.params.id;
@@ -369,7 +370,7 @@ export function registerInvoicingRoutes(
   });
 
   // 8. Create Payment Intent (PCI-DSS compliant, returns client secret token)
-  app.post('/api/invoicing/invoices/:id/payment-intent', requireAuth, (req: Request, res: Response) => {
+  app.post('/api/invoicing/invoices/:id/payment-intent', requireAuth, requireFinance, (req: Request, res: Response) => {
     try {
       const companyId = req.auth!.company.id;
       const invoiceId = req.params.id;
@@ -466,7 +467,7 @@ export function registerInvoicingRoutes(
       let token = invoice.public_token;
       let expiresAt = invoice.token_expires_at;
 
-      const verification = token ? verifyPortalToken(token) : { valid: false, expired: true };
+      const verification = token ? verifyPortalToken(token, db) : { valid: false, expired: true };
       if (!token || !verification.valid || verification.expired) {
         const generated = generatePortalToken(invoiceId, companyId);
         token = generated.token;
@@ -493,7 +494,7 @@ export function registerInvoicingRoutes(
   app.get('/api/portal/invoices/:token', (req: Request, res: Response) => {
     try {
       const token = req.params.token;
-      const tokenVerification = verifyPortalToken(token);
+      const tokenVerification = verifyPortalToken(token, db);
 
       if (!tokenVerification.valid || !tokenVerification.invoiceId || !tokenVerification.companyId) {
         if (tokenVerification.expired) {
@@ -562,7 +563,7 @@ export function registerInvoicingRoutes(
   app.get('/api/portal/invoices/:token/ubl', (req: Request, res: Response) => {
     try {
       const token = req.params.token;
-      const tokenVerification = verifyPortalToken(token);
+      const tokenVerification = verifyPortalToken(token, db);
 
       if (!tokenVerification.valid || !tokenVerification.invoiceId || !tokenVerification.companyId) {
         res.status(403).json({ error: 'Invalid or expired portal token.' });
@@ -602,7 +603,7 @@ export function registerInvoicingRoutes(
   app.get('/api/portal/invoices/:token/verify', (req: Request, res: Response) => {
     try {
       const token = req.params.token;
-      const tokenVerification = verifyPortalToken(token);
+      const tokenVerification = verifyPortalToken(token, db);
 
       if (!tokenVerification.valid || !tokenVerification.invoiceId || !tokenVerification.companyId) {
         res.status(403).json({ error: 'Invalid or expired portal token.' });
@@ -665,10 +666,10 @@ export function registerInvoicingRoutes(
   });
 
   // Public 4. Client Settle Payment via Portal (PCI-DSS compliant, tokenized)
-  app.post('/api/portal/invoices/:token/pay', (req: Request, res: Response) => {
+  app.post('/api/portal/invoices/:token/pay', async (req: Request, res: Response) => {
     try {
       const token = req.params.token;
-      const tokenVerification = verifyPortalToken(token);
+      const tokenVerification = verifyPortalToken(token, db);
 
       if (!tokenVerification.valid || !tokenVerification.invoiceId || !tokenVerification.companyId) {
         res.status(403).json({ error: 'Invalid or expired portal token.' });
@@ -677,7 +678,7 @@ export function registerInvoicingRoutes(
 
       const invoiceId = tokenVerification.invoiceId;
       const companyId = tokenVerification.companyId;
-      const { paymentMethodToken, paymentProvider } = req.body || {};
+      const { paymentProvider, paymentIntentId } = req.body || {};
 
       // PCI-DSS Verification: Ensure raw card data is NEVER sent
       if (req.body?.cardNumber || req.body?.pan || req.body?.cvv || req.body?.securityCode) {
@@ -687,17 +688,33 @@ export function registerInvoicingRoutes(
         return;
       }
 
-      // Reject empty payment attempts without token or intent
-      if (!paymentMethodToken && !req.body?.paymentIntentId) {
-        res.status(400).json({ error: 'Valid payment method token or payment intent required.' });
+      // Settlement requires a server-created intent and a provider-confirmed payment.
+      if (!paymentIntentId || typeof paymentIntentId !== 'string') {
+        res.status(400).json({ error: 'A verified payment intent is required.' });
+        return;
+      }
+      const pendingIntent = db
+        .prepare(
+          "SELECT 1 FROM fin_payment_transactions WHERE invoice_id = ? AND company_id = ? AND payment_intent_id = ? AND status = 'initiated'"
+        )
+        .get(invoiceId, companyId, paymentIntentId);
+      if (!pendingIntent) {
+        res.status(400).json({ error: 'Payment intent not found or not in a settleable state.' });
+        return;
+      }
+      try {
+        await verifyProviderPayment(db, invoiceId, companyId, paymentIntentId);
+      } catch (verifyErr) {
+        const message = (verifyErr as Error).message;
+        res.status(message.includes('not configured') ? 503 : 409).json({ error: message });
         return;
       }
 
       const settlement = recordPaymentSettlement(db, {
         invoiceId,
         companyId,
-        paymentIntentId: req.body?.paymentIntentId || (paymentMethodToken ? `pi_${paymentMethodToken}` : undefined),
-        paymentMethodType: paymentMethodToken ? `tokenized_${paymentProvider || 'card'}` : 'client_portal_instant_transfer',
+        paymentIntentId,
+        paymentMethodType: `client_portal_${paymentProvider || 'card'}`,
         actorUserId: 'CLIENT_SELF_SERVICE',
         ipAddress: getIp(req),
       });

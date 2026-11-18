@@ -4,8 +4,10 @@ import {
   AnalyticsSummary,
   ModuleKey,
   SearchResultItem,
+  UserProfile,
 } from '../src/types/bizsuite';
 import { createId } from './db';
+import { escapeCsvCell } from './security';
 import { getEntityTableName } from './entityTableMap';
 
 export type TriggerEvent =
@@ -254,6 +256,25 @@ export function getCompanyAuditLogs(
       'SELECT * FROM audit_logs WHERE company_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?'
     )
     .all(companyId, safeLimit);
+}
+
+export function candidateHireAuthorizationError(
+  db: DatabaseSync,
+  user: UserProfile,
+  companyId: string
+): string | null {
+  if (!user.allowedModules.includes('hr')) {
+    return 'Candidate onboarding also requires HR access.';
+  }
+  const createsTask = db
+    .prepare(
+      "SELECT 1 FROM auto_rules WHERE company_id = ? AND trigger_event = 'candidate_hired' AND action_type = 'create_task' AND enabled = 1 LIMIT 1"
+    )
+    .get(companyId);
+  if (createsTask && !user.allowedModules.includes('projects')) {
+    return 'This workflow also creates a Projects task and requires Projects access.';
+  }
+  return null;
 }
 
 export function hireCandidateToHr(
@@ -573,8 +594,8 @@ export function generateAccountingExport(
     ]);
 
     const csv = [
-      headers.join(','),
-      ...rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')),
+      headers.map(escapeCsvCell).join(','),
+      ...rows.map((r) => r.map(escapeCsvCell).join(',')),
     ].join('\r\n');
 
     return {
