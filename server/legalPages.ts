@@ -15,16 +15,31 @@ function shell(title: string, body: string): string {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${title} · CipherSuite</title>
+<link rel="stylesheet" href="/legal.css" />
 </head>
 <body>
-<main>
-${draft ? '<p><strong>Draft for legal review.</strong> Replace bracketed placeholders and have counsel review before relying on this document.</p>' : ''}
+<header class="legal-header">
+<a class="legal-brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28" /><span>CipherSuite</span></a>
+<nav class="legal-nav" aria-label="Legal">
+<a href="/">Platform</a>
+<a href="/security">Security</a>
+<a href="/terms">Terms</a>
+<a href="/privacy">Privacy</a>
+<a href="/dpa">DPA</a>
+</nav>
+</header>
+<main class="legal-main">
+<article class="legal-card">
+${draft ? '<p class="legal-draft">Draft for legal review. Bracketed placeholders must be completed and reviewed by counsel before this document is relied on.</p>' : ''}
 <h1>${title}</h1>
 <p>Last updated: ${UPDATED}</p>
 ${body}
-<hr />
-<p><a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/dpa">DPA</a> · <a href="/subprocessors">Subprocessors</a> · <a href="/data-retention">Retention</a> · <a href="/security">Security</a> · <a href="/">Home</a></p>
+</article>
 </main>
+<footer class="legal-footer">
+<span>CipherSuite by Cipher Suite Solutions</span>
+<span><a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/dpa">DPA</a> · <a href="/subprocessors">Subprocessors</a> · <a href="/data-retention">Retention</a> · <a href="/security">Security</a></span>
+</footer>
 </body>
 </html>`;
 }
@@ -32,7 +47,7 @@ ${body}
 export function renderTermsPage(): string {
   return shell(
     'Terms of Service',
-    `<p>These Terms govern access to CipherSuite, operated by <strong>Cipher Suite Solutions</strong>, <strong>[REGISTERED ADDRESS]</strong> ("we", "us"). By creating a workspace or using the service you agree to these Terms.</p>
+    `<p>These Terms govern access to CipherSuite, operated by <strong>Cipher Suite Solutions</strong> ("we", "us"). By creating a workspace or using the service you agree to these Terms.</p>
 <h2>1. The service</h2><p>CipherSuite provides an enterprise CRM for accounts, pipeline, service, operations, approvals, and optional construction and real-estate packs, including records, documents, invoicing, portals, and optional AI assistance. Features may change; we will give reasonable notice of material removals.</p>
 <h2>2. Accounts and authority</h2><p>You must be authorised to bind the company you register. You are responsible for users you invite, for keeping credentials secure, and for activity under your workspace. Notify us promptly of suspected compromise.</p>
 <h2>3. Acceptable use</h2><p>Do not use the service to break the law, infringe rights, upload malware, probe other tenants, evade rate limits, send spam, or process data you are not authorised to process. We may suspend access to prevent harm or comply with law.</p>
@@ -69,7 +84,7 @@ export function renderPrivacyPage(): string {
 <h2>8. Cookies</h2><p>We use strictly necessary cookies for session and security. <strong>[ANALYTICS/MARKETING COOKIES AND CONSENT]</strong></p>
 <h2>9. AI processing</h2><p>AI features may send the content you select to a configured model provider. We do not permit customer data to be used to train public models where the provider offers that control; verify the provider's terms for your deployment.</p>
 <h2>10. Children</h2><p>The service is for business use and is not directed to children.</p>
-<h2>11. Changes and contact</h2><p>We will post updates here. Contact <a href="mailto:${CONTACT}">${CONTACT}</a>; postal address: <strong>[REGISTERED ADDRESS]</strong>.</p>`
+<h2>11. Changes and contact</h2><p>We will post updates here. Contact <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>`
   );
 }
 
