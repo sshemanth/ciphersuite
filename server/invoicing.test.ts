@@ -44,6 +44,18 @@ async function setupTestContext() {
   return { db, app, baseUrl, close };
 }
 
+async function loginDemo(baseUrl: string): Promise<string> {
+  const res = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'demo@example.com', password: 'demo-pass-2468' }),
+  });
+  assert.equal(res.status, 200);
+  const match = (res.headers.get('set-cookie') ?? '').match(/bizsuite_sid=([^;]+)/);
+  assert.ok(match);
+  return `bizsuite_sid=${match[1]}`;
+}
+
 test('Invoicing Validation & Gapless Sequence Numbering', async () => {
   const db = openDatabase(':memory:');
   seedDemoData(db);
@@ -326,19 +338,18 @@ test('Quote-to-Cash Invoicing Engine & Public Client Portal Flow', async () => {
     const badPciJson = (await badPciRes.json()) as any;
     assert.match(badPciJson.error, /PCI-DSS/);
 
-    // 6. Settle Payment with Tokenized Intent
-    const settleRes = await fetch(`${baseUrl}/api/portal/invoices/${encodeURIComponent(invoice.publicToken)}/pay`, {
+    // 6. Settle Payment manually as an authorized finance user
+    const financeCookie = await loginDemo(baseUrl);
+    const intent = createPaymentIntent(db, invoice.id, 'comp-meridian', 'stripe');
+    const settleRes = await fetch(`${baseUrl}/api/invoicing/invoices/${invoice.id}/pay`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        paymentMethodToken: 'tok_visa_enterprise_token_4916',
-        paymentProvider: 'stripe',
-      }),
+      headers: { 'Content-Type': 'application/json', Cookie: financeCookie },
+      body: JSON.stringify({ paymentIntentId: intent.paymentIntentId }),
     });
     assert.equal(settleRes.status, 200);
     const settleJson = (await settleRes.json()) as any;
     assert.equal(settleJson.success, true);
-    assert.equal(settleJson.settlement.status, 'paid');
+    assert.equal(settleJson.status, 'paid');
 
     // 7. Verify status in database
     const refreshed = db.prepare('SELECT status, dunning_paused FROM fin_invoices WHERE id = ?').get(invoice.id) as any;

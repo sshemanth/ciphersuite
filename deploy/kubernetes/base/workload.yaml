@@ -62,6 +62,9 @@ spec:
               value: '1'
             - name: SSO_GATEWAY_SECRET_FILE
               value: /run/secrets/sso-gateway
+            - name: GMAIL_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef: {name: ciphersuite-secrets, key: gmail-webhook-secret, optional: true}
           ports:
             - containerPort: 3000
           securityContext: &restricted

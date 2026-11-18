@@ -30,6 +30,7 @@ import { processZeroHallucinationQuery } from './cipherAi';
 import { buildCompanyObsidianVault } from './vaultExporter';
 import { createId, hashPassword, verifyPassword } from './db';
 import {
+  candidateHireAuthorizationError,
   computeInvoiceAmounts,
   executeStockMovement,
   generateAccountingExport,
@@ -52,6 +53,15 @@ import {
   validatePasswordStrength,
 } from './security';
 import { ProofReceipt, ExecutionPlan, StepProof } from '../src/types/execution';
+import { renderMessagePage, renderResetPasswordPage, renderSecurityPage, renderVerifyEmailPage } from './authPages';
+import { renderDpaPage, renderPrivacyPage, renderRetentionPage, renderSubprocessorsPage, renderTermsPage } from './legalPages';
+import {
+  isEmailConfigured,
+  passwordResetEmail,
+  publicOrigin,
+  sendTransactionalEmail,
+  verificationEmail,
+} from './emailService';
 import { calculatePlanHash, canonicalJson, sha256Hex } from './execution/canonical';
 import { PolicyGateError } from './execution/policyGate';
 import { verifyProofReceipt, createAndSealReceipt, linkReceiptToAuditLog } from './execution/proofGenerator';
@@ -115,6 +125,7 @@ import {
   listIntegrationConnections,
   listUserPasskeysAndProviders,
   sendContactCommunication,
+  timingSafeEqualStr,
   upsertIntegrationConnection,
   verifyPasskeyLogin,
   verifyPasskeyRegistration,
@@ -308,6 +319,26 @@ function setSessionCookie(req: Request, res: Response, token: string): void {
   );
 }
 
+const OAUTH_STATE_COOKIE = 'bizsuite_oauth_state';
+
+function setOAuthStateCookie(req: Request, res: Response, state: string): void {
+  const secureFlag = req.secure || process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  res.append(
+    'Set-Cookie',
+    `${OAUTH_STATE_COOKIE}=${encodeURIComponent(state)}; HttpOnly; Path=/api/auth/oauth; SameSite=Lax; Max-Age=600${secureFlag}`
+  );
+}
+
+function clearOAuthStateCookie(req: Request, res: Response): void {
+  const secureFlag = req.secure || process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  res.append(
+    'Set-Cookie',
+    `${OAUTH_STATE_COOKIE}=; HttpOnly; Path=/api/auth/oauth; SameSite=Lax; Max-Age=0${secureFlag}`
+  );
+}
+
+
+
 function clearSessionCookie(req: Request, res: Response): void {
   const secureFlag = req.secure || process.env.NODE_ENV === 'production' ? '; Secure' : '';
   res.setHeader(
@@ -338,8 +369,29 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
   app.disable('x-powered-by');
   app.use(compression());
+
+  // Structured security/availability signals for Cloud Logging alerts (no PII, no query strings).
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    res.on('finish', () => {
+      const status = res.statusCode;
+      const isServerError = status >= 500;
+      const isAuthFailure = status === 401 && req.path.startsWith('/api/auth/');
+      if (!isServerError && !isAuthFailure) return;
+      console.log(
+        JSON.stringify({
+          severity: 'ERROR',
+          event: isServerError ? 'http_5xx' : 'auth_failure',
+          status,
+          method: req.method,
+          path: req.path,
+        })
+      );
+    });
+    next();
+  });
   // Only behind a reverse proxy (nginx, a load balancer) should its X-Forwarded-For be believed.
   if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
+  app.use(express.urlencoded({ extended: false, limit: '16kb' }));
   app.use(
     express.json({
       limit: '1mb',
@@ -365,7 +417,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     const production = process.env.NODE_ENV === 'production';
     const strictCsp = production && process.env.CSP_STRICT === '1';
-    res.setHeader('Content-Security-Policy', buildContentSecurityPolicy(strictCsp));
+    res.setHeader('Content-Security-Policy', buildContentSecurityPolicy(strictCsp, production));
     // Browser compatibility must be demonstrated before strict enforcement is activated.
     if (production && !strictCsp) {
       res.setHeader('Content-Security-Policy-Report-Only', buildContentSecurityPolicy(true));
@@ -461,6 +513,15 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     res.type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://ciphersuite.software/</loc></url><url><loc>https://ciphersuite.software/security</loc></url></urlset>');
   });
+
+  app.get('/security', (_req, res) => {
+    res.type('html').send(renderSecurityPage());
+  });
+  app.get('/terms', (_req, res) => res.type('html').send(renderTermsPage()));
+  app.get('/privacy', (_req, res) => res.type('html').send(renderPrivacyPage()));
+  app.get('/dpa', (_req, res) => res.type('html').send(renderDpaPage()));
+  app.get('/subprocessors', (_req, res) => res.type('html').send(renderSubprocessorsPage()));
+  app.get('/data-retention', (_req, res) => res.type('html').send(renderRetentionPage()));
 
   // Health Check (/healthz)
   app.get('/healthz', (_req, res) => {
@@ -859,6 +920,23 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     next();
   };
 
+  // Credential changes require a recent first-factor proof, not just any live session.
+  const requireFreshSession = (maxAgeMs: number): RequestHandler => (req, res, next) => {
+    if (!req.auth) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    const row = db
+      .prepare('SELECT created_at FROM sessions WHERE token_hash = ?')
+      .get(req.auth.tokenHash) as { created_at?: string } | undefined;
+    const created = row?.created_at ? Date.parse(row.created_at) : NaN;
+    if (!Number.isFinite(created) || Date.now() - created > maxAgeMs) {
+      res.status(403).json({ error: 'Please sign in again before changing passkeys.' });
+      return;
+    }
+    next();
+  };
+
   const issueSession = (req: Request, res: Response, userId: string, companyId: string) => {
     const rawToken = crypto.randomBytes(32).toString('hex');
     const tokenHash = hashSessionToken(rawToken);
@@ -876,15 +954,144 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     setSessionCookie(req, res, rawToken);
   };
 
+  const emailVerificationRequired = () => process.env.REQUIRE_EMAIL_VERIFICATION === '1';
+
+  const buildPublicLink = (req: Request, path: string) =>
+    `${publicOrigin(req.get('host') ?? 'localhost', req.secure)}${path}`;
+
+  const createVerificationToken = (userId: string, companyId: string) => {
+    const nowIso = new Date().toISOString();
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+    const expiresAt = new Date(Date.now() + 24 * 3600_000).toISOString();
+    db.prepare('DELETE FROM email_verification_tokens WHERE user_id = ? AND consumed_at = \'\'').run(userId);
+    db.prepare(
+      'INSERT INTO email_verification_tokens (id, user_id, company_id, token_hash, expires_at, consumed_at, created_at) VALUES (?, ?, ?, ?, ?, \'\', ?)'
+    ).run(createId('evt'), userId, companyId, tokenHash, expiresAt, nowIso);
+    return { rawToken, expiresAt };
+  };
+
+  const sendVerificationEmail = async (
+    req: Request,
+    user: { id: string; companyId?: string; company_id?: string; email: string; fullName?: string; full_name?: string }
+  ) => {
+    const companyId = user.companyId ?? user.company_id ?? '';
+    const fullName = user.fullName ?? user.full_name ?? 'there';
+    const { rawToken } = createVerificationToken(user.id, companyId);
+    const link = buildPublicLink(req, `/verify-email?token=${rawToken}`);
+    await sendTransactionalEmail({ to: user.email, ...verificationEmail(link, fullName) });
+    return rawToken;
+  };
+
+  const consumeVerificationToken = (rawToken: string) => {
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+    const nowIso = new Date().toISOString();
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const row = db
+        .prepare(
+          `SELECT t.id, t.user_id, t.company_id, t.expires_at,
+                  u.email, u.full_name, u.email_verified_at
+           FROM email_verification_tokens t
+           JOIN users u ON u.id = t.user_id
+           WHERE t.token_hash = ? AND t.consumed_at = '' AND t.expires_at > ?`
+        )
+        .get(tokenHash, nowIso) as
+        | { id: string; user_id: string; company_id: string; expires_at: string; email: string; full_name: string; email_verified_at: string }
+        | undefined;
+      if (row) {
+        db.prepare('UPDATE email_verification_tokens SET consumed_at = ? WHERE id = ?').run(nowIso, row.id);
+        db.prepare("UPDATE users SET email_verified_at = ? WHERE id = ? AND email_verified_at = ''").run(nowIso, row.user_id);
+        db.prepare("DELETE FROM email_verification_tokens WHERE user_id = ? AND consumed_at = ''").run(row.user_id);
+      }
+      db.exec('COMMIT');
+      return row;
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+  };
+
   // --- Auth Routes ---
+  app.get('/verify-email', (req, res) => {
+    const token = String(req.query.token ?? '').trim();
+    if (!token) {
+      res.status(400).type('html').send(renderMessagePage('Verification link missing', 'Open the link from your verification email.'));
+      return;
+    }
+    res.type('html').send(renderVerifyEmailPage(token));
+  });
+
+  app.post('/api/auth/verify-email', (req, res) => {
+    const token = String(req.body?.token ?? '').trim();
+    const wantsHtml = Boolean(req.is('application/x-www-form-urlencoded'));
+    if (!token) {
+      res.status(400).json({ error: 'Verification token is required.' });
+      return;
+    }
+    const row = consumeVerificationToken(token);
+    if (!row) {
+      if (wantsHtml) {
+        res.status(400).type('html').send(renderMessagePage('Link expired', 'This verification link is invalid or has expired. Sign in to request a new one.'));
+        return;
+      }
+      res.status(400).json({ error: 'This verification link is invalid or has expired.' });
+      return;
+    }
+    issueSession(req, res, row.user_id, row.company_id);
+    if (wantsHtml) {
+      res.redirect(303, '/?verified=1');
+      return;
+    }
+    res.json({ ok: true, verified: true });
+  });
+
+  app.post('/api/auth/resend-verification', asyncRoute(async (req, res) => {
+    const ip = getClientIp(req);
+    const rl = rateLimiter.consume(`resend-verify:${ip}`, 5, 60_000);
+    if (!rl.allowed) {
+      res.setHeader('Retry-After', String(rl.retryAfterSec));
+      res.status(429).json({ error: 'Too many requests. Please wait a minute.' });
+      return;
+    }
+    if (!isEmailConfigured()) {
+      res.status(503).json({ error: 'Email delivery is not configured.' });
+      return;
+    }
+    const email = String(req.body?.email ?? '').trim().toLowerCase();
+    if (!email || !email.includes('@')) {
+      res.status(400).json({ error: 'A valid email address is required.' });
+      return;
+    }
+    const user = db
+      .prepare('SELECT id, company_id, email, full_name, email_verified_at FROM users WHERE lower(email) = ?')
+      .get(email) as
+      | { id: string; company_id: string; email: string; full_name: string; email_verified_at: string }
+      | undefined;
+    if (user && !user.email_verified_at) {
+      await sendVerificationEmail(req, user);
+    }
+    res.json({ ok: true, message: 'If this address needs verification, a new email has been sent.' });
+  }));
+
+  app.get('/reset-password', (req, res) => {
+    const token = String(req.query.token ?? '').trim();
+    if (!token) {
+      res.status(400).type('html').send(renderMessagePage('Reset link missing', 'Open the link from your password reset email.'));
+      return;
+    }
+    res.type('html').send(renderResetPasswordPage(token));
+  });
+
   app.get('/api/auth/config', (_req, res) => {
     res.json({
       sso: Boolean(process.env.OIDC_ISSUER && process.env.SSO_GATEWAY_SECRET),
       passwordLogin: process.env.DISABLE_PASSWORD_LOGIN !== '1',
       demo: process.env.NODE_ENV !== 'production',
-      googleOAuth: true,
-      microsoftOAuth: true,
+      googleOAuth: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+      microsoftOAuth: Boolean(process.env.MICROSOFT_CLIENT_ID && process.env.MICROSOFT_CLIENT_SECRET),
       passkeys: true,
+      signupInviteRequired: Boolean(process.env.SIGNUP_INVITE_CODE),
     });
   });
 
@@ -901,6 +1108,9 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         ['comp-meridian', 'comp-nordic'].includes(user.company_id))) {
       res.status(403).json({ error: 'Ask your administrator to provision your company membership.' }); return;
     }
+    db.prepare(
+      "UPDATE users SET email_verified_at = CASE WHEN email_verified_at = '' THEN ? ELSE email_verified_at END WHERE id = ?"
+    ).run(new Date().toISOString(), user.id);
     issueSession(req, res, user.id, user.company_id);
     res.redirect('/?view=login');
   });
@@ -918,12 +1128,14 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     try {verifyPlatformGateway(req.headers.cookie,req.headers['x-platform-gateway-time'],req.headers['x-platform-gateway-proof']);res.json(platformSession(db,req.auth!.user));} catch(error) {platformError(res,error);}
   });
   app.get('/api/platform/config', requireAuth, (req,res) => {
+    if (!isInternalRole(req.auth!.user.role)) { res.status(403).json({ error: 'Internal role required.' }); return; }
     try {res.json(platformConfiguration(db,req.auth!.user));} catch(error) {platformError(res,error);}
   });
   app.put('/api/platform/config', requireAuth, requireAdmin, (req,res) => {
     try {res.json(configurePlatform(db,req.auth!.user,req.body));} catch(error) {platformError(res,error);}
   });
   app.get('/api/platform/records', requireAuth, (req,res) => {
+    if (!isInternalRole(req.auth!.user.role)) { res.status(403).json({ error: 'Internal role required.' }); return; }
     try {res.json(platformRecords(db,req.auth!.user,parseDepartment(req.query.department)));} catch(error) {platformError(res,error);}
   });
   app.get('/api/platform/service-records', (req,res) => {
@@ -974,6 +1186,15 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       return;
     }
 
+    const requiredInvite = process.env.SIGNUP_INVITE_CODE?.trim();
+    if (requiredInvite) {
+      const suppliedInvite = String(req.body?.inviteCode ?? '');
+      if (!suppliedInvite || !timingSafeEqualStr(suppliedInvite, requiredInvite)) {
+        res.status(403).json({ error: 'A valid invite code is required to create a workspace.' });
+        return;
+      }
+    }
+
     const { companyName, industry, fullName, email, password, industryVertical, currency } = req.body as {
       companyName?: string;
       industry?: string;
@@ -1010,6 +1231,11 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     const pwErr = validatePasswordStrength(password ?? '');
     if (pwErr) {
       res.status(400).json({ error: pwErr });
+      return;
+    }
+    const verificationRequired = emailVerificationRequired();
+    if (verificationRequired && !isEmailConfigured()) {
+      res.status(503).json({ error: 'Email verification is required but email delivery is not configured.' });
       return;
     }
     const existing = db
@@ -1102,7 +1328,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       });
 
       if (validVertical !== 'general') {
-        seedVerticalWorkspace(db, companyId, companyName.trim(), validVertical);
+        seedVerticalWorkspace(db, companyId, companyName.trim(), validVertical, process.env.NODE_ENV !== 'production');
       }
 
       db.exec('COMMIT');
@@ -1111,9 +1337,25 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       throw err;
     }
 
-    issueSession(req, res, userId, companyId);
+    let devVerificationToken: string | undefined;
+    try {
+      devVerificationToken = await sendVerificationEmail(req, {
+        id: userId,
+        companyId,
+        email: normalizedEmail,
+        fullName: fullName.trim(),
+      });
+    } catch (err) {
+      console.error(`[auth] verification email could not be queued: ${(err as Error).message}`);
+    }
+
+    if (!verificationRequired) {
+      issueSession(req, res, userId, companyId);
+    }
 
     res.status(201).json({
+      verificationRequired,
+      ...(process.env.NODE_ENV !== 'production' ? { devVerificationToken } : {}),
       user: {
         id: userId,
         companyId,
@@ -1194,6 +1436,14 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       return;
     }
 
+    if (emailVerificationRequired() && !row.email_verified_at) {
+      res.status(403).json({
+        error: 'Verify your email address before signing in. Check your inbox or request a new verification email.',
+        code: 'email_unverified',
+      });
+      return;
+    }
+
     issueSession(req, res, row.id, row.company_id);
 
     recordAuditLog(db, {
@@ -1254,6 +1504,10 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       res.status(400).json({ error: 'Valid email address is required.' });
       return;
     }
+    if (process.env.NODE_ENV === 'production' && !isEmailConfigured()) {
+      res.status(503).json({ error: 'Password recovery is not configured. Contact your administrator.' });
+      return;
+    }
 
     const normalizedEmail = normalizeCanonicalEmail(email);
     const user = db
@@ -1300,6 +1554,9 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       summary: `Password reset challenge generated for ${user.email} (expires in 15m)`,
       ipAddress: ip,
     });
+
+    const resetLink = buildPublicLink(req, `/reset-password?token=${rawToken}`);
+    void sendTransactionalEmail({ to: user.email, ...passwordResetEmail(resetLink, user.full_name) });
 
     res.json({
       ok: true,
@@ -1373,7 +1630,10 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     }
 
     const newHash = hashPassword(newPassword);
-    db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(newHash, user.id);
+    // Successful recovery proves control of the address, so it also verifies the email.
+    db.prepare(
+      "UPDATE users SET password_hash = ?, email_verified_at = CASE WHEN email_verified_at = '' THEN ? ELSE email_verified_at END WHERE id = ?"
+    ).run(newHash, new Date().toISOString(), user.id);
 
     // Invalidate all active sessions for this user across all browsers/devices
     db.prepare('DELETE FROM sessions WHERE user_id = ?').run(user.id);
@@ -1390,6 +1650,10 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       ipAddress: ip,
     });
 
+    if (req.is('application/x-www-form-urlencoded')) {
+      res.redirect(303, '/?reset=1');
+      return;
+    }
     res.json({
       ok: true,
       message: 'Password has been successfully updated. Please log in with your new password.',
@@ -1520,7 +1784,9 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     };
 
     try {
-      const flow = beginOAuthFlow(db, provider, redirectUri, metadata);
+      const session = loadSession(req);
+      const flow = beginOAuthFlow(db, provider, redirectUri, metadata, session?.user.id ?? '');
+      setOAuthStateCookie(req, res, flow.state);
       res.json(flow);
     } catch (err) {
       const status = err instanceof HttpError ? err.statusCode : 400;
@@ -1557,15 +1823,23 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
           : undefined;
 
     try {
+      const stateCookie = parseCookies(req.headers.cookie)[OAUTH_STATE_COOKIE] ?? '';
+      if (!state || !stateCookie || !timingSafeEqualStr(stateCookie, state)) {
+        throw new HttpError(400, 'OAuth state does not match the browser that started the flow.');
+      }
+
+      const session = loadSession(req);
       const result = await completeOAuthFlow(db, provider, {
         code,
         state,
         redirectUri,
         codeVerifier,
+        currentUserId: session?.user.id,
         mockProfile,
       });
 
       issueSession(req, res, result.user.id, result.company.id);
+      clearOAuthStateCookie(req, res);
 
       recordAuditLog(db, {
         companyId: result.company.id,
@@ -1595,6 +1869,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         unreadNotifications: result.unreadNotifications,
       });
     } catch (err) {
+      clearOAuthStateCookie(req, res);
       if (req.method === 'GET') {
         const msg = (err as Error).message || 'OAuth authentication failed.';
         res.redirect(`/?view=login&error=${encodeURIComponent(msg)}`);
@@ -1608,7 +1883,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   app.get('/api/auth/oauth/:provider/callback', handleOAuthCallback);
   app.post('/api/auth/oauth/:provider/callback', handleOAuthCallback);
 
-  app.post('/api/auth/passkeys/register/options', requireAuth, (req, res) => {
+  app.post('/api/auth/passkeys/register/options', requireAuth, requireFreshSession(10 * 60_000), (req, res) => {
     try {
       const rpId = getRpIdFromRequest(req);
       const origins = getExpectedWebAuthnOrigins(req);
@@ -1627,7 +1902,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     }
   });
 
-  app.post('/api/auth/passkeys/register/verify', requireAuth, (req, res) => {
+  app.post('/api/auth/passkeys/register/verify', requireAuth, requireFreshSession(10 * 60_000), (req, res) => {
     try {
       const expectedOrigins = getExpectedWebAuthnOrigins(req);
       const passkey = verifyPasskeyRegistration(
@@ -1686,6 +1961,18 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     try {
       const expectedOrigins = getExpectedWebAuthnOrigins(req);
       const result = verifyPasskeyLogin(db, req.body ?? {}, expectedOrigins);
+      if (emailVerificationRequired()) {
+        const verified = db
+          .prepare('SELECT email_verified_at FROM users WHERE id = ?')
+          .get(result.user.id) as { email_verified_at?: string } | undefined;
+        if (!verified?.email_verified_at) {
+          res.status(403).json({
+            error: 'Verify your email address before signing in. Check your inbox or request a new verification email.',
+            code: 'email_unverified',
+          });
+          return;
+        }
+      }
 
       issueSession(req, res, result.user.id, result.company.id);
 
@@ -1720,7 +2007,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     res.json(data);
   });
 
-  app.delete('/api/auth/passkeys/:id', requireAuth, (req, res) => {
+  app.delete('/api/auth/passkeys/:id', requireAuth, requireFreshSession(10 * 60_000), (req, res) => {
     const passkeyId = String(req.params.id);
     const deleted = deleteUserPasskey(db, req.auth!.user.id, req.auth!.company.id, passkeyId);
     if (!deleted) {
@@ -1879,12 +2166,43 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   }));
 
   // --- Inbound Webhooks (Gmail Pub/Sub, Microsoft Graph Outlook) ---
+  // Authenticated in-app simulation: no producer secret, tenant pinned to the session.
+  app.post('/api/integrations/gmail/simulate', requireAuth, (req, res) => {
+    if (!isInternalRole(req.auth!.user.role)) {
+      res.status(403).json({ error: 'Internal role required to simulate inbound mail.' });
+      return;
+    }
+    try {
+      const result = handleGmailWebhook(db, req.body ?? {}, req.auth!.company.id);
+      res.json(result);
+    } catch (err) {
+      const status = err instanceof HttpError ? err.statusCode : 400;
+      res.status(status).json({ error: (err as Error).message });
+    }
+  });
+
   app.post('/api/webhooks/gmail', (req, res) => {
     const rl = rateLimiter.consume(`wh:gmail:${getClientIp(req)}`, 120, 60_000);
     if (!rl.allowed) {
       res.status(429).json({ error: 'Webhook rate limit exceeded.' });
       return;
     }
+
+    // Producer authentication: Pub/Sub push must present the configured secret,
+    // supplied in the push URL (?token=) or an explicit header.
+    const producerSecret = process.env.GMAIL_WEBHOOK_SECRET?.trim();
+    if (!producerSecret) {
+      res.status(503).json({ error: 'Gmail webhook producer secret is not configured.' });
+      return;
+    }
+    const suppliedSecret = String(
+      req.query?.token ?? req.headers['x-ciphersuite-webhook-secret'] ?? ''
+    );
+    if (!suppliedSecret || !timingSafeEqualStr(suppliedSecret, producerSecret)) {
+      res.status(401).json({ error: 'Invalid Gmail webhook producer credential.' });
+      return;
+    }
+
     try {
       const result = handleGmailWebhook(db, req.body ?? {});
       res.json(result);
@@ -2445,6 +2763,11 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     requireModule('recruitment'),
     (req, res) => {
       try {
+        const hireError = candidateHireAuthorizationError(db, req.auth!.user, req.auth!.company.id);
+        if (hireError) {
+          res.status(403).json({ error: hireError });
+          return;
+        }
         const result = hireCandidateToHr(
           db,
           req.auth!.company.id,
@@ -2584,11 +2907,43 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       res.status(400).json({ error: 'resourceType, resourceId, and clientEmail are required.' });
       return;
     }
+    if (!isInternalRole(req.auth!.user.role)) {
+      res.status(403).json({ error: 'Internal role required to issue client portal links.' });
+      return;
+    }
+
+    const portalResources: Record<string, { module: 'finance' | 'projects' | 'support'; table: string }> = {
+      invoice: { module: 'finance', table: 'fin_invoices' },
+      project: { module: 'projects', table: 'proj_projects' },
+      ticket: { module: 'support', table: 'sup_tickets' },
+    };
+    const target = portalResources[String(resourceType)];
+    if (!target) {
+      res.status(400).json({ error: 'resourceType must be invoice, project, or ticket.' });
+      return;
+    }
+    if (!req.auth!.user.allowedModules.includes(target.module)) {
+      res.status(403).json({ error: `Access denied for module ${target.module}.` });
+      return;
+    }
+    const resourceExists = db
+      .prepare(`SELECT 1 FROM ${target.table} WHERE id = ? AND company_id = ?`)
+      .get(String(resourceId), req.auth!.company.id);
+    if (!resourceExists) {
+      res.status(404).json({ error: 'Linked resource not found in your company.' });
+      return;
+    }
+
+    const hours = Number(expiresInHours);
+    if (!Number.isFinite(hours) || hours < 1 || hours > 720) {
+      res.status(400).json({ error: 'expiresInHours must be between 1 and 720.' });
+      return;
+    }
 
     const rawToken = crypto.randomBytes(32).toString('hex');
     const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
     const id = createId('tok');
-    const expiresAt = new Date(Date.now() + Number(expiresInHours) * 3600_000).toISOString();
+    const expiresAt = new Date(Date.now() + hours * 3600_000).toISOString();
 
     db.prepare(`
       INSERT INTO client_portal_tokens (id, company_id, token_hash, resource_type, resource_id, client_email, expires_at, created_at)
@@ -3192,7 +3547,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       seedVerticalData ||
       (industryVertical && industryVertical !== 'general' && industryVertical !== current.industry_vertical)
     ) {
-      seedVerticalWorkspace(db, req.auth!.company.id, req.auth!.company.name, nextVertical);
+      seedVerticalWorkspace(db, req.auth!.company.id, req.auth!.company.name, nextVertical, process.env.NODE_ENV !== 'production');
     }
 
     recordAuditLog(db, {
@@ -4485,7 +4840,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   // ============================================================================
   app.get('/api/documents', requireAuth, (req, res) => {
     const role = req.auth!.user.role;
-    const isExternalRestricted = role === 'broker' || role === 'buyer';
+    const isExternalRestricted = !isInternalRole(role);
 
     let rows: Array<Record<string, unknown>>;
     if (isExternalRestricted) {
@@ -4509,8 +4864,8 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
   app.post('/api/documents/parse', requireAuth, asyncRoute(async (req, res) => {
     const role = req.auth!.user.role;
-    if (role === 'broker' || role === 'buyer') {
-      res.status(403).json({ error: 'Access denied: external broker and buyer roles cannot parse documents.' });
+    if (!isInternalRole(role)) {
+      res.status(403).json({ error: 'Access denied: external roles cannot parse internal documents.' });
       return;
     }
 
@@ -5322,6 +5677,18 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     if (!resolved) return;
     const { moduleKey, entityKey, entityDef, tableName } = resolved;
 
+    // Invoice state transitions (including status=paid/void) are a finance
+    // manager action; the dedicated invoice API enforces the same rule.
+    if (
+      moduleKey === 'finance' &&
+      entityKey === 'invoices' &&
+      req.auth!.user.role !== 'admin' &&
+      req.auth!.user.role !== 'manager'
+    ) {
+      res.status(403).json({ error: 'Manager or Administrator role is required to create invoices.' });
+      return;
+    }
+
     const companyId = req.auth!.company.id;
     const payload = (req.body ?? {}) as Record<string, unknown>;
 
@@ -5411,6 +5778,14 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       record.token_expires_at = expiresAt;
       record.created_at = new Date().toISOString();
       record.updated_at = new Date().toISOString();
+    }
+
+    if (moduleKey === 'recruitment' && entityKey === 'candidates' && record.stage === 'Hired') {
+      const hireError = candidateHireAuthorizationError(db, req.auth!.user, companyId);
+      if (hireError) {
+        res.status(403).json({ error: hireError });
+        return;
+      }
     }
 
     if (moduleKey === 'support' && entityKey === 'tickets') {
@@ -5505,6 +5880,16 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     if (!resolved) return;
     const { moduleKey, entityKey, entityDef, tableName } = resolved;
     const recordId = String(req.params.id);
+
+    if (
+      moduleKey === 'finance' &&
+      entityKey === 'invoices' &&
+      req.auth!.user.role !== 'admin' &&
+      req.auth!.user.role !== 'manager'
+    ) {
+      res.status(403).json({ error: 'Manager or Administrator role is required to change invoices.' });
+      return;
+    }
     if (entityDef.allowEdit === false) {
       res.status(404).json({ error: 'Entity cannot be edited.' });
       return;
@@ -5559,6 +5944,14 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       const sealedFields = ['invoice_number','client_name','net_amount','tax_rate_pct','due_date','po_number','currency'];
       if (sealedFields.some(key => key in updates && String(updates[key] ?? '') !== String(existing[key] ?? ''))) {
         res.status(409).json({error:'This invoice is digitally signed. Issue a corrected invoice instead of changing its sealed contents.'});
+        return;
+      }
+    }
+
+    if (moduleKey === 'recruitment' && entityKey === 'candidates' && String(updates.stage ?? '') === 'Hired') {
+      const hireError = candidateHireAuthorizationError(db, req.auth!.user, companyId);
+      if (hireError) {
+        res.status(403).json({ error: hireError });
         return;
       }
     }

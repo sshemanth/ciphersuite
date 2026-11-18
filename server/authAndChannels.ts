@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { ALL_MODULE_KEYS } from '../src/config/moduleRegistry';
 import { Company, IndustryVertical, ModuleKey, UserProfile, UserRole } from '../src/types/bizsuite';
-import { createId, hashPassword } from './db';
+import { createId } from './db';
 import {
   getTenantSpamRules,
   normalizeCanonicalEmail,
@@ -65,7 +65,7 @@ export function decryptToken(encryptedPayload: string): string {
   return decrypted.toString('utf8');
 }
 
-function timingSafeEqualStr(a: string, b: string): boolean {
+export function timingSafeEqualStr(a: string, b: string): boolean {
   const bufA = Buffer.from(String(a ?? ''), 'utf8');
   const bufB = Buffer.from(String(b ?? ''), 'utf8');
   if (bufA.length !== bufB.length || bufA.length === 0) return false;
@@ -84,7 +84,8 @@ export function beginOAuthFlow(
   db: DatabaseSync,
   provider: OAuthProviderName,
   redirectUri: string,
-  metadata: Record<string, unknown> = {}
+  metadata: Record<string, unknown> = {},
+  linkUserId = ''
 ): {
   authorizationUrl: string;
   state: string;
@@ -109,13 +110,14 @@ export function beginOAuthFlow(
   db.prepare(
     `INSERT INTO auth_challenges (
       id, challenge, flow_type, code_verifier, nonce, user_id, metadata_json, expires_at, created_at
-    ) VALUES (?, ?, ?, ?, ?, '', ?, ?, ?)`
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     createId('chl'),
     state,
     provider === 'google' ? 'oauth_google' : 'oauth_microsoft',
     codeVerifier,
     nonce,
+    linkUserId,
     JSON.stringify({ redirectUri, ...metadata }),
     expiresAt,
     now.toISOString()
@@ -187,14 +189,90 @@ function slugifyCompanyName(name: string): string {
   return `${base || 'workspace'}-${crypto.randomBytes(2).toString('hex')}`;
 }
 
-function parseJwtClaimsUnsafe(jwtToken: string): Record<string, unknown> {
-  const parts = jwtToken.split('.');
-  if (parts.length < 2) return {};
+type OAuthJwk = crypto.JsonWebKey & { kid?: string };
+
+const jwksCache = new Map<string, { keys: OAuthJwk[]; expiresAt: number }>();
+
+async function loadOAuthJwks(url: string): Promise<OAuthJwk[]> {
+  const cached = jwksCache.get(url);
+  if (cached && cached.expiresAt > Date.now()) return cached.keys;
+  const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+  if (!response.ok) throw new HttpError(503, 'The identity provider keys are unavailable.');
+  const body = (await response.json()) as { keys?: OAuthJwk[] };
+  const keys = Array.isArray(body.keys) ? body.keys : [];
+  if (keys.length === 0) throw new HttpError(503, 'The identity provider returned no verification keys.');
+  jwksCache.set(url, { keys, expiresAt: Date.now() + 60 * 60_000 });
+  return keys;
+}
+
+/** Verify an OIDC id_token signature and its issuer, audience, expiry and nonce. */
+export async function verifyOAuthIdToken(
+  provider: OAuthProviderName,
+  idToken: string,
+  options: { clientId: string; nonce: string; tenantId?: string }
+): Promise<Record<string, unknown>> {
+  const parts = idToken.split('.');
+  if (parts.length !== 3) throw new HttpError(401, 'The identity provider returned a malformed ID token.');
+  const [headerPart, payloadPart, signaturePart] = parts;
+  let header: { alg?: string; kid?: string };
   try {
-    return JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as Record<string, unknown>;
+    header = JSON.parse(Buffer.from(headerPart, 'base64url').toString('utf8')) as typeof header;
   } catch {
-    return {};
+    throw new HttpError(401, 'The identity provider returned a malformed ID token header.');
   }
+  if (header.alg !== 'RS256') throw new HttpError(401, 'Unsupported ID token signing algorithm.');
+
+  const tenantId = options.tenantId || 'common';
+  const jwksUrl =
+    provider === 'google'
+      ? 'https://www.googleapis.com/oauth2/v3/certs'
+      : `https://login.microsoftonline.com/${encodeURIComponent(tenantId)}/discovery/v2.0/keys`;
+  const keys = await loadOAuthJwks(jwksUrl);
+  const jwk = keys.find((key) => key.kid === header.kid && key.kty === 'RSA');
+  if (!jwk) throw new HttpError(401, 'The ID token signing key is not recognized.');
+
+  let valid = false;
+  try {
+    const publicKey = crypto.createPublicKey({ key: jwk as crypto.JsonWebKey, format: 'jwk' });
+    valid = crypto.verify(
+      'RSA-SHA256',
+      Buffer.from(`${headerPart}.${payloadPart}`, 'utf8'),
+      publicKey,
+      Buffer.from(signaturePart, 'base64url')
+    );
+  } catch {
+    valid = false;
+  }
+  if (!valid) throw new HttpError(401, 'The ID token signature is invalid.');
+
+  let claims: Record<string, unknown>;
+  try {
+    claims = JSON.parse(Buffer.from(payloadPart, 'base64url').toString('utf8')) as Record<string, unknown>;
+  } catch {
+    throw new HttpError(401, 'The ID token payload is malformed.');
+  }
+
+  if (claims.aud !== options.clientId) throw new HttpError(401, 'The ID token audience is not this application.');
+  if (typeof claims.exp !== 'number' || claims.exp * 1000 < Date.now() - 60_000) {
+    throw new HttpError(401, 'The ID token has expired.');
+  }
+  const issuer = String(claims.iss ?? '');
+  if (provider === 'google') {
+    if (issuer !== 'https://accounts.google.com' && issuer !== 'accounts.google.com') {
+      throw new HttpError(401, 'The ID token issuer is not Google.');
+    }
+  } else {
+    if (!issuer.startsWith('https://login.microsoftonline.com/') || !issuer.endsWith('/v2.0')) {
+      throw new HttpError(401, 'The ID token issuer is not Microsoft.');
+    }
+    if (!['common', 'organizations', 'consumers'].includes(tenantId) && !issuer.includes(`/${tenantId}/`)) {
+      throw new HttpError(401, 'The ID token tenant does not match this application.');
+    }
+  }
+  if (!claims.nonce || claims.nonce !== options.nonce) {
+    throw new HttpError(400, 'OAuth ID token nonce mismatch.');
+  }
+  return claims;
 }
 
 export async function completeOAuthFlow(
@@ -205,6 +283,7 @@ export async function completeOAuthFlow(
     state?: string;
     redirectUri?: string;
     codeVerifier?: string;
+    currentUserId?: string;
     mockProfile?: Partial<OAuthCallbackProfile>;
   }
 ): Promise<{
@@ -236,6 +315,7 @@ export async function completeOAuthFlow(
         flow_type: string;
         code_verifier: string;
         nonce: string;
+        user_id: string;
         metadata_json: string;
         expires_at: string;
       }
@@ -243,7 +323,7 @@ export async function completeOAuthFlow(
   try {
     challengeRow = db
       .prepare(
-        'SELECT id, challenge, flow_type, code_verifier, nonce, metadata_json, expires_at FROM auth_challenges WHERE challenge = ? AND flow_type = ?'
+        'SELECT id, challenge, flow_type, code_verifier, nonce, user_id, metadata_json, expires_at FROM auth_challenges WHERE challenge = ? AND flow_type = ?'
       )
       .get(state, expectedFlow) as typeof challengeRow;
     if (challengeRow) {
@@ -325,15 +405,18 @@ export async function completeOAuthFlow(
         throw new HttpError(401, 'Failed to exchange Google OAuth authorization code.');
       }
       const tokenJson = (await tokenRes.json()) as Record<string, unknown>;
-      const claims = typeof tokenJson.id_token === 'string' ? parseJwtClaimsUnsafe(tokenJson.id_token) : {};
-      if (claims.nonce && claims.nonce !== challengeRow.nonce) {
-        throw new HttpError(400, 'Google ID token nonce mismatch.');
+      if (typeof tokenJson.id_token !== 'string') {
+        throw new HttpError(401, 'Google did not return an ID token.');
       }
+      const claims = await verifyOAuthIdToken('google', tokenJson.id_token, {
+        clientId,
+        nonce: challengeRow.nonce,
+      });
       profile = {
         sub: String(claims.sub ?? ''),
         email: String(claims.email ?? ''),
         name: String(claims.name ?? claims.email ?? 'Google User'),
-        email_verified: claims.email_verified !== false,
+        email_verified: claims.email_verified === true,
       };
     } else {
       const tenant = process.env.MICROSOFT_TENANT_ID || 'common';
@@ -362,15 +445,21 @@ export async function completeOAuthFlow(
         throw new HttpError(401, 'Failed to exchange Microsoft OAuth authorization code.');
       }
       const tokenJson = (await tokenRes.json()) as Record<string, unknown>;
-      const claims = typeof tokenJson.id_token === 'string' ? parseJwtClaimsUnsafe(tokenJson.id_token) : {};
-      if (claims.nonce && claims.nonce !== challengeRow.nonce) {
-        throw new HttpError(400, 'Microsoft ID token nonce mismatch.');
+      if (typeof tokenJson.id_token !== 'string') {
+        throw new HttpError(401, 'Microsoft did not return an ID token.');
       }
+      const claims = await verifyOAuthIdToken('microsoft', tokenJson.id_token, {
+        clientId: clientId as string,
+        nonce: challengeRow.nonce,
+        tenantId: process.env.MICROSOFT_TENANT_ID || 'common',
+      });
       profile = {
         sub: String(claims.sub || claims.oid || ''),
-        email: String(claims.email || claims.preferred_username || ''),
+        // Entra ID issues a directory email claim, not email_verified. Never use
+        // the user-editable preferred_username for account linking.
+        email: String(claims.email || ''),
         name: String(claims.name || claims.email || 'Microsoft User'),
-        email_verified: true,
+        email_verified: claims.email_verified === true || claims.xms_edov === 'true',
       };
     }
   }
@@ -379,17 +468,37 @@ export async function completeOAuthFlow(
     throw new HttpError(400, 'OAuth provider did not return a valid subject and email.');
   }
 
-  if (profile.email_verified === false) {
-    throw new HttpError(403, 'Your OAuth provider email address is not verified.');
+  // Google always asserts verification; Microsoft does not, so its email is not
+  // sufficient for email-based auto-linking (handled below).
+  if (provider === 'google' && profile.email_verified !== true) {
+    throw new HttpError(403, 'Your Google email address is not verified.');
   }
 
   const normalizedEmail = profile.email.trim().toLowerCase();
   const canonicalEmail = normalizeCanonicalEmail(normalizedEmail);
 
+  // A flow started for a signed-in account may only be completed by that same account.
+  if (challengeRow.user_id && challengeRow.user_id !== params.currentUserId) {
+    throw new HttpError(
+      409,
+      'This sign-in flow was started for a different account. Start a new sign-in from the account you want to use.'
+    );
+  }
+
+  // An authenticated session may link this provider to the signed-in account.
+  const currentUserRow = params.currentUserId
+    ? (db.prepare('SELECT * FROM users WHERE id = ?').get(params.currentUserId) as
+        | Record<string, string>
+        | undefined)
+    : undefined;
+  if (params.currentUserId && !currentUserRow) {
+    throw new HttpError(401, 'The session for this link request is no longer valid.');
+  }
+
   // Check if user already exists so we can evaluate tenant-specific spam rules if applicable
   const existingUserRow = db
     .prepare(
-      `SELECT u.* FROM users u
+      `SELECT u.*, ip.user_id AS matched_provider_user_id FROM users u
        LEFT JOIN identity_providers ip ON ip.user_id = u.id AND ip.provider = ? AND ip.provider_subject_id = ?
        WHERE (ip.provider = ? AND ip.provider_subject_id = ?)
           OR lower(u.email) = ?
@@ -400,9 +509,31 @@ export async function completeOAuthFlow(
     | Record<string, string>
     | undefined;
 
+  if (currentUserRow && existingUserRow && existingUserRow.id !== currentUserRow.id) {
+    throw new HttpError(
+      409,
+      'This provider email already belongs to another account. Sign in with that account to link the provider.'
+    );
+  }
+
+  // Password accounts, and providers that do not assert a verified email, are never
+  // auto-linked by email alone; the owner must sign in first or use the same provider identity.
+  const matchedByProvider = Boolean(existingUserRow?.matched_provider_user_id);
+  const emailLinkAllowed = provider === 'google' && profile.email_verified === true;
+  if (!currentUserRow && existingUserRow && !matchedByProvider) {
+    if (existingUserRow.password_hash || !emailLinkAllowed) {
+      throw new HttpError(
+        409,
+        'An account with this email already exists. Sign in with your password first, then link this provider from account settings.'
+      );
+    }
+  }
+
+  const targetUserRow = currentUserRow ?? existingUserRow;
+
   // Mandatory Email & Spam Guard on OAuth callback (blocks disposable domains unless tenant-allowlisted)
   const emailGuard = await validateEmailGuard(db, normalizedEmail, {
-    companyId: existingUserRow?.company_id,
+    companyId: targetUserRow?.company_id,
     rejectPlusAliases: false,
     checkMx: true,
   });
@@ -416,17 +547,17 @@ export async function completeOAuthFlow(
   }
 
   const now = new Date().toISOString();
-  let userId = existingUserRow?.id ?? '';
-  let companyId = existingUserRow?.company_id ?? '';
+  let userId = targetUserRow?.id ?? '';
+  let companyId = targetUserRow?.company_id ?? '';
   let isNewUser = false;
 
   db.exec('BEGIN IMMEDIATE');
   try {
-    if (existingUserRow) {
-      userId = existingUserRow.id;
-      companyId = existingUserRow.company_id;
+    if (targetUserRow) {
+      userId = targetUserRow.id;
+      companyId = targetUserRow.company_id;
 
-      if (!existingUserRow.canonical_email) {
+      if (!targetUserRow.canonical_email) {
         db.prepare('UPDATE users SET canonical_email = ? WHERE id = ?').run(canonicalEmail, userId);
       }
 
@@ -479,7 +610,9 @@ export async function completeOAuthFlow(
           : 'USD';
 
       const slug = slugifyCompanyName(companyName);
-      const randomPassHash = hashPassword(crypto.randomBytes(24).toString('hex'));
+      // OAuth-only identity: no password credential, so email auto-linking can
+      // distinguish provider-created accounts from password accounts.
+      const randomPassHash = '';
 
       db.prepare(
         `INSERT INTO companies (
@@ -528,6 +661,11 @@ export async function completeOAuthFlow(
         'analytics',
         now
       );
+    }
+    if (profile.email_verified === true) {
+      db.prepare(
+        "UPDATE users SET email_verified_at = CASE WHEN email_verified_at = '' THEN ? ELSE email_verified_at END WHERE id = ?"
+      ).run(now, userId);
     }
     db.exec('COMMIT');
   } catch (err) {
@@ -821,6 +959,29 @@ export function verifyPasskeyRegistration(
     throw new HttpError(400, 'credentialId and publicKey are required to register a passkey.');
   }
 
+  let expectedRpId = '';
+  try {
+    expectedRpId = String((JSON.parse(challengeRow.metadata_json) as { rpId?: string }).rpId ?? '');
+  } catch {
+    expectedRpId = '';
+  }
+  const authDataRaw = responseObj.authenticatorData ?? payload.authenticatorData;
+  if (!expectedRpId || typeof authDataRaw !== 'string' || !authDataRaw) {
+    throw new HttpError(400, 'authenticatorData and the registered RP ID are required.');
+  }
+  const authData = Buffer.from(authDataRaw, 'base64url');
+  if (authData.length < 37) {
+    throw new HttpError(400, 'Malformed WebAuthn authenticatorData.');
+  }
+  const expectedRpIdHash = crypto.createHash('sha256').update(expectedRpId, 'utf8').digest();
+  if (!crypto.timingSafeEqual(authData.subarray(0, 32), expectedRpIdHash)) {
+    throw new HttpError(400, 'WebAuthn RP ID hash does not match this server.');
+  }
+  if ((authData[32] & 0x01) !== 0x01) {
+    throw new HttpError(400, 'WebAuthn User Presence flag is not set.');
+  }
+  const authenticatorCounter = authData.readUInt32BE(33);
+
   const publicKey = parseAndValidatePublicKey(rawPublicKey);
 
   const existingCred = db
@@ -830,7 +991,7 @@ export function verifyPasskeyRegistration(
     throw new HttpError(409, 'This passkey credential is already registered.');
   }
 
-  const counter = Math.max(0, Number(payload.counter ?? responseObj.counter ?? 0) || 0);
+  const counter = authenticatorCounter;
   const transports = Array.isArray(payload.transports ?? responseObj.transports)
     ? (payload.transports ?? responseObj.transports)
     : ['internal', 'hybrid'];
@@ -974,11 +1135,11 @@ export function verifyPasskeyLogin(
 
   const nowIso = new Date().toISOString();
   db.exec('BEGIN IMMEDIATE');
-  let challengeRow: { id: string; user_id: string; expires_at: string } | undefined;
+  let challengeRow: { id: string; user_id: string; metadata_json: string; expires_at: string } | undefined;
   try {
     challengeRow = db
       .prepare(
-        "SELECT id, user_id, expires_at FROM auth_challenges WHERE challenge = ? AND flow_type = 'webauthn_login'"
+        "SELECT id, user_id, metadata_json, expires_at FROM auth_challenges WHERE challenge = ? AND flow_type = 'webauthn_login'"
       )
       .get(clientData.challenge) as typeof challengeRow;
     if (challengeRow) {
@@ -1034,6 +1195,21 @@ export function verifyPasskeyLogin(
     authDataBuf = Buffer.from(authDataRaw, 'base64url');
     if (authDataBuf.length >= 37 && reportedCounter === undefined) {
       reportedCounter = authDataBuf.readUInt32BE(33);
+    }
+  }
+
+  if (authDataBuf && authDataBuf.length >= 37) {
+    let expectedRpId = '';
+    try {
+      expectedRpId = String((JSON.parse(challengeRow.metadata_json) as { rpId?: string }).rpId ?? '');
+    } catch {
+      expectedRpId = '';
+    }
+    if (expectedRpId) {
+      const expectedRpIdHash = crypto.createHash('sha256').update(expectedRpId, 'utf8').digest();
+      if (!crypto.timingSafeEqual(authDataBuf.subarray(0, 32), expectedRpIdHash)) {
+        throw new HttpError(401, 'WebAuthn RP ID hash does not match this server.');
+      }
     }
   }
 
@@ -1202,6 +1378,16 @@ export function upsertIntegrationConnection(
   const accountIdentifier = String(payload.accountIdentifier ?? '').trim();
   if (!accountIdentifier) {
     throw new HttpError(400, 'accountIdentifier (connected mailbox email) is required.');
+  }
+
+  // A mailbox may belong to one workspace only. Otherwise another tenant could
+  // register the same address and steer inbound mail through the resolver.
+  const owner = selectMailboxOwner(db, provider, accountIdentifier, false);
+  if (owner.ambiguous) {
+    throw new HttpError(409, 'This mailbox is connected to more than one workspace; resolve the duplicate first.');
+  }
+  if (owner.tenantId && owner.tenantId !== auth.company.id) {
+    throw new HttpError(409, 'This mailbox is already connected to another workspace.');
   }
 
   const rawAccessToken =
@@ -1401,56 +1587,52 @@ function resolveContactByPhone(
   });
 }
 
+function selectMailboxOwner(
+  db: DatabaseSync,
+  provider: IntegrationProvider,
+  accountIdentifier: string,
+  connectedOnly: boolean
+): { tenantId: string | null; ambiguous: boolean } {
+  const identifier = String(accountIdentifier ?? '').trim().toLowerCase();
+  if (!identifier) return { tenantId: null, ambiguous: false };
+  const rows = db
+    .prepare(
+      `SELECT tenant_id FROM integration_connections
+       WHERE provider = ? AND lower(account_identifier) = ?
+       ${connectedOnly ? "AND status = 'connected'" : ''}
+       LIMIT 2`
+    )
+    .all(provider, identifier) as Array<{ tenant_id: string }>;
+  if (rows.length > 1) return { tenantId: null, ambiguous: true };
+  return { tenantId: rows[0]?.tenant_id ?? null, ambiguous: false };
+}
+
 function resolveTenantForWebhook(
   db: DatabaseSync,
   provider: IntegrationProvider,
-  explicitCompanyId?: string,
-  accountIdentifier?: string,
-  senderEmailOrPhone?: string
+  accountIdentifier?: string
 ): string {
-  if (explicitCompanyId) {
-    const comp = db.prepare('SELECT id FROM companies WHERE id = ?').get(explicitCompanyId) as
-      | { id: string }
-      | undefined;
-    if (comp) return comp.id;
+  const identifier = String(accountIdentifier ?? '').trim();
+  if (!identifier) {
+    throw new HttpError(401, `Missing mailbox identifier for the ${provider} webhook.`);
   }
 
-  if (accountIdentifier) {
-    const conn = db
-      .prepare(
-        'SELECT tenant_id FROM integration_connections WHERE provider = ? AND lower(account_identifier) = ?'
-      )
-      .get(provider, accountIdentifier.trim().toLowerCase()) as { tenant_id: string } | undefined;
-    if (conn) return conn.tenant_id;
+  // The mailbox address is the only tenant selector. Caller-supplied company ids,
+  // sender contacts and "most recent connection" fallbacks are not authority.
+  const owner = selectMailboxOwner(db, provider, identifier, true);
+  if (owner.ambiguous) {
+    throw new HttpError(409, `Ambiguous webhook mailbox for ${provider}.`);
   }
-
-  if (senderEmailOrPhone) {
-    const cleanEmail = senderEmailOrPhone.replace(/^.*<([^>]+)>.*$/, '$1').trim().toLowerCase();
-    const match = db
-      .prepare('SELECT company_id FROM crm_contacts WHERE lower(email) = ? LIMIT 1')
-      .get(cleanEmail) as { company_id: string } | undefined;
-    if (match) return match.company_id;
-
-    const domain = cleanEmail.split('@')[1];
-    if (domain) {
-      const domainMatch = db
-        .prepare('SELECT company_id FROM crm_contacts WHERE lower(email) LIKE ? LIMIT 1')
-        .get(`%@${domain}`) as { company_id: string } | undefined;
-      if (domainMatch) return domainMatch.company_id;
-    }
+  if (!owner.tenantId) {
+    throw new HttpError(401, `Unrecognized webhook mailbox for ${provider}.`);
   }
-
-  const activeConn = db
-    .prepare("SELECT tenant_id FROM integration_connections WHERE provider = ? AND status = 'connected' ORDER BY updated_at DESC LIMIT 1")
-    .get(provider) as { tenant_id: string } | undefined;
-  if (activeConn) return activeConn.tenant_id;
-
-  throw new HttpError(401, `Unrecognized webhook tenant or unauthenticated message for ${provider}.`);
+  return owner.tenantId;
 }
 
 export function handleGmailWebhook(
   db: DatabaseSync,
-  body: Record<string, unknown>
+  body: Record<string, unknown>,
+  authenticatedTenantId?: string
 ): {
   ok: boolean;
   ingested: number;
@@ -1488,13 +1670,13 @@ export function handleGmailWebhook(
   for (const msg of rawMessages) {
     const sender = String(msg.from ?? msg.sender ?? '').trim();
     const recipient = String(msg.to ?? msg.recipient ?? payload.emailAddress ?? '').trim();
-    const companyId = resolveTenantForWebhook(
-      db,
-      'gmail',
-      String(msg.companyId ?? payload.companyId ?? ''),
-      String(payload.emailAddress ?? recipient),
-      sender
-    );
+    const companyId =
+      authenticatedTenantId ??
+      resolveTenantForWebhook(
+        db,
+        'gmail',
+        String(payload.emailAddress ?? payload.recipient ?? recipient)
+      );
 
     const rules = getTenantSpamRules(db, companyId);
     if (rules.filterBulkHeaders) {
@@ -1617,13 +1799,6 @@ export function handleOutlookWebhook(
         )
         .get(subscriptionId) as typeof conn;
     }
-    if (!conn && notif.companyId) {
-      conn = db
-        .prepare(
-          "SELECT tenant_id, webhook_secret, account_identifier FROM integration_connections WHERE provider = 'outlook' AND tenant_id = ? LIMIT 1"
-        )
-        .get(String(notif.companyId)) as typeof conn;
-    }
 
     if (conn && conn.webhook_secret) {
       if (!clientState || !timingSafeEqualStr(clientState, conn.webhook_secret)) {
@@ -1649,14 +1824,7 @@ export function handleOutlookWebhook(
     }
 
     const companyId =
-      conn?.tenant_id ||
-      resolveTenantForWebhook(
-        db,
-        'outlook',
-        String(notif.companyId ?? body.companyId ?? ''),
-        recipient,
-        sender
-      );
+      conn?.tenant_id ?? resolveTenantForWebhook(db, 'outlook', recipient);
 
     const rules = getTenantSpamRules(db, companyId);
     if (rules.filterBulkHeaders) {

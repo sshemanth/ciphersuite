@@ -470,6 +470,9 @@ export function seedCompanyDemoData(db: DatabaseSync, companyId: string, company
     seedVerticalWorkspace(db, companyId, companyName, vertical);
   }
 
+  // Demo identities are pre-verified; real signups start unverified.
+  db.exec("UPDATE users SET email_verified_at = created_at WHERE email_verified_at = ''");
+
   return {
     deals: deals.length,
     invoices: invoices.length,
