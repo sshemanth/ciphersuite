@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ModuleKey, UserProfile, UserRole } from '../src/types/bizsuite';
 import { createId } from '../server/db';
-import { executeStockMovement, getCompanyAnalytics, hireCandidateToHr } from '../server/domainServices';
+import { candidateHireAuthorizationError, executeStockMovement, getCompanyAnalytics, hireCandidateToHr } from '../server/domainServices';
 
 export interface ToolMetadata {
   moduleKey: ModuleKey | 'team';
@@ -520,6 +520,8 @@ export function executeScopedTool(
       }
 
       case 'recruitment_hire_candidate': {
+        const hireError = candidateHireAuthorizationError(db, user, companyId);
+        if (hireError) return { success: false, tool_name: toolName, error: hireError };
         const result = hireCandidateToHr(db, companyId, String(rawArgs.candidate_id));
         return { success: true, tool_name: toolName, data: result };
       }

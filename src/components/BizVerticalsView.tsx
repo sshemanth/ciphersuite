@@ -1375,7 +1375,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                     <button
                       type="button"
                       onClick={() => setAddUnitModalOpen(true)}
-                      className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-semibold cursor-pointer shadow-xs"
+                      className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-xs font-semibold cursor-pointer shadow-xs"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Add Unit</span>
@@ -1747,7 +1747,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                   <button
                     type="button"
                     onClick={() => setAddBoqModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-semibold cursor-pointer shadow-xs"
+                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-xs font-semibold cursor-pointer shadow-xs"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Add BOQ Item</span>
@@ -1998,6 +1998,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
               <iframe
                 id="doc-preview-frame"
                 srcDoc={previewContent.html}
+                sandbox="allow-same-origin"
                 title="Rendered Document Preview"
                 className="w-full h-[650px] bg-white rounded-lg shadow-sm border border-slate-300"
               />
@@ -2263,7 +2264,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                   id="modal-operating-currency"
                   value={modalCurrency}
                   onChange={(e) => setModalCurrency(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm text-slate-900 font-medium transition-all focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7] cursor-pointer"
+                  className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm text-slate-900 font-medium transition-all focus:outline-none focus:ring-2 focus:ring-[#445E78]/20 focus:border-[#445E78] cursor-pointer"
                 >
                   {WORLD_CURRENCIES.map((c) => (
                     <option key={c.code} value={c.code}>
@@ -2301,7 +2302,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="px-4 py-2 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-bold transition-colors cursor-pointer shadow-xs disabled:opacity-50"
+                  className="px-4 py-2 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-xs font-bold transition-colors cursor-pointer shadow-xs disabled:opacity-50"
                 >
                   {actionLoading ? 'Updating Workspace...' : 'Save & Update Workspace'}
                 </button>
@@ -2536,7 +2537,7 @@ function BrokerLeadsManager({
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-semibold shadow-xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-xs font-semibold shadow-xs cursor-pointer"
           >
             <Check className="w-4 h-4" />
             <span>{submitting ? 'Verifying & Registering...' : 'Register Lead & Lock Commission'}</span>
@@ -2729,7 +2730,7 @@ function BuyerSnagDesk({
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-semibold cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-xs font-semibold cursor-pointer shadow-xs"
           >
             <Wrench className="w-3.5 h-3.5" />
             <span>Submit Snag Ticket</span>
@@ -3307,7 +3308,7 @@ function VendorRaBillManager({
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-semibold cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-xs font-semibold cursor-pointer shadow-xs"
           >
             <Receipt className="w-4 h-4" />
             <span>Submit Running Account Bill</span>
@@ -3554,7 +3555,7 @@ function ArchitectRfiManager({
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-xs font-semibold cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-xs font-semibold cursor-pointer shadow-xs"
           >
             <Plus className="w-4 h-4" />
             <span>Register Drawing / RFI</span>

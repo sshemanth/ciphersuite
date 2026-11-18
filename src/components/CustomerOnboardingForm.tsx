@@ -28,7 +28,7 @@ export function CustomerOnboardingForm({fields,disabled,onReview}:Props) {
         ))}
       </div>
       <p className="text-xs text-slate-700 font-medium">Choose an owner by their full company name. You can review every step before it runs.</p>
-      <button type="submit" disabled={disabled} className="rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50 shadow-xs cursor-pointer transition-all">Review onboarding</button>
+      <button type="submit" disabled={disabled} className="rounded-lg bg-[#0B1220] hover:bg-[#92400E] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50 shadow-xs cursor-pointer transition-all">Review onboarding</button>
     </form>
   );
 }

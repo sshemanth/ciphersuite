@@ -263,7 +263,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Sora Takahashi"
-                  className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-500 font-medium focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
+                  className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-500 font-medium focus:outline-none focus:ring-2 focus:ring-[#445E78]/20 focus:border-[#445E78]"
                 />
               </div>
               <div>
@@ -276,7 +276,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="sora@company.com"
-                  className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-500 font-medium focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
+                  className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-500 font-medium focus:outline-none focus:ring-2 focus:ring-[#445E78]/20 focus:border-[#445E78]"
                 />
               </div>
               <div>
@@ -289,7 +289,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Min 8 characters"
-                  className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-500 font-medium focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
+                  className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-500 font-medium focus:outline-none focus:ring-2 focus:ring-[#445E78]/20 focus:border-[#445E78]"
                 />
               </div>
               <div>
@@ -300,7 +300,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
                   id="team-role"
                   value={role}
                   onChange={(e) => setRole(e.target.value as UserRole)}
-                  className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
+                  className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#445E78]/20 focus:border-[#445E78]"
                 >
                   <optgroup label="Internal Staff Roles">
                     <option value="staff">Staff (Internal)</option>
@@ -341,7 +341,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleNewUserModule(key)}
-                        className="accent-[#0F2A4A]"
+                        className="accent-[#0B1220]"
                       />
                       <span>{label}</span>
                     </label>
@@ -364,7 +364,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
           {/* Members Directory */}
           <section className="glow-card rounded-2xl overflow-hidden border border-white/80 shadow-xs" aria-label="Company Team Directory">
             {loading ? (
-              <div className="p-6 h-24 bg-[#F1F5F9] animate-pulse" />
+              <div className="p-6 h-24 bg-[#EEF1F4] animate-pulse" />
             ) : (
               <div className="divide-y divide-slate-200">
                 {members.map((member) => (
@@ -487,7 +487,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
                 className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-900 shadow-2xs hover:bg-slate-50 hover:border-slate-400 active:bg-slate-100 transition-all cursor-pointer"
                 title="Download cryptographically sealed CSV audit ledger"
               >
-                <Download size={13} className="text-[#0284C7]" />
+                <Download size={13} className="text-[#445E78]" />
                 Export Ledger (CSV)
               </button>
             </div>

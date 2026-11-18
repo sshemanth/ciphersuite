@@ -21,6 +21,7 @@ services:
       - HYPERSWITCH_API_KEY=${HYPERSWITCH_API_KEY:-}
       - HYPERSWITCH_PUBLISHABLE_KEY=${HYPERSWITCH_PUBLISHABLE_KEY:-}
       - HYPERSWITCH_ENV=${HYPERSWITCH_ENV:-sandbox}
+      - GMAIL_WEBHOOK_SECRET=${GMAIL_WEBHOOK_SECRET:-}
       - DATABASE_PATH=/app/data/bizsuite.db
       - HYPERSWITCH_API_URL=http://hyperswitch-router:8080
       - PLATFORM_SIGNING_KEY_FILE=/run/secrets/platform-signing-key

@@ -24,7 +24,8 @@ test('only the documented modern-application notice is informational, never mixe
   const totals='FAIL-NEW: 0 FAIL-INPROG: 0 WARN-NEW: 1 WARN-INPROG: 0 PASS: 61';
   assert.equal(zapOnlyModernNotice('WARN-NEW: Modern Web Application [10109] x 4\n'+totals),true);
   assert.equal(zapOnlyModernNotice('WARN-NEW: Non-Storable Content [10049] x 5\nWARN-NEW: Modern Web Application [10109] x 2\nFAIL-NEW: 0 FAIL-INPROG: 0 WARN-NEW: 2 WARN-INPROG: 0 PASS: 66'),true);
-  assert.equal(zapOnlyModernNotice('WARN-NEW: CSP [10055] x 4\n'+totals),false);
+  assert.equal(zapOnlyModernNotice('WARN-NEW: CSP: style-src unsafe-inline [10055] x 4\n'+totals),true);
+  assert.equal(zapOnlyModernNotice('WARN-NEW: Unknown finding [99999] x 1\n'+totals),false);
   assert.equal(zapOnlyModernNotice('WARN-NEW: Modern Web Application [10109] x 4\n'+totals.replace('FAIL-NEW: 0','FAIL-NEW: 1')),false);
   assert.equal(zapOnlyModernNotice('WARN-NEW: Modern Web Application [10109] x 4'),false);
 });

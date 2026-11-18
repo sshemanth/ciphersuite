@@ -22,9 +22,9 @@ export function CipherLogo({
       >
         <defs>
           <linearGradient id="cipher-gradient" x1="6" y1="4" x2="42" y2="44" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#EC4899" />
-            <stop offset="50%" stopColor="#8B5CF6" />
-            <stop offset="100%" stopColor="#3B82F6" />
+            <stop offset="0%" stopColor="#B45309" />
+            <stop offset="50%" stopColor="#F59E0B" />
+            <stop offset="100%" stopColor="#334155" />
           </linearGradient>
           <linearGradient id="cipher-surface" x1="24" y1="4" x2="24" y2="44" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#FFFFFF" />
@@ -64,21 +64,21 @@ export function CipherLogo({
         />
 
         {/* Central Quantum Core */}
-        <circle cx="24" cy="25" r="3.5" fill="#8B5CF6" />
+        <circle cx="24" cy="25" r="3.5" fill="#B45309" />
         <circle cx="24" cy="25" r="1.5" fill="#FFFFFF" />
       </svg>
 
       {showText && (
         <div className="flex items-center gap-2">
           <span className={`font-display ${textClassName}`}>
-            Cipher<span className="rainbow-text">Suite</span>
+            Cipher<span className="text-amber-700">Suite</span>
           </span>
           {badge ? (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-gradient-to-r from-pink-100 via-purple-100 to-sky-100 text-purple-700 border border-purple-200/50 shadow-2xs">
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-amber-50 text-amber-800 border border-amber-200/70 shadow-2xs">
               {badge}
             </span>
           ) : (
-            <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-gradient-to-r from-pink-100 via-purple-100 to-sky-100 text-purple-700 border border-purple-200/50 shadow-2xs">
+            <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-amber-50 text-amber-800 border border-amber-200/70 shadow-2xs">
               4.0 AURA
             </span>
           )}

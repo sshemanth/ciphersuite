@@ -598,6 +598,31 @@ export function decideAgentesApproval(
     };
   }
 
+  // If APPROVED: re-authorize against the agent's current capability state.
+  // A queued approval must not outlive agent pause or allowlist revocation.
+  const agent = db
+    .prepare('SELECT status, allowed_mcp_tools FROM agentes_agents WHERE id = ? AND company_id = ?')
+    .get(String(approval.agent_id ?? ''), auth.company.id) as
+    | { status: string; allowed_mcp_tools: string }
+    | undefined;
+  if (!agent || agent.status !== 'active') {
+    const err = new Error('The agent is paused or no longer exists; this approval cannot execute.');
+    (err as any).statusCode = 409;
+    throw err;
+  }
+  let allowedTools: unknown[] = [];
+  try {
+    const parsed = JSON.parse(agent.allowed_mcp_tools);
+    allowedTools = Array.isArray(parsed) ? parsed : [];
+  } catch {
+    allowedTools = [];
+  }
+  if (!allowedTools.includes(approval.tool_name)) {
+    const err = new Error('This tool is no longer allowed for the agent; the approval cannot execute.');
+    (err as any).statusCode = 403;
+    throw err;
+  }
+
   // If APPROVED: execute the underlying write action
   const args = JSON.parse((approval.tool_arguments_json as string) || '{}');
   args.company_id = auth.company.id;

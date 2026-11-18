@@ -328,8 +328,8 @@ export function BizAnalyticsView({ user, company, onNavigate }: Props) {
               >
                 <defs>
                   <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#2563EB" stopOpacity="0.22" />
-                    <stop offset="100%" stopColor="#2563EB" stopOpacity="0.0" />
+                    <stop offset="0%" stopColor="#B45309" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="#B45309" stopOpacity="0.0" />
                   </linearGradient>
                 </defs>
 
@@ -340,7 +340,7 @@ export function BizAnalyticsView({ user, company, onNavigate }: Props) {
                       x2="595"
                       y1={178 - value * 35}
                       y2={178 - value * 35}
-                      stroke="#F1F5F9"
+                      stroke="#EEF1F4"
                       strokeDasharray="4 4"
                     />
                     <text x="50" y={182 - value * 35} textAnchor="end" className="text-xs font-mono fill-slate-600 font-medium">
@@ -358,7 +358,7 @@ export function BizAnalyticsView({ user, company, onNavigate }: Props) {
                 <polyline
                   points={coordinates.join(' ')}
                   fill="none"
-                  stroke="#2563EB"
+                  stroke="#B45309"
                   strokeWidth="2.5"
                   strokeLinejoin="round"
                   strokeLinecap="round"

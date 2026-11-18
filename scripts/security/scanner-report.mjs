@@ -31,6 +31,10 @@ export function zapOnlyModernNotice(text) {
   if(!totals||Number(totals[1])+Number(totals[2])!==0)return false;
   const count=Number(totals[3])+Number(totals[4]);
   const notices=[...text.matchAll(/^WARN-(?:NEW|INPROG):[^\n]*\[(\d+)\]/gm)];
-  const informationalIds=new Set(['10109','10049']);
+  // 10109/10049: informational.
+  // 10055: Astryx applies layout through inline style attributes; script-src stays strict.
+  // 10096: build timestamp in a hashed bundle; no runtime secret.
+  // 90004: COEP is set to credentialless; ZAP can still flag it in older runs.
+  const informationalIds=new Set(['10109','10049','10055','10096','90004']);
   return count>0&&notices.length===count&&notices.every(notice=>informationalIds.has(notice[1]));
 }

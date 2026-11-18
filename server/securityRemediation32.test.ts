@@ -5,7 +5,7 @@ import { registerTestApp, testFetch as fetch } from './testSupport';
 import { createApp } from './app';
 import { openDatabase } from './db';
 import { seedDemoData } from './seed';
-import { createInvoice } from './invoicing/invoicingEngine';
+import { createInvoice, createPaymentIntent } from './invoicing/invoicingEngine';
 
 async function startSecTestServer() {
   const db = openDatabase(':memory:');
@@ -60,6 +60,7 @@ test('Security Remediation 32: Invoicing RBAC gates CRM-only users (Issue 4)', a
 test('Security Remediation 32: Payment Replay Protection and Atomic Settlement (Issue 1 & 2)', async () => {
   const { db, server, baseUrl } = await startSecTestServer();
   try {
+    const adminCookie = await loginUser(baseUrl, 'demo@example.com');
     const inv = createInvoice(db, {
       companyId: 'comp-meridian',
       clientName: 'Replay Security Corp',
@@ -75,38 +76,39 @@ test('Security Remediation 32: Payment Replay Protection and Atomic Settlement (
     });
     assert.equal(emptyPay.status, 400);
 
-    // 2. Successful payment intent settlement
-    const firstPay = await fetch(`${baseUrl}/api/portal/invoices/${encodeURIComponent(inv.publicToken)}/pay`, {
+    // 2. Successful settlement of a server-created intent
+    const intent = createPaymentIntent(db, inv.id, 'comp-meridian', 'hyperswitch');
+    const firstPay = await fetch(`${baseUrl}/api/invoicing/invoices/${inv.id}/pay`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
       body: JSON.stringify({
-        paymentIntentId: 'pi_replay_security_test_1001',
+        paymentIntentId: intent.paymentIntentId,
         paymentProvider: 'hyperswitch',
       }),
     });
     assert.equal(firstPay.status, 200);
     const pay1Json = (await firstPay.json()) as any;
     assert.equal(pay1Json.success, true);
-    assert.equal(pay1Json.settlement.replay, false);
+    assert.equal(pay1Json.replay, false);
 
     // 3. Repeated replay of exact same transaction -> returns existing record with replay: true
-    const replayPay = await fetch(`${baseUrl}/api/portal/invoices/${encodeURIComponent(inv.publicToken)}/pay`, {
+    const replayPay = await fetch(`${baseUrl}/api/invoicing/invoices/${inv.id}/pay`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
       body: JSON.stringify({
-        paymentIntentId: 'pi_replay_security_test_1001',
+        paymentIntentId: intent.paymentIntentId,
         paymentProvider: 'hyperswitch',
       }),
     });
     assert.equal(replayPay.status, 200);
     const replayJson = (await replayPay.json()) as any;
     assert.equal(replayJson.success, true);
-    assert.equal(replayJson.settlement.replay, true);
+    assert.equal(replayJson.replay, true);
 
     // 4. Verify exactly ONE successful transaction row exists in database
     const txRows = db
       .prepare('SELECT COUNT(*) as count FROM fin_payment_transactions WHERE invoice_id = ? AND payment_intent_id = ?')
-      .get(inv.id, 'pi_replay_security_test_1001') as { count: number };
+      .get(inv.id, intent.paymentIntentId) as { count: number };
     assert.equal(txRows.count, 1);
   } finally {
     server.close();

@@ -31,7 +31,7 @@ export const DEPARTMENT_VISUALS: Record<ModuleKey, DepartmentVisualSpec> = {
     floorNumber: '01',
     name: 'Analytics & Reporting',
     shortName: 'Analytics',
-    floorColor: '#F1F5F9',
+    floorColor: '#EEF1F4',
     imagePath: '/assets/departments/asssd_74cefe5d.webp',
     imageAlt:
       'Isometric slate-navy analytics command room with multi-screen bar, line, and donut telemetry displays',
@@ -47,7 +47,7 @@ export const DEPARTMENT_VISUALS: Record<ModuleKey, DepartmentVisualSpec> = {
     floorNumber: '02',
     name: 'CRM & Sales',
     shortName: 'CRM & Sales',
-    floorColor: '#F1F5F9',
+    floorColor: '#EEF1F4',
     imagePath: '/assets/departments/Isometric-cutaway-illustration-of-a-singaa_58c68677.webp',
     imageAlt:
       'Isometric blue CRM conference room featuring a sales funnel chart, round table, and achievement trophy',
@@ -63,7 +63,7 @@ export const DEPARTMENT_VISUALS: Record<ModuleKey, DepartmentVisualSpec> = {
     floorNumber: '03',
     name: 'Finance & Accounting',
     shortName: 'Finance',
-    floorColor: '#F1F5F9',
+    floorColor: '#EEF1F4',
     imagePath: '/assets/departments/a_61200527.webp',
     imageAlt:
       'Isometric green finance office with calculator, coin stacks, ledger binders, and steel vault',
@@ -79,7 +79,7 @@ export const DEPARTMENT_VISUALS: Record<ModuleKey, DepartmentVisualSpec> = {
     floorNumber: '04',
     name: 'HR Management',
     shortName: 'HR',
-    floorColor: '#F1F5F9',
+    floorColor: '#EEF1F4',
     imagePath: '/assets/departments/Isometric-cutaway-illustration-of-a-sing_cd07b8bd.webp',
     imageAlt:
       'Isometric coral-red human resources office with staff workstations, calendar, and employee badge board',
@@ -95,7 +95,7 @@ export const DEPARTMENT_VISUALS: Record<ModuleKey, DepartmentVisualSpec> = {
     floorNumber: '05',
     name: 'Inventory & Procurement',
     shortName: 'Inventory',
-    floorColor: '#F1F5F9',
+    floorColor: '#EEF1F4',
     imagePath: '/assets/departments/aa_692ccae9.webp',
     imageAlt:
       'Isometric amber warehouse floor with inventory shelving racks, palletized boxes, hand truck, and packing station',
@@ -111,7 +111,7 @@ export const DEPARTMENT_VISUALS: Record<ModuleKey, DepartmentVisualSpec> = {
     floorNumber: '06',
     name: 'Project Management',
     shortName: 'Projects',
-    floorColor: '#F1F5F9',
+    floorColor: '#EEF1F4',
     imagePath: '/assets/departments/as_ee1aaffc.webp',
     imageAlt:
       'Isometric purple project studio with Kanban sticky-note board, standing workstation, and rolled blueprints',
@@ -127,7 +127,7 @@ export const DEPARTMENT_VISUALS: Record<ModuleKey, DepartmentVisualSpec> = {
     floorNumber: '07',
     name: 'Customer Support',
     shortName: 'Support',
-    floorColor: '#F1F5F9',
+    floorColor: '#EEF1F4',
     imagePath: '/assets/departments/aaa_717b6f10.webp',
     imageAlt:
       'Isometric teal customer support center with dual headset desks and conversation whiteboard',
@@ -143,7 +143,7 @@ export const DEPARTMENT_VISUALS: Record<ModuleKey, DepartmentVisualSpec> = {
     floorNumber: '08',
     name: 'Recruitment & Onboarding',
     shortName: 'Recruitment',
-    floorColor: '#F1F5F9',
+    floorColor: '#EEF1F4',
     imagePath: '/assets/departments/aaaaa_1c39ca3c.webp',
     imageAlt:
       'Isometric magenta onboarding suite with open welcome door, welcome gift box, and interview table',
@@ -159,7 +159,7 @@ export const DEPARTMENT_VISUALS: Record<ModuleKey, DepartmentVisualSpec> = {
     floorNumber: '09',
     name: 'Workflow Automation',
     shortName: 'Automation',
-    floorColor: '#F1F5F9',
+    floorColor: '#EEF1F4',
     imagePath: '/assets/departments/asw_fd5b967c.webp',
     imageAlt:
       'Isometric orange workflow automation workshop with robotic arm, conveyor belt, wall gears, and control console',
@@ -175,7 +175,7 @@ export const DEPARTMENT_VISUALS: Record<ModuleKey, DepartmentVisualSpec> = {
     floorNumber: '10',
     name: 'AI Business Assistant',
     shortName: 'AI Assistant',
-    floorColor: '#F1F5F9',
+    floorColor: '#EEF1F4',
     imagePath: '/assets/departments/asssd_74cefe5d.webp',
     imageAlt:
       'Isometric executive intelligence room displaying live business metrics across analytics monitors',

@@ -6,11 +6,26 @@ import path from 'node:path';
 let defaultKeyPair: { privateKey: string; publicKey: string } | null = null;
 
 function getOrCreateSigningKeyPair(): { privateKey: string; publicKey: string } {
-  if (process.env.INVOICE_SIGNING_KEY && process.env.INVOICE_SIGNING_CERT) {
-    return {
-      privateKey: process.env.INVOICE_SIGNING_KEY,
-      publicKey: process.env.INVOICE_SIGNING_CERT,
-    };
+  const decodeKey = (value: string | undefined): string => {
+    if (!value) return '';
+    if (value.includes('-----BEGIN')) return value;
+    try {
+      const decoded = Buffer.from(value, 'base64').toString('utf8');
+      return decoded.includes('-----BEGIN') ? decoded : value;
+    } catch {
+      return value;
+    }
+  };
+  const envPrivateKey = decodeKey(process.env.INVOICE_SIGNING_KEY);
+  const envPublicKey = decodeKey(process.env.INVOICE_SIGNING_CERT);
+  if (envPrivateKey && envPublicKey) {
+    return { privateKey: envPrivateKey, publicKey: envPublicKey };
+  }
+
+  // Production must supply an operator-managed key pair. Generating one on first
+  // use would let each instance sign invoices with a key it also trusts.
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('INVOICE_SIGNING_KEY and INVOICE_SIGNING_CERT are required in production.');
   }
 
   const keyDir = path.resolve(process.cwd(), 'data');

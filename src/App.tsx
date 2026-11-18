@@ -8,7 +8,7 @@ import { SecurityCentre } from './components/SecurityCentre';
 import { ClientInvoicePortal } from './components/ClientInvoicePortal';
 import { ZeroKnowledgeModularCrmPlatform } from './components/ZeroKnowledgeModularCrmPlatform';
 import { WorkspaceProvider } from './context/WorkspaceContext';
-import { AuthScreen } from './components/AuthScreen';
+import { IndustrialAuthScreen as AuthScreen } from './components/IndustrialAuthScreen';
 import { BizAnalyticsView } from './components/BizAnalyticsView';
 import { BizAssistantView } from './components/BizAssistantView';
 import { BizAutomationView } from './components/BizAutomationView';
@@ -24,7 +24,7 @@ import { CipherLogo } from './components/CipherLogo';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
 import { ContactPaymentModal } from './components/ContactPaymentModal';
 import { EnterpriseLoader } from './components/EnterpriseLoader';
-import { LandingPage } from './components/LandingPage';
+import { IndustrialLandingPage as LandingPage } from './components/IndustrialLandingPage';
 import { Company, ModuleKey, UserProfile } from './types/bizsuite';
 import { apiRequest } from './utils/apiClient';
 import { setActiveCurrency } from './utils/format';
@@ -288,10 +288,7 @@ function BusinessApp() {
   const { user, company, unreadNotifications } = session;
 
   return (
-    <div className="app-interface min-h-screen flex bg-[#FAFAFE] text-slate-900 font-sans selection:bg-pink-300 selection:text-slate-900 relative">
-      {/* Ambient Rainbow Aurora Mesh Background */}
-      <div className="fixed inset-0 pointer-events-none rainbow-mesh z-0" />
-
+    <div className="app-interface min-h-screen flex bg-[#F2F4F7] text-slate-900 font-sans selection:bg-amber-200 selection:text-slate-900 relative">
       <div className="relative z-10 flex w-full min-h-screen">
         <BizSidebar
           company={company}

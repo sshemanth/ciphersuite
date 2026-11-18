@@ -1,0 +1,9 @@
+dbs:
+  - path: ${DATABASE_PATH}
+    replicas:
+      - type: gcs
+        bucket: ${BACKUP_BUCKET}
+        path: ${BACKUP_PREFIX}
+        retention: 720h
+        sync-interval: 10s
+        # Litestream uses the VM service account via Application Default Credentials.

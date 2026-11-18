@@ -27,11 +27,11 @@ export function IsometricImage({
   if (failed) {
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#EDF2F7] to-[#E2E8F0] text-[#0F2A4A] p-4 text-center ${className}`}
+        className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#EEF1F4] to-[#DCE1E7] text-[#0B1220] p-4 text-center ${className}`}
         role="img"
         aria-label={alt}
       >
-        <Layers className="w-8 h-8 text-[#186777] mb-2" aria-hidden="true" />
+        <Layers className="w-8 h-8 text-[#445e78] mb-2" aria-hidden="true" />
         <span className="font-display text-xs font-semibold">{fallbackLabel}</span>
       </div>
     );
@@ -41,7 +41,7 @@ export function IsometricImage({
     <div className={`overflow-hidden relative ${className}`}>
       {!loaded && (
         <div
-          className="absolute inset-0 bg-[#E2E8F0]/50 animate-pulse rounded"
+          className="absolute inset-0 bg-[#DCE1E7]/50 animate-pulse rounded"
           aria-hidden="true"
         />
       )}

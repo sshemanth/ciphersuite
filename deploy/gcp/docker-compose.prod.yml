@@ -1,0 +1,100 @@
+# Hardened single-VM production stack.
+# Secrets live in .env.production (mode 600, never committed) and/or GCP Secret Manager.
+name: ciphersuite
+
+services:
+  app:
+    image: ${APP_IMAGE:-ghcr.io/OWNER/ciphersuite:main}
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "3000"
+      DATABASE_PATH: /app/data/bizsuite.db
+      TRUST_PROXY: "1"
+      CSP_STRICT: "1"
+      REQUIRE_EMAIL_VERIFICATION: "1"
+      PLATFORM_SIGNING_KEY_FILE: /run/secrets/platform-signing-key
+    volumes:
+      - ./data:/app/data
+      - ./secrets/platform-signing-key:/run/secrets/platform-signing-key:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 768m
+    cpus: 1.0
+    pids_limit: 256
+    healthcheck:
+      test: ["CMD", "/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      - internal
+
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    networks:
+      - internal
+
+  litestream:
+    image: litestream/litestream:0.3.13
+    restart: unless-stopped
+    user: "1000:1000"
+    depends_on:
+      app:
+        condition: service_healthy
+    command: ["replicate", "-config", "/etc/litestream.yml"]
+    environment:
+      DATABASE_PATH: /data/bizsuite.db
+      BACKUP_BUCKET: ${BACKUP_BUCKET:?set BACKUP_BUCKET}
+      BACKUP_PREFIX: ${BACKUP_PREFIX:-ciphersuite/bizsuite.db}
+    volumes:
+      - ./data:/data
+      - ./litestream.yml:/etc/litestream.yml:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    networks:
+      - internal
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  internal:
+    driver: bridge

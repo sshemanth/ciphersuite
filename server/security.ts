@@ -133,12 +133,18 @@ export class SlidingWindowRateLimiter {
   }
 }
 
-export function buildContentSecurityPolicy(production: boolean): string {
+export function buildContentSecurityPolicy(strict: boolean, isProduction = true): string {
   const boundaries = ["frame-ancestors 'none'", "form-action 'self'", "base-uri 'self'", "object-src 'none'"];
-  if (!production) return boundaries.join('; '); // Vite's development runtime uses inline scripts/styles and HMR.
+  if (!isProduction) return boundaries.join('; '); // Vite's development runtime uses inline scripts/styles and HMR.
+  if (!strict) {
+    // Enforce script isolation even without the full strict policy; inline styles
+    // remain permitted for React's style attributes.
+    return [...boundaries, "script-src 'self'", "script-src-attr 'none'"].join('; ');
+  }
   return [
     "default-src 'self'", "script-src 'self'", "script-src-attr 'none'",
-    "style-src 'self'", "style-src-attr 'none'", "img-src 'self' data:", "font-src 'self'",
+    "style-src 'self' 'unsafe-inline'", "style-src-attr 'unsafe-inline'",
+    "img-src 'self' data:", "font-src 'self' data:",
     "connect-src 'self'", "frame-src 'none'", "worker-src 'none'", "media-src 'none'",
     "manifest-src 'self'", ...boundaries,
   ].join('; ');

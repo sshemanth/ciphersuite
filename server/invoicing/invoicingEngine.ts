@@ -72,10 +72,15 @@ export function verifyPortalToken(
 
     if (db) {
       const inv = db
-        .prepare('SELECT public_token, revoked_at FROM fin_invoices WHERE id = ? AND company_id = ?')
-        .get(invoiceId, companyId) as { public_token?: string; revoked_at?: string } | undefined;
+        .prepare('SELECT public_token, revoked_at, status FROM fin_invoices WHERE id = ? AND company_id = ?')
+        .get(invoiceId, companyId) as
+        | { public_token?: string; revoked_at?: string; status?: string }
+        | undefined;
       if (!inv) return { valid: false };
       if (inv.revoked_at) return { valid: false, revoked: true, invoiceId, companyId };
+      if (inv.status === 'void' || inv.status === 'cancelled') {
+        return { valid: false, revoked: true, invoiceId, companyId };
+      }
       if (inv.public_token && inv.public_token !== token) {
         return { valid: false, revoked: true, invoiceId, companyId };
       }
@@ -437,22 +442,24 @@ export function recordPaymentSettlement(
   if (!params.paymentIntentId || typeof params.paymentIntentId !== 'string' || !params.paymentIntentId.trim()) {
     throw new Error('A verified paymentIntentId is required to settle payment. Unverified settlement is prohibited.');
   }
+  const intentId = params.paymentIntentId.trim();
 
   const invoice = db
     .prepare('SELECT id, invoice_number, total_amount, currency, status FROM fin_invoices WHERE id = ? AND company_id = ?')
     .get(params.invoiceId, params.companyId) as { id: string; invoice_number: string; total_amount: number; currency: string; status: string } | undefined;
 
   if (!invoice) throw new Error('Invoice not found.');
+  if (invoice.status === 'void' || invoice.status === 'cancelled') {
+    throw new Error('A void invoice cannot be settled.');
+  }
 
   // Atomic settlement transaction with idempotent replay guard
   db.exec('BEGIN IMMEDIATE');
   try {
-    const intentId = params.paymentIntentId || (params.paymentMethodType ? `tx_intent_${params.invoiceId}_${params.paymentMethodType}` : undefined);
-
     // 1. Check if this payment was already settled
     const existingTx = db
-      .prepare('SELECT * FROM fin_payment_transactions WHERE invoice_id = ? AND company_id = ? AND status = ? AND (payment_intent_id = ? OR (? IS NULL AND status = ?))')
-      .get(params.invoiceId, params.companyId, 'succeeded', intentId || null, intentId || null, 'succeeded') as Record<string, unknown> | undefined;
+      .prepare('SELECT * FROM fin_payment_transactions WHERE invoice_id = ? AND company_id = ? AND status = ? AND payment_intent_id = ?')
+      .get(params.invoiceId, params.companyId, 'succeeded', intentId) as Record<string, unknown> | undefined;
 
     if (existingTx) {
       db.exec('COMMIT');
@@ -465,53 +472,45 @@ export function recordPaymentSettlement(
       };
     }
 
-    const now = new Date().toISOString();
-    const paymentMethodType = String(params.paymentMethodType || 'card_token');
-
-    // 2. Ensure or record payment intent transaction
-    const intentTx = intentId
-      ? db
-          .prepare('SELECT * FROM fin_payment_transactions WHERE invoice_id = ? AND company_id = ? AND payment_intent_id = ?')
-          .get(params.invoiceId, params.companyId, intentId) as Record<string, unknown> | undefined
-      : undefined;
-
-    if (!intentTx) {
-      const txId = `tx_${Math.random().toString(36).substring(2, 10)}`;
-      db.prepare(`
-        INSERT INTO fin_payment_transactions (id, invoice_id, company_id, provider, amount, currency, status, payment_intent_id, payment_method_type, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, 'succeeded', ?, ?, ?)
-      `).run(
-        txId,
-        params.invoiceId,
-        params.companyId,
-        'hyperswitch',
-        invoice.total_amount,
-        invoice.currency,
-        intentId || txId,
-        paymentMethodType,
-        now
-      );
-    } else {
-      db.prepare(`
-        UPDATE fin_payment_transactions
-        SET status = 'succeeded', payment_method_type = ?
-        WHERE payment_intent_id = ? AND invoice_id = ? AND company_id = ?
-      `).run(
-        paymentMethodType,
-        intentId || '',
-        params.invoiceId,
-        params.companyId
-      );
+    if (invoice.status === 'paid') {
+      throw new Error('Invoice is already settled.');
     }
 
-    // 4. Mark invoice paid and pause dunning
+    // 2. Only a server-created, still-pending intent can be settled. A caller
+    // cannot invent a successful payment by supplying an arbitrary string.
+    const intentTx = db
+      .prepare('SELECT * FROM fin_payment_transactions WHERE invoice_id = ? AND company_id = ? AND payment_intent_id = ? AND status = ?')
+      .get(params.invoiceId, params.companyId, intentId, 'initiated') as Record<string, unknown> | undefined;
+
+    if (!intentTx) {
+      throw new Error('Payment intent not found or not in a settleable state.');
+    }
+    if (
+      Number(intentTx.amount) !== Number(invoice.total_amount) ||
+      String(intentTx.currency) !== String(invoice.currency)
+    ) {
+      throw new Error('Payment intent does not match the invoice amount and currency.');
+    }
+
+    const now = new Date().toISOString();
+    const paymentMethodType = String(
+      params.paymentMethodType || intentTx.payment_method_type || 'card_token'
+    );
+
+    db.prepare(`
+      UPDATE fin_payment_transactions
+      SET status = 'succeeded', payment_method_type = ?
+      WHERE payment_intent_id = ? AND invoice_id = ? AND company_id = ?
+    `).run(paymentMethodType, intentId, params.invoiceId, params.companyId);
+
+    // 3. Mark invoice paid and pause dunning
     db.prepare(`
       UPDATE fin_invoices
       SET status = 'paid', dunning_paused = 1, updated_at = ?
       WHERE id = ? AND company_id = ?
     `).run(now, params.invoiceId, params.companyId);
 
-    // 5. Append audit log
+    // 4. Append audit log
     appendInvoiceAuditLog(db, {
       invoiceId: params.invoiceId,
       companyId: params.companyId,
@@ -521,14 +520,14 @@ export function recordPaymentSettlement(
       payload: {
         settledAmount: invoice.total_amount,
         currency: invoice.currency,
-        paymentIntentId: params.paymentIntentId,
+        paymentIntentId: intentId,
         dunningPaused: true,
       },
     });
 
     const updatedTx = db
       .prepare('SELECT * FROM fin_payment_transactions WHERE invoice_id = ? AND company_id = ? AND payment_intent_id = ?')
-      .get(params.invoiceId, params.companyId, params.paymentIntentId);
+      .get(params.invoiceId, params.companyId, intentId);
 
     db.exec('COMMIT');
     return {
@@ -620,4 +619,43 @@ export function processDunningWorkflow(db: DatabaseSync, companyId: string) {
   }
 
   return { processed: unpaidInvoices.length, escalated };
+}
+
+/** Verify a portal settlement with the payment provider before changing invoice state. */
+export async function verifyProviderPayment(
+  db: DatabaseSync,
+  invoiceId: string,
+  companyId: string,
+  paymentIntentId: string
+): Promise<void> {
+  const apiKey = process.env.HYPERSWITCH_API_KEY;
+  if (!apiKey) {
+    throw new Error('Payment provider is not configured; verified settlement is unavailable.');
+  }
+  const invoice = db
+    .prepare('SELECT total_amount, currency FROM fin_invoices WHERE id = ? AND company_id = ?')
+    .get(invoiceId, companyId) as { total_amount: number; currency: string } | undefined;
+  if (!invoice) throw new Error('Invoice not found.');
+
+  const base =
+    process.env.HYPERSWITCH_API_URL ||
+    (process.env.HYPERSWITCH_ENV === 'production'
+      ? 'https://api.hyperswitch.io'
+      : 'https://sandbox.hyperswitch.io');
+  const response = await fetch(`${base}/payments/${encodeURIComponent(paymentIntentId)}`, {
+    headers: { 'api-key': apiKey },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error('Payment verification is unavailable.');
+  const verified = (await response.json()) as Record<string, any>;
+  const expectedAmount = Math.round(Number(invoice.total_amount) * 100);
+  if (
+    verified.payment_id !== paymentIntentId ||
+    verified.status !== 'succeeded' ||
+    Number(verified.amount) !== expectedAmount ||
+    String(verified.currency).toUpperCase() !== String(invoice.currency).toUpperCase() ||
+    verified.metadata?.invoice_id !== invoiceId
+  ) {
+    throw new Error('Payment has not been verified.');
+  }
 }
