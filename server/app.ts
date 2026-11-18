@@ -3558,7 +3558,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       actorRole: req.auth!.user.role,
       action: 'vertical_config_updated',
       moduleKey: 'verticals',
-      summary: `Updated workspace industry vertical to ${nextVertical} (${nextCurrency})`,
+      summary: `Updated workspace industry solution to ${nextVertical} (${nextCurrency})`,
       ipAddress: getClientIp(req),
     });
 

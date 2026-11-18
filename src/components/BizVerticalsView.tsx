@@ -345,7 +345,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
       if (constSubTab === 'rfis') return { entityKey: 'const_rfis', label: 'RFIs' };
       return { entityKey: 'const_boq_items', label: 'BOQ Items' };
     }
-    return { entityKey: 're_units', label: 'Vertical Records' };
+    return { entityKey: 're_units', label: 'Industry records' };
   }, [activeSuiteTab, reSubTab, constSubTab]);
 
   const openFileeModalForActiveTable = useCallback((entityKeyOverride?: string, labelOverride?: string) => {
@@ -782,7 +782,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
               type="button"
               onClick={() => openFileeModalForActiveTable()}
               className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-sky-300 bg-sky-50/70 hover:bg-sky-100 text-xs font-semibold text-sky-900 transition-colors cursor-pointer shadow-2xs"
-              title="Smart data importer and format studio for active vertical table"
+              title="Smart data importer and format studio for the active industry table"
             >
               <Sparkles className="w-3.5 h-3.5 text-sky-700" />
               <span>Smart Import</span>

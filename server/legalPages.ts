@@ -16,7 +16,7 @@ function shell(title: string, body: string, lead = 'Legal and security documenta
 </head>
 <body>
 <header class="site-header"><div class="site-header-inner">
-<a class="site-brand" href="/"><img src="/favicon.svg" alt="" width="32" height="32" /><span>CipherSuite</span></a>
+<a class="site-brand" href="/"><img src="/favicon.svg?v=2" alt="" width="32" height="32" /><span>CipherSuite</span></a>
 <nav class="site-nav" aria-label="Site">
 <a href="/">Platform</a>
 <a href="/security">Security</a>
@@ -46,7 +46,7 @@ ${body}
 </article>
 </main>
 <footer class="site-footer"><div class="site-footer-inner">
-<span>CipherSuite by Cipher Suite Solutions</span>
+<span>CipherSuite</span>
 <span><a href="/security">Security</a> · <a href="/subprocessors">Subprocessors</a> · <a href="/.well-known/security.txt">security.txt</a></span>
 </div></footer>
 </body>
@@ -56,8 +56,8 @@ ${body}
 export function renderTermsPage(): string {
   return shell(
     'Terms of Service',
-    `<p>These Terms govern access to CipherSuite, operated by <strong>Cipher Suite Solutions</strong> ("we", "us"). By creating a workspace or using the service you agree to these Terms.</p>
-<h2>1. The service</h2><p>CipherSuite provides an enterprise CRM for accounts, pipeline, service, operations, approvals, and optional construction and real-estate packs, including records, documents, invoicing, portals, and optional AI assistance. Features may change; we will give reasonable notice of material removals.</p>
+    `<p>These Terms govern access to CipherSuite, operated by <strong>CipherSuite</strong> ("we", "us"). By creating a workspace or using the service you agree to these Terms.</p>
+<h2>1. The service</h2><p>CipherSuite provides an enterprise CRM for accounts, pipeline, service, operations, approvals, and industry solutions for construction and real estate, including records, documents, invoicing, portals, and optional AI assistance. Features may change; we will give reasonable notice of material removals.</p>
 <h2>2. Accounts and authority</h2><p>You must be authorised to bind the company you register. You are responsible for users you invite, for keeping credentials secure, and for activity under your workspace. Notify us promptly of suspected compromise.</p>
 <h2>3. Acceptable use</h2><p>Do not use the service to break the law, infringe rights, upload malware, probe other tenants, evade rate limits, send spam, or process data you are not authorised to process. We may suspend access to prevent harm or comply with law.</p>
 <h2>4. Customer data</h2><p>You retain ownership of data you submit. You grant us a limited licence to host, process, back up, and display it to provide the service. Our <a href="/dpa">Data Processing Addendum</a> applies where we process personal data on your behalf.</p>
@@ -76,7 +76,7 @@ export function renderTermsPage(): string {
 export function renderPrivacyPage(): string {
   return shell(
     'Privacy Policy',
-    `<p><strong>Cipher Suite Solutions</strong> ("we") provides CipherSuite. This policy explains how we handle personal data. For customer workspace data, the customer is normally the controller and we are the processor under the <a href="/dpa">DPA</a>.</p>
+    `<p><strong>CipherSuite</strong> ("we") provides the CipherSuite service. This policy explains how we handle personal data. For customer workspace data, the customer is normally the controller and we are the processor under the <a href="/dpa">DPA</a>.</p>
 <h2>1. Data we collect</h2><ul>
 <li>Account and company details: name, work email, role, company, authentication metadata.</li>
 <li>Workspace content: records, documents, messages, invoices, approvals, and audit events you submit.</li>
@@ -100,7 +100,7 @@ export function renderPrivacyPage(): string {
 export function renderDpaPage(): string {
   return shell(
     'Data Processing Addendum',
-    `<p>This DPA forms part of the agreement between <strong>Cipher Suite Solutions</strong> ("Processor") and the customer ("Controller") for CipherSuite.</p>
+    `<p>This DPA forms part of the agreement between <strong>CipherSuite</strong> ("Processor") and the customer ("Controller") for CipherSuite.</p>
 <h2>1. Scope and roles</h2><p>Processor processes personal data only to provide the service, on documented instructions, and as required by law. The customer determines the purposes and means.</p>
 <h2>2. Processor obligations</h2><p>Processor will: implement appropriate technical and organisational measures; ensure personnel are bound by confidentiality; assist with data-subject requests and impact assessments where required; notify the customer without undue delay after becoming aware of a personal-data breach; and delete or return data at the end of the agreement subject to law.</p>
 <h2>3. Subprocessors</h2><p>The customer authorises the subprocessors at <a href="/subprocessors">/subprocessors</a>. Processor will give notice of changes and impose equivalent obligations.</p>

@@ -38,7 +38,7 @@ function shell(
 </head>
 <body>
 <header class="site-header"><div class="site-header-inner">
-<a class="site-brand" href="/"><img src="/favicon.svg" alt="" width="32" height="32" /><span>CipherSuite</span></a>
+<a class="site-brand" href="/"><img src="/favicon.svg?v=2" alt="" width="32" height="32" /><span>CipherSuite</span></a>
 <nav class="site-nav" aria-label="Site">
 <a href="/">Platform</a>
 <a href="/security">Security</a>
@@ -50,7 +50,7 @@ function shell(
 ${hero}
 ${main}
 <footer class="site-footer"><div class="site-footer-inner">
-<span>CipherSuite by Cipher Suite Solutions</span>
+<span>CipherSuite</span>
 <span><a href="/security">Security</a> · <a href="/subprocessors">Subprocessors</a> · <a href="/.well-known/security.txt">security.txt</a></span>
 </div></footer>
 </body>
@@ -112,6 +112,6 @@ export function renderSecurityPage(): string {
 <h2>Our commitment</h2>
 <p>Security decisions are documented, tested, and reviewed with every release. We publish the scope of independent assessments when they are completed.</p>
 <p>See <a href="/terms">Terms</a>, <a href="/privacy">Privacy</a>, <a href="/dpa">DPA</a>, <a href="/subprocessors">Subprocessors</a>, and <a href="/data-retention">Retention</a>. The machine-readable contact is at <a href="/.well-known/security.txt">/.well-known/security.txt</a>.</p>`,
-    {kind: 'doc', eyebrow: 'Trust & security', lead: 'CipherSuite is an enterprise CRM with optional construction and real-estate packs. This page lists the controls and checks we can support today.'}
+    {kind: 'doc', eyebrow: 'Trust & security', lead: 'CipherSuite is an enterprise CRM with industry solutions for construction and real estate. This page lists the controls and checks we can support today.'}
   );
 }
