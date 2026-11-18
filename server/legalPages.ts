@@ -6,7 +6,7 @@
 const CONTACT = 'contact@ciphersuite.software';
 const UPDATED = '18 November 2026';
 
-function shell(title: string, body: string): string {
+function shell(title: string, body: string, lead = 'Legal and security documentation for CipherSuite.'): string {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -16,27 +16,40 @@ function shell(title: string, body: string): string {
 <link rel="stylesheet" href="/legal.css" />
 </head>
 <body>
-<header class="legal-header">
-<a class="legal-brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28" /><span>CipherSuite</span></a>
-<nav class="legal-nav" aria-label="Legal">
+<header class="site-header"><div class="site-header-inner">
+<a class="site-brand" href="/"><img src="/favicon.svg" alt="" width="32" height="32" /><span>CipherSuite</span></a>
+<nav class="site-nav" aria-label="Site">
 <a href="/">Platform</a>
 <a href="/security">Security</a>
 <a href="/terms">Terms</a>
 <a href="/privacy">Privacy</a>
-<a href="/dpa">DPA</a>
 </nav>
-</header>
-<main class="legal-main">
-<article class="legal-card">
+<a class="site-cta" href="/">Open app</a>
+</div></header>
+<section class="page-hero"><div class="page-hero-inner">
+<p class="eyebrow">Legal</p>
 <h1>${title}</h1>
+<p class="lead">${lead}</p>
+</div></section>
+<main class="doc-main">
+<aside class="page-nav" aria-label="Documents">
+<span>Documents</span>
+<a href="/security">Security</a>
+<a href="/terms">Terms</a>
+<a href="/privacy">Privacy</a>
+<a href="/dpa">DPA</a>
+<a href="/subprocessors">Subprocessors</a>
+<a href="/data-retention">Retention</a>
+</aside>
+<article class="doc-content">
 <p>Last updated: ${UPDATED}</p>
 ${body}
 </article>
 </main>
-<footer class="legal-footer">
+<footer class="site-footer"><div class="site-footer-inner">
 <span>CipherSuite by Cipher Suite Solutions</span>
-<span><a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/dpa">DPA</a> · <a href="/subprocessors">Subprocessors</a> · <a href="/data-retention">Retention</a> · <a href="/security">Security</a></span>
-</footer>
+<span><a href="/security">Security</a> · <a href="/subprocessors">Subprocessors</a> · <a href="/.well-known/security.txt">security.txt</a></span>
+</div></footer>
 </body>
 </html>`;
 }
@@ -50,7 +63,7 @@ export function renderTermsPage(): string {
 <h2>3. Acceptable use</h2><p>Do not use the service to break the law, infringe rights, upload malware, probe other tenants, evade rate limits, send spam, or process data you are not authorised to process. We may suspend access to prevent harm or comply with law.</p>
 <h2>4. Customer data</h2><p>You retain ownership of data you submit. You grant us a limited licence to host, process, back up, and display it to provide the service. Our <a href="/dpa">Data Processing Addendum</a> applies where we process personal data on your behalf.</p>
 <h2>5. AI features</h2><p>AI output may be inaccurate. Writes require human approval where configured. Do not rely on AI output for legal, tax, engineering, or financial decisions without qualified review.</p>
-<h2>6. Fees</h2><p>The service is currently provided to design partners at no charge. We will give at least 30 days’ notice before introducing paid plans, and any fees, taxes, renewal, and refund terms will be published before you are charged. Before any charge, we will publish pricing, taxes, renewal, and refund terms and give at least 30 days' notice.</p>
+<h2>6. Fees</h2><p>The service is currently provided to design partners at no charge. Before introducing paid plans, we will publish pricing, taxes, renewal, and refund terms and give at least 30 days’ notice.</p>
 <h2>7. Intellectual property</h2><p>We retain rights in the service, documentation, and templates. You retain rights in your data. Feedback may be used to improve the service.</p>
 <h2>8. Confidentiality</h2><p>Each party will protect the other's confidential information with reasonable care and use it only to perform under these Terms.</p>
 <h2>9. Warranties and disclaimers</h2><p>The service is provided "as is" to the extent permitted by law. We do not warrant uninterrupted or error-free operation, or that AI output is correct. Nothing excludes rights that cannot be excluded by law.</p>
