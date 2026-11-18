@@ -1,0 +1,110 @@
+{
+  "bundleVersion": "ciphersuite-proof-bundle-v1",
+  "scope": "company",
+  "exportedAt": "2026-11-18T08:00:00.000Z",
+  "company": {
+    "id": "comp-demo",
+    "name": "Demo Contractor"
+  },
+  "signingKey": {
+    "keyId": "tkey-demo",
+    "algorithm": "Ed25519",
+    "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAQfeBtTneU/93zklDNEJt6ChICo31N/62fMcWY/CMLZs=\n-----END PUBLIC KEY-----\n",
+    "keyFingerprint": "285f00763c7c2f76112959b76cfe34c7504f1f0118fb4b729928318b6e9ed508"
+  },
+  "commitments": [
+    {
+      "id": "cmt-demo-1",
+      "company_id": "comp-demo",
+      "title": "Change order CO-014 approved before pay application",
+      "promise_statement": "The owner approved CO-014 before the November pay application closed.",
+      "promised_by_user_id": "usr-demo",
+      "promised_by_name": "Demo Contractor",
+      "promised_to_name": "Helios Owner",
+      "promised_to_email": "owner@example.test",
+      "owner_user_id": "usr-demo",
+      "owner_name": "Demo Contractor",
+      "due_date": "2026-11-15",
+      "status": "kept",
+      "account_name": "Helios Owner",
+      "contact_id": null,
+      "deal_id": null,
+      "project_id": "prj-demo-1",
+      "task_id": null,
+      "invoice_id": null,
+      "ticket_id": null,
+      "ai_execution_id": null,
+      "waived_reason": "",
+      "disputed_reason": "",
+      "latest_event_id": "evt-demo-1",
+      "latest_event_hash": "232ba99708b8677f0f006d1b3fbe9aa0d856362902ef621f1672e3c8396f8aaa",
+      "encrypted_payload": "",
+      "updated_at": "2026-11-18T08:00:00.000Z",
+      "created_at": "2026-11-18T08:00:00.000Z"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "evd-demo-1",
+      "company_id": "comp-demo",
+      "commitment_id": "cmt-demo-1",
+      "evidence_type": "approval",
+      "title": "Signed change order CO-014",
+      "summary": "Signed change order CO-014, approved 2026-11-14, attached to pay application 11.",
+      "source_table": "commitments",
+      "source_record_id": "cmt-demo-1",
+      "content_hash": "06c7f5fab7845ee584bbe9e0c804e5d87a2832d561001ec16d638432829b7e22",
+      "recorded_by_user_id": "usr-demo",
+      "recorded_by_name": "Demo Contractor",
+      "proof_event_id": "evt-demo-1",
+      "created_at": "2026-11-18T08:00:00.000Z"
+    }
+  ],
+  "events": [
+    {
+      "id": "evt-demo-1",
+      "company_id": "comp-demo",
+      "sequence_num": 1,
+      "event_type": "commitment_created",
+      "subject_type": "commitment",
+      "subject_id": "cmt-demo-1",
+      "actor_user_id": "usr-demo",
+      "actor_name": "Demo Contractor",
+      "actor_role": "admin",
+      "canonical_payload": "{\"commitment_event_count\":1,\"commitment_id\":\"cmt-demo-1\",\"commitment_prev_event_hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"evidence_id\":\"evd-demo-1\",\"evidence_state_hash\":\"04af83c2d3d559507d29061adcb78fe4582ceacfa131e2824e89235b4206d0c0\",\"state_hash\":\"c52d4132b740b4f8166c071c542a1986a5c1ffcbb7050fda9e2969f9c47d5657\"}",
+      "payload_hash": "fa51df5742ae660e60fc57c573b524be8aebdf9c7f1ff4537fade0852c5b2329",
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "event_hash": "232ba99708b8677f0f006d1b3fbe9aa0d856362902ef621f1672e3c8396f8aaa",
+      "checkpoint_id": "chk-demo-1",
+      "created_at": "2026-11-18T08:00:00.000Z"
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint_date": "2026-11-18",
+      "company_id": "comp-demo",
+      "end_sequence": 1,
+      "event_count": 1,
+      "first_event_hash": "232ba99708b8677f0f006d1b3fbe9aa0d856362902ef621f1672e3c8396f8aaa",
+      "id": "chk-demo-1",
+      "key_id": "tkey-demo",
+      "last_event_hash": "232ba99708b8677f0f006d1b3fbe9aa0d856362902ef621f1672e3c8396f8aaa",
+      "merkle_root": "232ba99708b8677f0f006d1b3fbe9aa0d856362902ef621f1672e3c8396f8aaa",
+      "start_sequence": 1,
+      "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAQfeBtTneU/93zklDNEJt6ChICo31N/62fMcWY/CMLZs=\n-----END PUBLIC KEY-----\n",
+      "signature": "G/YgdK1COpKY4IYrB1HJZ9UkvCcNR7Nr4bUcGbOvq4JiUcWNi3IFUzKwXCYHB1pwoayg+5IRd9LSvHyGige/CQ==",
+      "created_at": "2026-11-18T08:00:00.000Z"
+    }
+  ],
+  "merkleProofs": {
+    "evt-demo-1": {
+      "eventId": "evt-demo-1",
+      "checkpointId": "chk-demo-1",
+      "leafHash": "232ba99708b8677f0f006d1b3fbe9aa0d856362902ef621f1672e3c8396f8aaa",
+      "leafIndex": 0,
+      "totalLeaves": 1,
+      "merkleRoot": "232ba99708b8677f0f006d1b3fbe9aa0d856362902ef621f1672e3c8396f8aaa",
+      "steps": []
+    }
+  }
+}
