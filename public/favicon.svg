@@ -1,36 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
   <defs>
-    <linearGradient id="cs-grad-1" x1="4" y1="8" x2="44" y2="40" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0284C7"/>
-      <stop offset="50%" stop-color="#0F2A4A"/>
-      <stop offset="100%" stop-color="#0A192F"/>
-    </linearGradient>
-    <linearGradient id="cs-accent" x1="16" y1="12" x2="32" y2="36" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#38BDF8"/>
-      <stop offset="100%" stop-color="#0284C7"/>
+    <linearGradient id="cs-grad-1" x1="6" y1="4" x2="42" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B45309"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#334155"/>
     </linearGradient>
     <linearGradient id="cs-surface" x1="24" y1="4" x2="24" y2="44" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#1E293B"/>
-      <stop offset="100%" stop-color="#0F172A"/>
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F8FAFC"/>
+    </linearGradient>
+    <linearGradient id="cs-facet" x1="6" y1="14" x2="42" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F1F5F9"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
     </linearGradient>
   </defs>
-
-  <!-- Outer Hexagonal Shield Frame -->
-  <path d="M24 4L42 14V34L24 44L6 34V14L24 4Z" fill="url(#cs-surface)" stroke="#38BDF8" stroke-width="1.5" stroke-linejoin="round"/>
-
-  <!-- Left Isometric Facet -->
-  <path d="M24 24L6 14V34L24 44V24Z" fill="#0F2A4A" fill-opacity="0.9"/>
-
-  <!-- Right Isometric Facet -->
-  <path d="M24 24L42 14V34L24 44V24Z" fill="#0A192F" fill-opacity="0.95"/>
-
-  <!-- Top Geometric Facet -->
-  <path d="M24 4L42 14L24 24L6 14L24 4Z" fill="url(#cs-accent)" fill-opacity="0.85"/>
-
-  <!-- Inner Dynamic Interlocking Cipher Core -->
-  <path d="M24 16L32 21V29L24 34L16 29V21L24 16Z" fill="#0F172A" stroke="#38BDF8" stroke-width="1.5" stroke-linejoin="round"/>
-  
-  <!-- Central High-Tech Node -->
-  <circle cx="24" cy="25" r="3.5" fill="#38BDF8"/>
+  <path d="M24 4L42 14V34L24 44L6 34V14L24 4Z" fill="url(#cs-surface)" stroke="url(#cs-grad-1)" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M24 24L6 14V34L24 44V24Z" fill="url(#cs-facet)" fill-opacity="0.85"/>
+  <path d="M24 24L42 14V34L24 44V24Z" fill="url(#cs-facet)" fill-opacity="0.95"/>
+  <path d="M24 4L42 14L24 24L6 14L24 4Z" fill="url(#cs-grad-1)" fill-opacity="0.9"/>
+  <path d="M24 16L32 21V29L24 34L16 29V21L24 16Z" fill="#FFFFFF" stroke="url(#cs-grad-1)" stroke-width="1.5" stroke-linejoin="round"/>
+  <circle cx="24" cy="25" r="3.5" fill="#B45309"/>
   <circle cx="24" cy="25" r="1.5" fill="#FFFFFF"/>
 </svg>
