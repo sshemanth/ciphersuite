@@ -20,7 +20,7 @@
 
 ---
 
-CipherSuite is an enterprise CRM for teams that run on relationships and records. It brings accounts, pipeline, customer service, projects, inventory, finance, approvals, and an AI assistant into one tenant-scoped platform. Construction and real estate are optional vertical packs, not the core product.
+CipherSuite is an enterprise CRM for teams that run on relationships and records. It brings accounts, pipeline, customer service, projects, inventory, finance, approvals, and an AI assistant into one tenant-scoped platform. Construction and real estate are optional industry solutions, not the core product.
 
 The application is currently in a private design-partner beta with invite-only signup and email verification.
 
@@ -37,7 +37,7 @@ The application is currently in a private design-partner beta with invite-only s
 | **Recruitment** | Openings, candidates, and hiring handoff to HR |
 | **AI workspace** | Context-grounded assistance and human-approved actions |
 | **Automation** | Event-driven rules and approval workflows |
-| **Vertical packs** | Construction BOQ/RA bills/DPRs/RFIs; real-estate units/bookings/demand letters |
+| **Industry solutions** | Construction BOQ/RA bills/DPRs/RFIs; real-estate units/bookings/demand letters |
 
 ## Screenshots
 

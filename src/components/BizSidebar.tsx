@@ -296,7 +296,7 @@ export function BizSidebar({
             <div className="space-y-1">
               {!isCompact && (
                 <p className="px-3 text-xs font-bold uppercase tracking-wider text-slate-600 mt-2 mb-2">
-                  Industry Vertical
+                  Industry Solutions
                 </p>
               )}
               {renderNavLink('verticals', industryLabel, IndustryIcon)}

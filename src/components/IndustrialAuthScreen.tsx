@@ -288,7 +288,6 @@ export function IndustrialAuthScreen({
               textClassName="text-lg font-extrabold tracking-tight text-slate-900"
             />
             <HStack gap={2} wrap="wrap">
-              <Badge label="CipherSuite 4.0 · The Unified CRM Operating Core" variant="blue" />
               <Badge label="Private design-partner beta" variant="warning" />
             </HStack>
             <Heading level={1}>One unified platform to run your entire business.</Heading>

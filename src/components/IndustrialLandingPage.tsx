@@ -98,7 +98,7 @@ export function IndustrialLandingPage({
             <>
               <TopNavItem label="Platform" href="#platform" />
               <TopNavItem label="CRM" href="#platform" />
-              <TopNavItem label="Verticals" href="#verticals" />
+              <TopNavItem label="Industries" href="#industries" />
               <TopNavItem label="Security" href="#security" />
             </>
           }
@@ -126,7 +126,6 @@ export function IndustrialLandingPage({
           <Grid columns={{ minWidth: 380, max: 2 }} gap={6} align="center">
             <VStack gap={3}>
               <HStack gap={2} align="center" wrap="wrap">
-                <Badge label="CipherSuite 4.0 · The Unified CRM Operating Core" variant="blue" />
                 <Badge label="Private design-partner beta" variant="warning" />
               </HStack>
               <Heading level={1}>
@@ -240,9 +239,9 @@ export function IndustrialLandingPage({
             </Grid>
           </VStack>
 
-          <VStack gap={5} id="verticals">
+          <VStack gap={5} id="industries">
             <VStack gap={1}>
-              <Text type="label">Optional vertical packs</Text>
+              <Text type="label">Industry solutions</Text>
               <Heading level={2}>Configured for your industry from day one.</Heading>
               <Text type="body">
                 The CRM core works for every business. Add construction or real-estate
@@ -381,7 +380,7 @@ export function IndustrialLandingPage({
           <Divider />
           <HStack justify="between" align="center" wrap="wrap" gap={4}>
             <VStack gap={1}>
-              <Text type="label">CipherSuite by Cipher Suite Solutions</Text>
+              <Text type="label">CipherSuite</Text>
               <Text type="supporting">
                 Run every customer relationship on one verified core.
               </Text>

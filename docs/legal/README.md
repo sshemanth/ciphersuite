@@ -2,7 +2,7 @@
 
 The customer-facing text is rendered from `server/legalPages.ts` at `/terms`, `/privacy`, `/dpa`, `/subprocessors`, and `/data-retention`.
 
-- Operator: Cipher Suite Solutions
+- Operator: CipherSuite
 - Contact: contact@ciphersuite.software
 - Governing law and jurisdiction: India
 - Hosting region: Australia (`australia-southeast1`)

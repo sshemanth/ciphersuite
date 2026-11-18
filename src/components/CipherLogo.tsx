@@ -77,11 +77,7 @@ export function CipherLogo({
             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-amber-50 text-amber-800 border border-amber-200/70 shadow-2xs">
               {badge}
             </span>
-          ) : (
-            <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-amber-50 text-amber-800 border border-amber-200/70 shadow-2xs">
-              4.0 AURA
-            </span>
-          )}
+          ) : null}
         </div>
       )}
     </div>
