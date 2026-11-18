@@ -57,7 +57,7 @@ export function BizStatusBadge({ value }: { value: string }) {
   }
 
   return (
-    <span className={`${BASE} border-[#CBD5E1] bg-slate-100 text-slate-800 font-semibold`}>
+    <span className={`${BASE} border-[#C3CAD3] bg-slate-100 text-slate-800 font-semibold`}>
       <span>{display}</span>
     </span>
   );

@@ -129,7 +129,7 @@ export function LandingPage({
   const annualSavings = monthlySavings * 12;
 
   return (
-    <div className="min-h-screen bg-[#FAFAFE] text-slate-900 flex flex-col font-sans antialiased selection:bg-pink-300 selection:text-slate-900 relative overflow-x-hidden">
+    <div className="min-h-screen bg-[#F7F8FA] text-slate-900 flex flex-col font-sans antialiased selection:bg-pink-300 selection:text-slate-900 relative overflow-x-hidden">
       {/* Ambient Rainbow Aurora Mesh Background */}
       <div className="fixed inset-0 pointer-events-none rainbow-mesh z-0" />
 
@@ -612,7 +612,7 @@ export function LandingPage({
                       </div>
                       <div className="p-3 rounded-lg bg-white border border-slate-200 shadow-2xs space-y-1.5">
                         <span className="text-xs font-bold text-slate-900 block">Pacific Bulk Haulage</span>
-                        <div className="text-sm font-bold text-[#2563EB] font-display">{formatMoney(125000)}</div>
+                        <div className="text-sm font-bold text-[#B45309] font-display">{formatMoney(125000)}</div>
                         <div className="flex justify-between text-xs font-mono text-slate-600 pt-1 border-t border-slate-100">
                           <span>Close: 18 Jan</span>
                           <span>Owner: PR</span>
@@ -620,7 +620,7 @@ export function LandingPage({
                       </div>
                       <div className="p-3 rounded-lg bg-white border border-slate-200 shadow-2xs space-y-1.5">
                         <span className="text-xs font-bold text-slate-900 block">Meridian Mining Depot</span>
-                        <div className="text-sm font-bold text-[#2563EB] font-display">{formatMoney(72500)}</div>
+                        <div className="text-sm font-bold text-[#B45309] font-display">{formatMoney(72500)}</div>
                         <div className="flex justify-between text-xs font-mono text-slate-600 pt-1 border-t border-slate-100">
                           <span>Close: 15 Dec</span>
                           <span>Owner: AL</span>
@@ -650,12 +650,12 @@ export function LandingPage({
                         <span>Negotiation (4)</span>
                         <span className="font-mono text-blue-800 font-bold">{formatMoney(612000)}</span>
                       </div>
-                      <div className="p-3 rounded-lg bg-white border-2 border-[#2563EB] shadow-xs space-y-1.5">
+                      <div className="p-3 rounded-lg bg-white border-2 border-[#B45309] shadow-xs space-y-1.5">
                         <div className="flex justify-between items-center">
                           <span className="text-xs font-bold text-slate-900">Coastal Cold Chain</span>
                           <span className="text-xs font-mono bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded font-bold">E2EE</span>
                         </div>
-                        <div className="text-sm font-bold text-[#2563EB] font-display">{formatMoney(96000)}</div>
+                        <div className="text-sm font-bold text-[#B45309] font-display">{formatMoney(96000)}</div>
                         <p className="text-xs text-slate-600">Contract floor: {formatMoney(88000)} · Terms 45d</p>
                         <div className="flex justify-between text-xs font-mono text-slate-600 pt-1 border-t border-slate-100">
                           <span>Close: 12 Dec</span>
@@ -689,7 +689,7 @@ export function LandingPage({
                   <div className="p-5 rounded-xl bg-white border border-slate-200 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
                       <div>
-                        <span className="font-mono text-xs font-bold text-[#2563EB] uppercase">INVOICE PREVIEW</span>
+                        <span className="font-mono text-xs font-bold text-[#B45309] uppercase">INVOICE PREVIEW</span>
                         <h4 className="font-bold text-base text-slate-900">INV-2026-0089 · Sovereign Enterprise Ltd</h4>
                       </div>
                       <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-mono font-bold">
@@ -712,7 +712,7 @@ export function LandingPage({
                       </div>
                       <div className="py-3 flex justify-between text-sm font-bold text-slate-950 border-t-2 border-slate-200">
                         <span>Total Payable ({curr.code})</span>
-                        <span className="text-[#2563EB]">{formatMoney(6600)}</span>
+                        <span className="text-[#B45309]">{formatMoney(6600)}</span>
                       </div>
                     </div>
 
@@ -893,7 +893,7 @@ export function LandingPage({
                   selectedIndustry === 'general' ? 'bg-white text-slate-900 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <Briefcase className="w-4 h-4 text-[#2563EB]" />
+                <Briefcase className="w-4 h-4 text-[#B45309]" />
                 <span>Everyday Business &amp; SaaS</span>
               </button>
             </div>
@@ -1167,7 +1167,7 @@ export function LandingPage({
                   step="5"
                   value={teamSize}
                   onChange={(e) => setTeamSize(Number(e.target.value))}
-                  className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#2563EB]"
+                  className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#B45309]"
                 />
                 <div className="flex justify-between text-xs font-mono text-slate-600 font-semibold mt-1">
                   <span>5 seats</span>
@@ -1183,7 +1183,7 @@ export function LandingPage({
                 </div>
                 <div className="flex justify-between font-mono">
                   <span className="text-slate-700 font-medium">CipherSuite Unified ($9/seat):</span>
-                  <span className="text-[#2563EB] font-bold">{formatMoney(cipherSuiteCostPerSeat * teamSize)}/mo</span>
+                  <span className="text-[#B45309] font-bold">{formatMoney(cipherSuiteCostPerSeat * teamSize)}/mo</span>
                 </div>
               </div>
             </div>

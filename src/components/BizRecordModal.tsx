@@ -235,7 +235,7 @@ export function BizRecordModal({
                     type="button"
                     onClick={handleAutoFill}
                     disabled={autoFillLoading || !autoFillSnippet.trim()}
-                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold disabled:opacity-50 cursor-pointer shadow-2xs transition-all"
+                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-sm font-semibold disabled:opacity-50 cursor-pointer shadow-2xs transition-all"
                   >
                     <Sparkles className={`w-3.5 h-3.5 ${autoFillLoading ? 'animate-spin' : ''}`} />
                     <span>{autoFillLoading ? 'Auto-Filling...' : 'Auto-Fill Fields'}</span>
@@ -269,7 +269,7 @@ export function BizRecordModal({
                     id={inputId}
                     value={values[field.key] ?? ''}
                     onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
-                    className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
+                    className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#445E78]/20 focus:border-[#445E78]"
                   >
                     {dynamicOpts
                       ? dynamicOpts.map((opt) => (
@@ -290,7 +290,7 @@ export function BizRecordModal({
                     value={values[field.key] ?? ''}
                     onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
                     placeholder={field.placeholder}
-                    className="w-full rounded-lg border border-slate-300 bg-white p-3 text-sm font-medium text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
+                    className="w-full rounded-lg border border-slate-300 bg-white p-3 text-sm font-medium text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#445E78]/20 focus:border-[#445E78]"
                   />
                 ) : (
                   <input
@@ -299,7 +299,7 @@ export function BizRecordModal({
                     value={values[field.key] ?? ''}
                     onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
                     placeholder={field.placeholder}
-                    className={`w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7] ${
+                    className={`w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#445E78]/20 focus:border-[#445E78] ${
                       field.type === 'number' ? 'font-mono' : ''
                     }`}
                   />

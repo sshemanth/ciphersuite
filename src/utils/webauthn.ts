@@ -104,6 +104,10 @@ export async function registerBrowserPasskey(
   const response = credential.response as AuthenticatorAttestationResponse;
   const clientDataJSON = bufferToBase64Url(response.clientDataJSON);
   const attestationObject = bufferToBase64Url(response.attestationObject);
+  const authenticatorData =
+    typeof (response as any).getAuthenticatorData === 'function'
+      ? bufferToBase64Url((response as any).getAuthenticatorData())
+      : '';
   const transports = response.getTransports ? response.getTransports() : ['internal', 'hybrid'];
 
   let publicKey = attestationObject;
@@ -123,6 +127,7 @@ export async function registerBrowserPasskey(
     response: {
       clientDataJSON,
       attestationObject,
+      ...(authenticatorData ? { authenticatorData } : {}),
     },
   };
 }

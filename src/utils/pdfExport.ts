@@ -221,19 +221,19 @@ export async function downloadTablePdf(
     context.fillRect(0, 0, PAGE_WIDTH, PAGE_HEIGHT);
 
     // Brand accent pill & executive banner
-    context.fillStyle = '#0f2a4a';
+    context.fillStyle = '#0b1220';
     context.fillRect(MARGIN, 24, 5, 48);
 
     context.font = 'bold 9px Arial, sans-serif';
-    context.fillStyle = '#0284c7';
+    context.fillStyle = '#445e78';
     context.fillText('CIPHERSUITE ENTERPRISE REPORT', MARGIN + 14, 34);
 
     context.font = 'bold 20px Arial, sans-serif';
-    context.fillStyle = '#0f2a4a';
+    context.fillStyle = '#0b1220';
     context.fillText(title, MARGIN + 14, 56, PAGE_WIDTH - MARGIN * 2 - 180);
 
     context.font = '11px Arial, sans-serif';
-    context.fillStyle = '#64748b';
+    context.fillStyle = '#475467';
     const dateFormatted = new Date().toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
@@ -246,18 +246,18 @@ export async function downloadTablePdf(
     );
 
     // Verification badge top-right
-    context.fillStyle = '#f8fafc';
+    context.fillStyle = '#f7f8fa';
     context.fillRect(PAGE_WIDTH - MARGIN - 140, 26, 140, 26);
-    context.strokeStyle = '#cbd5e1';
+    context.strokeStyle = '#c3cad3';
     context.lineWidth = 1;
     context.strokeRect(PAGE_WIDTH - MARGIN - 140, 26, 140, 26);
-    context.fillStyle = '#0f2a4a';
+    context.fillStyle = '#0b1220';
     context.font = 'bold 10px Arial, sans-serif';
     context.fillText('AUTHENTICATED EXPORT', PAGE_WIDTH - MARGIN - 132, 43);
 
     // Table Header Row
     let y = tableTop;
-    context.fillStyle = '#0f2a4a';
+    context.fillStyle = '#0b1220';
     context.fillRect(MARGIN, y, PAGE_WIDTH - MARGIN * 2, headerHeight);
 
     context.font = `bold ${fontSize}px Arial, sans-serif`;
@@ -274,17 +274,17 @@ export async function downloadTablePdf(
 
     if (rows.length === 0) {
       context.font = '13px Arial, sans-serif';
-      context.fillStyle = '#64748b';
+      context.fillStyle = '#475467';
       context.fillText('No records available for export.', MARGIN + cellPadding, y + 26);
     } else {
       pageRows.forEach((rIdx) => {
         const lines = rowLines[rIdx];
         const rowHeight = rowHeights[rIdx];
 
-        context.fillStyle = rIdx % 2 === 0 ? '#ffffff' : '#f8fafc';
+        context.fillStyle = rIdx % 2 === 0 ? '#ffffff' : '#f7f8fa';
         context.fillRect(MARGIN, y, PAGE_WIDTH - MARGIN * 2, rowHeight);
 
-        context.strokeStyle = '#e2e8f0';
+        context.strokeStyle = '#dce1e7';
         context.lineWidth = 1;
         context.beginPath();
         context.moveTo(MARGIN, y + rowHeight);
@@ -292,7 +292,7 @@ export async function downloadTablePdf(
         context.stroke();
 
         context.font = `${fontSize}px Arial, sans-serif`;
-        context.fillStyle = '#1e293b';
+        context.fillStyle = '#1d2939';
         lines.forEach((cellLines, columnIndex) => {
           cellLines.forEach((line, lineIndex) => {
             context.fillText(
@@ -308,7 +308,7 @@ export async function downloadTablePdf(
 
     // Executive Footer
     const footerY = PAGE_HEIGHT - MARGIN;
-    context.strokeStyle = '#e2e8f0';
+    context.strokeStyle = '#dce1e7';
     context.lineWidth = 1;
     context.beginPath();
     context.moveTo(MARGIN, footerY - 14);
@@ -316,7 +316,7 @@ export async function downloadTablePdf(
     context.stroke();
 
     context.font = '10px Arial, sans-serif';
-    context.fillStyle = '#94a3b8';
+    context.fillStyle = '#98a2b0';
     context.fillText(
       'CipherSuite Enterprise · Local-First Zero-Cloud Isolation · Confidential',
       MARGIN,
@@ -380,11 +380,11 @@ export async function exportTableInFormat(
   </x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
   <style>
     body { font-family: Calibri, 'Segoe UI', Arial, sans-serif; }
-    .title { font-size: 16pt; font-weight: bold; color: #0F2A4A; }
-    .meta { font-size: 10pt; color: #64748B; margin-bottom: 12px; }
-    th { background-color: #0F2A4A; color: #FFFFFF; font-weight: bold; border: 0.5pt solid #CBD5E1; padding: 7px 10px; text-align: left; }
-    td { border: 0.5pt solid #E2E8F0; padding: 6px 8px; font-size: 10.5pt; color: #1E293B; }
-    .alt { background-color: #F8FAFC; }
+    .title { font-size: 16pt; font-weight: bold; color: #0B1220; }
+    .meta { font-size: 10pt; color: #475467; margin-bottom: 12px; }
+    th { background-color: #0B1220; color: #FFFFFF; font-weight: bold; border: 0.5pt solid #C3CAD3; padding: 7px 10px; text-align: left; }
+    td { border: 0.5pt solid #DCE1E7; padding: 6px 8px; font-size: 10.5pt; color: #1D2939; }
+    .alt { background-color: #F7F8FA; }
     .num { text-align: right; }
   </style>
 </head>
@@ -466,14 +466,14 @@ export async function exportTableInFormat(
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
   <title>${escapeXml(title)}</title>
   <style>
-    body { font-family: 'Segoe UI', Calibri, Arial, sans-serif; font-size: 11pt; color: #1E293B; margin: 24px; }
-    h1 { font-size: 20pt; color: #0F2A4A; margin-bottom: 4px; border-bottom: 2pt solid #0F2A4A; padding-bottom: 6px; }
-    .meta { font-size: 9.5pt; color: #64748B; margin-bottom: 18px; }
+    body { font-family: 'Segoe UI', Calibri, Arial, sans-serif; font-size: 11pt; color: #1D2939; margin: 24px; }
+    h1 { font-size: 20pt; color: #0B1220; margin-bottom: 4px; border-bottom: 2pt solid #0B1220; padding-bottom: 6px; }
+    .meta { font-size: 9.5pt; color: #475467; margin-bottom: 18px; }
     table { border-collapse: collapse; width: 100%; margin-top: 14px; }
-    th { background-color: #0F2A4A; color: #FFFFFF; font-weight: bold; border: 1pt solid #0F2A4A; padding: 8px 10px; text-align: left; }
-    td { border: 1pt solid #CBD5E1; padding: 6px 10px; font-size: 10pt; }
-    tr:nth-child(even) td { background-color: #F8FAFC; }
-    .footer { margin-top: 24px; font-size: 9pt; color: #94A3B8; border-top: 1pt solid #E2E8F0; padding-top: 8px; }
+    th { background-color: #0B1220; color: #FFFFFF; font-weight: bold; border: 1pt solid #0B1220; padding: 8px 10px; text-align: left; }
+    td { border: 1pt solid #C3CAD3; padding: 6px 10px; font-size: 10pt; }
+    tr:nth-child(even) td { background-color: #F7F8FA; }
+    .footer { margin-top: 24px; font-size: 9pt; color: #98A2B0; border-top: 1pt solid #DCE1E7; padding-top: 8px; }
   </style>
 </head>
 <body>
@@ -511,21 +511,21 @@ export async function exportTableInFormat(
   <title>${escapeXml(title)} — CipherSuite Report</title>
   <style>
     * { box-sizing: border-box; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 32px; background: #F8FAFC; color: #0F172A; }
-    .card { max-width: 1240px; margin: 0 auto; background: #FFFFFF; border-radius: 12px; border: 1px solid #E2E8F0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.07); padding: 32px; }
-    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0F2A4A; padding-bottom: 16px; margin-bottom: 24px; }
-    .brand { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; color: #0284C7; text-transform: uppercase; }
-    h1 { font-size: 24px; color: #0F2A4A; margin: 4px 0 6px 0; }
-    .meta { font-size: 12px; color: #64748B; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 32px; background: #F7F8FA; color: #101828; }
+    .card { max-width: 1240px; margin: 0 auto; background: #FFFFFF; border-radius: 12px; border: 1px solid #DCE1E7; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.07); padding: 32px; }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0B1220; padding-bottom: 16px; margin-bottom: 24px; }
+    .brand { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; color: #445E78; text-transform: uppercase; }
+    h1 { font-size: 24px; color: #0B1220; margin: 4px 0 6px 0; }
+    .meta { font-size: 12px; color: #475467; }
     .badge { display: inline-block; padding: 4px 10px; background: #E0F2FE; color: #0369A1; border-radius: 9999px; font-size: 12px; font-weight: 600; }
     table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 13px; }
-    th { background: #0F2A4A; color: #FFFFFF; text-align: left; padding: 10px 12px; font-weight: 600; letter-spacing: 0.02em; }
+    th { background: #0B1220; color: #FFFFFF; text-align: left; padding: 10px 12px; font-weight: 600; letter-spacing: 0.02em; }
     th:first-child { border-top-left-radius: 6px; }
     th:last-child { border-top-right-radius: 6px; }
-    td { padding: 9px 12px; border-bottom: 1px solid #E2E8F0; }
-    tr:nth-child(even) { background: #F8FAFC; }
-    tr:hover { background: #F1F5F9; }
-    .footer { margin-top: 24px; display: flex; justify-content: space-between; font-size: 11px; color: #94A3B8; }
+    td { padding: 9px 12px; border-bottom: 1px solid #DCE1E7; }
+    tr:nth-child(even) { background: #F7F8FA; }
+    tr:hover { background: #EEF1F4; }
+    .footer { margin-top: 24px; display: flex; justify-content: space-between; font-size: 11px; color: #98A2B0; }
     @media print {
       body { padding: 0; background: #FFF; }
       .card { border: none; box-shadow: none; padding: 0; }
@@ -543,7 +543,7 @@ export async function exportTableInFormat(
       </div>
       <div>
         <span class="badge">Verified Export</span>
-        <button class="no-print" onclick="window.print()" style="margin-left:8px;padding:6px 12px;background:#0F2A4A;color:#FFF;border:none;border-radius:6px;font-size:12px;cursor:pointer;">Print / Save PDF</button>
+        <button class="no-print" onclick="window.print()" style="margin-left:8px;padding:6px 12px;background:#0B1220;color:#FFF;border:none;border-radius:6px;font-size:12px;cursor:pointer;">Print / Save PDF</button>
       </div>
     </div>
     <table>

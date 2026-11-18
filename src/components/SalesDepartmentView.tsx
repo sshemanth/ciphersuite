@@ -188,9 +188,9 @@ const SAMPLE_DEALS: DealItem[] = [
 ];
 
 const COLUMNS: { key: DealItem['stage']; label: string; dotColor: string }[] = [
-  { key: 'lead', label: 'Lead', dotColor: '#64748B' },
-  { key: 'qualified', label: 'Qualified', dotColor: '#2563EB' },
-  { key: 'proposal', label: 'Proposal', dotColor: '#7C3AED' },
+  { key: 'lead', label: 'Lead', dotColor: '#475467' },
+  { key: 'qualified', label: 'Qualified', dotColor: '#B45309' },
+  { key: 'proposal', label: 'Proposal', dotColor: '#B45309' },
   { key: 'negotiation', label: 'Negotiation', dotColor: '#D97706' },
   { key: 'won', label: 'Won', dotColor: '#059669' },
 ];
@@ -404,7 +404,7 @@ export function SalesDepartmentView() {
           <div className="p-5 border-b border-slate-100 flex items-start justify-between bg-slate-50/40">
             <div>
               <div className="flex items-center gap-2 mb-1.5">
-                <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-blue-50 text-[#2563EB] border border-blue-200 uppercase tracking-wider font-mono">
+                <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-blue-50 text-[#B45309] border border-blue-200 uppercase tracking-wider font-mono">
                   {selectedDeal.stage}
                 </span>
 
@@ -557,7 +557,7 @@ export function SalesDepartmentView() {
                       <button
                         type="button"
                         onClick={() => decryptTaxNumber(selectedDeal.id)}
-                        className="text-xs font-semibold text-[#2563EB] hover:underline flex items-center gap-0.5 cursor-pointer"
+                        className="text-xs font-semibold text-[#B45309] hover:underline flex items-center gap-0.5 cursor-pointer"
                       >
                         <KeyRound className="w-3 h-3" />
                         <span>Decrypt</span>
@@ -584,7 +584,7 @@ export function SalesDepartmentView() {
 
               <div className="relative pl-5 space-y-4 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-[1px] before:bg-slate-200">
                 <div className="relative">
-                  <span className="absolute -left-5 top-1 w-2.5 h-2.5 rounded-full bg-[#2563EB] border-2 border-white ring-2 ring-[#2563EB]/20" />
+                  <span className="absolute -left-5 top-1 w-2.5 h-2.5 rounded-full bg-[#B45309] border-2 border-white ring-2 ring-[#B45309]/20" />
                   <p className="text-xs font-semibold text-slate-800">
                     Quote Q-1182 sent by Priya Raman
                   </p>
@@ -627,7 +627,7 @@ export function SalesDepartmentView() {
 
             <button
               type="button"
-              className="px-4 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+              className="px-4 py-1.5 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             >
               Edit deal
             </button>

@@ -809,7 +809,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={`Filter ${activeEntity.label.toLowerCase()}...`}
-            className="w-full h-9 pl-9 pr-8 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-900 placeholder:text-slate-500 transition-all focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
+            className="w-full h-9 pl-9 pr-8 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-900 placeholder:text-slate-500 transition-all focus:outline-none focus:ring-2 focus:ring-[#445E78]/20 focus:border-[#445E78]"
           />
           {searchQuery && (
             <button
@@ -843,7 +843,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
           </div>
         ) : rows.length === 0 ? (
           <div className="py-16 px-6 text-center max-w-md mx-auto">
-            <div className="w-12 h-12 rounded-full bg-sky-100 text-[#0284C7] flex items-center justify-center mx-auto mb-3">
+            <div className="w-12 h-12 rounded-full bg-sky-100 text-[#445E78] flex items-center justify-center mx-auto mb-3">
               <Search className="w-6 h-6" />
             </div>
             <h2 className="font-display text-lg font-bold text-slate-900">
@@ -863,7 +863,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                   setModalOpen(true);
                 }
               }}
-              className="mt-4 inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold shadow-xs hover:shadow-md transition-all cursor-pointer"
+              className="mt-4 inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-sm font-semibold shadow-xs hover:shadow-md transition-all cursor-pointer"
             >
               {searchQuery ? (
                 'Clear search filter'
@@ -943,7 +943,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                                 aria-label={`Timeline & Reply for ${row.full_name}`}
                                 className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-sky-300 bg-sky-50/80 hover:bg-sky-100 text-sm font-semibold text-sky-900 shadow-2xs cursor-pointer"
                               >
-                                <MessageSquare className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                                <MessageSquare className="w-3.5 h-3.5 text-[#445E78]" aria-hidden="true" />
                                 <span>Timeline &amp; Reply</span>
                               </button>
                             )}
@@ -1232,12 +1232,12 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
                 placeholder="Write an update"
-                className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
+                className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#445E78]/20 focus:border-[#445E78]"
               />
               <div className="flex justify-end">
                 <button
                   type="submit"
-                  className="h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] text-white text-sm font-semibold shadow-xs hover:shadow-md cursor-pointer"
+                  className="h-9 px-4 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-sm font-semibold shadow-xs hover:shadow-md cursor-pointer"
                 >
                   Post reply
                 </button>
@@ -1263,7 +1263,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
           <div className="relative z-10 w-full max-w-lg bg-white h-full ep-modal flex flex-col shadow-2xl border-l border-slate-300">
             <div className="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-start justify-between gap-3">
               <div>
-                <span className="font-mono text-sm font-bold text-[#0284C7] uppercase tracking-wider">
+                <span className="font-mono text-sm font-bold text-[#445E78] uppercase tracking-wider">
                   Unified Communication Timeline · {String(timelineContact.account_name ?? '')}
                 </span>
                 <h2
@@ -1319,7 +1319,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                             className={`px-1.5 py-0.5 rounded font-semibold ${
                               isInbound
                                 ? 'bg-slate-200/80 text-slate-800'
-                                : 'bg-[#0F2A4A] text-white'
+                                : 'bg-[#0B1220] text-white'
                             }`}
                           >
                             {isInbound ? 'Inbound' : 'Outbound'}
@@ -1378,7 +1378,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                   value={replySubject}
                   onChange={(e) => setReplySubject(e.target.value)}
                   placeholder="Subject line..."
-                  className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
+                  className="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#445E78]/20 focus:border-[#445E78]"
                 />
               </div>
 
@@ -1393,7 +1393,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                   value={replyMessageBody}
                   onChange={(e) => setReplyMessageBody(e.target.value)}
                   placeholder={`Write email to ${String(timelineContact.email)}...`}
-                  className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 focus:border-[#0284C7]"
+                  className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#445E78]/20 focus:border-[#445E78]"
                 />
               </div>
 
@@ -1401,7 +1401,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                 <button
                   type="submit"
                   disabled={sendingCommunication || !replyMessageBody.trim()}
-                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0F2A4A] hover:bg-[#1E3A8A] disabled:opacity-50 text-white text-sm font-semibold shadow-xs cursor-pointer"
+                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0B1220] hover:bg-[#92400E] disabled:opacity-50 text-white text-sm font-semibold shadow-xs cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>{sendingCommunication ? 'Sending…' : 'Send Message'}</span>

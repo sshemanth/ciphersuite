@@ -149,7 +149,7 @@ export function ExecutiveCommandDashboard() {
 
               <div className="flex items-center gap-4 text-xs font-semibold">
                 <span className="flex items-center gap-1.5 text-slate-700">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#2563EB]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#B45309]" />
                   <span>Invoiced (A$)</span>
                 </span>
                 <span className="flex items-center gap-1.5 text-slate-700">
@@ -176,7 +176,7 @@ export function ExecutiveCommandDashboard() {
                   >
                     <div className="w-full flex items-end justify-center gap-1.5 h-36">
                       <div
-                        className="w-4 sm:w-6 bg-[#2563EB]/80 hover:bg-[#2563EB] rounded-t-sm transition-all"
+                        className="w-4 sm:w-6 bg-[#B45309]/80 hover:bg-[#B45309] rounded-t-sm transition-all"
                         style={{ height: `${(item.invoiced / 450) * 100}%` }}
                         title={`Invoiced: A$${item.invoiced}k`}
                       />
@@ -295,7 +295,7 @@ export function ExecutiveCommandDashboard() {
           <div className="pt-3 border-t border-slate-100 mt-3 text-center">
             <button
               type="button"
-              className="text-xs font-semibold text-[#2563EB] hover:underline cursor-pointer"
+              className="text-xs font-semibold text-[#B45309] hover:underline cursor-pointer"
             >
               View all activity
             </button>
@@ -355,7 +355,7 @@ export function ExecutiveCommandDashboard() {
                     <button
                       type="button"
                       onClick={() => enableDepartment(deptId)}
-                      className="px-3 py-1 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold shadow-2xs transition-all flex items-center gap-1 cursor-pointer"
+                      className="px-3 py-1 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white text-xs font-semibold shadow-2xs transition-all flex items-center gap-1 cursor-pointer"
                     >
                       <span>Enable module</span>
                       <ChevronRight className="w-3 h-3" />

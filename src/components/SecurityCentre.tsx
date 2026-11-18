@@ -46,24 +46,24 @@ export function SecurityCentre() {
   }, [selectedCategory, searchQuery]);
 
   return (
-    <div className="workspace-security min-h-screen bg-[#F8FAFC] text-[#111C2C] selection:bg-teal-100 selection:text-teal-900">
+    <div className="workspace-security min-h-screen bg-[#F7F8FA] text-[#101828] selection:bg-teal-100 selection:text-teal-900">
       {/* Navigation Header */}
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
           <a href="/" aria-label="CipherSuite home" className="flex items-center gap-2">
-            <CipherLogo className="w-8 h-8" showText textClassName="text-lg font-bold text-[#0F2A4A]" />
+            <CipherLogo className="w-8 h-8" showText textClassName="text-lg font-bold text-[#0B1220]" />
           </a>
           <div className="flex items-center gap-4">
             <a
               href="/"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 transition-colors hover:text-[#0F2A4A]"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 transition-colors hover:text-[#0B1220]"
             >
               <ArrowLeft className="h-4 w-4" />
               Back to Platform
             </a>
             <a
               href="/#pricing"
-              className="hidden sm:inline-flex items-center justify-center rounded-lg bg-[#0F2A4A] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1E3A8A]"
+              className="hidden sm:inline-flex items-center justify-center rounded-lg bg-[#0B1220] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#92400E]"
             >
               View pricing
             </a>
@@ -82,7 +82,7 @@ export function SecurityCentre() {
           </div>
 
           <div className="max-w-3xl space-y-4">
-            <h1 className="text-4xl font-extrabold tracking-tight text-[#0F2A4A] sm:text-5xl lg:text-6xl">
+            <h1 className="text-4xl font-extrabold tracking-tight text-[#0B1220] sm:text-5xl lg:text-6xl">
               Built for your business.<br className="hidden sm:inline" /> Designed around trust.
             </h1>
             <p className="text-lg leading-relaxed text-slate-600 sm:text-xl">
@@ -121,7 +121,7 @@ export function SecurityCentre() {
                 <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                   {metric.label}
                 </div>
-                <div className="mt-2 text-3xl font-extrabold tracking-tight text-[#0F2A4A] sm:text-4xl">
+                <div className="mt-2 text-3xl font-extrabold tracking-tight text-[#0B1220] sm:text-4xl">
                   {metric.value}
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-slate-500">
@@ -135,7 +135,7 @@ export function SecurityCentre() {
         {/* Security Pillars */}
         <section id="pillars" className="space-y-8 scroll-mt-24">
           <div className="max-w-2xl">
-            <h2 className="text-2xl font-bold tracking-tight text-[#0F2A4A] sm:text-3xl">
+            <h2 className="text-2xl font-bold tracking-tight text-[#0B1220] sm:text-3xl">
               Architectural Foundations
             </h2>
             <p className="mt-2 text-slate-600">
@@ -162,7 +162,7 @@ export function SecurityCentre() {
                       </span>
                     </div>
                     <div>
-                      <h3 className="text-xl font-bold text-[#0F2A4A]">{pillar.title}</h3>
+                      <h3 className="text-xl font-bold text-[#0B1220]">{pillar.title}</h3>
                       <p className="text-xs font-semibold uppercase tracking-wider text-teal-700 mt-1">
                         {pillar.subtitle}
                       </p>
@@ -181,7 +181,7 @@ export function SecurityCentre() {
         <section id="controls" className="space-y-8 scroll-mt-24">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
-              <h2 className="text-2xl font-bold tracking-tight text-[#0F2A4A] sm:text-3xl">
+              <h2 className="text-2xl font-bold tracking-tight text-[#0B1220] sm:text-3xl">
                 Verified Control Register
               </h2>
               <p className="mt-2 text-slate-600">
@@ -208,7 +208,7 @@ export function SecurityCentre() {
                 onClick={() => setSelectedCategory(cat)}
                 className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
                   selectedCategory === cat
-                    ? 'bg-[#0F2A4A] text-white shadow-xs'
+                    ? 'bg-[#0B1220] text-white shadow-xs'
                     : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 hover:text-slate-950 font-semibold'
                 }`}
               >
@@ -241,7 +241,7 @@ export function SecurityCentre() {
                     </span>
                   </div>
 
-                  <h3 className="text-lg font-bold text-[#0F2A4A]">
+                  <h3 className="text-lg font-bold text-[#0B1220]">
                     {control.title}
                   </h3>
 
@@ -291,7 +291,7 @@ export function SecurityCentre() {
         {/* Verification Pipeline Overview */}
         <section id="pipeline" className="space-y-8 scroll-mt-24">
           <div className="max-w-2xl">
-            <h2 className="text-2xl font-bold tracking-tight text-[#0F2A4A] sm:text-3xl">
+            <h2 className="text-2xl font-bold tracking-tight text-[#0B1220] sm:text-3xl">
               Continuous Verification Pipeline
             </h2>
             <p className="mt-2 text-slate-600">
@@ -342,7 +342,7 @@ export function SecurityCentre() {
                     {stage.tool}
                   </span>
                 </div>
-                <h4 className="mt-3 font-bold text-[#0F2A4A]">{stage.title}</h4>
+                <h4 className="mt-3 font-bold text-[#0B1220]">{stage.title}</h4>
                 <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
                   {stage.desc}
                 </p>
@@ -354,7 +354,7 @@ export function SecurityCentre() {
         {/* Data Governance & Privacy Architecture */}
         <section id="data-governance" className="space-y-8 scroll-mt-24">
           <div className="max-w-2xl">
-            <h2 className="text-2xl font-bold tracking-tight text-[#0F2A4A] sm:text-3xl">
+            <h2 className="text-2xl font-bold tracking-tight text-[#0B1220] sm:text-3xl">
               Enterprise Data Governance
             </h2>
             <p className="mt-2 text-slate-600">
@@ -366,7 +366,7 @@ export function SecurityCentre() {
             <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-xs space-y-3">
               <div className="flex items-center gap-2.5 text-teal-700">
                 <Lock className="h-5 w-5" />
-                <h3 className="text-lg font-bold text-[#0F2A4A]">Transport &amp; Cryptographic Storage</h3>
+                <h3 className="text-lg font-bold text-[#0B1220]">Transport &amp; Cryptographic Storage</h3>
               </div>
               <p className="text-sm leading-relaxed text-slate-600">
                 All external traffic is encrypted with TLS 1.3 using modern cipher suites and automated certificate rotation.
@@ -378,7 +378,7 @@ export function SecurityCentre() {
             <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-xs space-y-3">
               <div className="flex items-center gap-2.5 text-teal-700">
                 <Layers className="h-5 w-5" />
-                <h3 className="text-lg font-bold text-[#0F2A4A]">Multi-Tenant Boundary Guarantee</h3>
+                <h3 className="text-lg font-bold text-[#0B1220]">Multi-Tenant Boundary Guarantee</h3>
               </div>
               <p className="text-sm leading-relaxed text-slate-600">
                 Every business entity (leads, invoices, inventory, payroll, and team accounts) carries an immutable <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-mono text-slate-800">company_id</code> foreign key.
@@ -389,7 +389,7 @@ export function SecurityCentre() {
             <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-xs space-y-3">
               <div className="flex items-center gap-2.5 text-teal-700">
                 <FileCheck className="h-5 w-5" />
-                <h3 className="text-lg font-bold text-[#0F2A4A]">Zero Plaintext Card Data (PCI-DSS Boundary)</h3>
+                <h3 className="text-lg font-bold text-[#0B1220]">Zero Plaintext Card Data (PCI-DSS Boundary)</h3>
               </div>
               <p className="text-sm leading-relaxed text-slate-600">
                 CipherSuite application servers never touch or store raw credit card numbers (PANs) or CVVs. All cardholder interactions
@@ -401,7 +401,7 @@ export function SecurityCentre() {
             <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-xs space-y-3">
               <div className="flex items-center gap-2.5 text-teal-700">
                 <Database className="h-5 w-5" />
-                <h3 className="text-lg font-bold text-[#0F2A4A]">Disaster Recovery &amp; Offline Drills</h3>
+                <h3 className="text-lg font-bold text-[#0B1220]">Disaster Recovery &amp; Offline Drills</h3>
               </div>
               <p className="text-sm leading-relaxed text-slate-600">
                 Business continuity is verified via automated offline restoration exercises. Ephemeral instances restore encrypted database snapshots,
@@ -460,7 +460,7 @@ export function SecurityCentre() {
           <div className="pt-2 flex flex-wrap items-center gap-4">
             <a
               href={`mailto:${SECURITY_CONTACT}?subject=CipherSuite%20Security%20Inquiry`}
-              className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#0F2A4A] shadow-sm transition hover:bg-slate-100"
+              className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#0B1220] shadow-sm transition hover:bg-slate-100"
             >
               Contact Security Team
               <ArrowUpRight className="h-4 w-4" />
@@ -480,7 +480,7 @@ export function SecurityCentre() {
         <div className="mx-auto max-w-7xl px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <CipherLogo className="w-5 h-5" showText={false} />
-            <span className="font-bold text-[#0F2A4A]">CipherSuite</span>
+            <span className="font-bold text-[#0B1220]">CipherSuite</span>
             <span className="text-slate-400">•</span>
             <span>Enterprise Security Assurance</span>
           </div>

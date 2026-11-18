@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { FormEvent, useEffect, useState, useMemo } from 'react';
 import { Company, UserProfile } from '../types/bizsuite';
-import { apiRequest } from '../utils/apiClient';
+import { ApiClientError, apiRequest } from '../utils/apiClient';
 import { authenticateBrowserPasskey, WebAuthnLoginOptions } from '../utils/webauthn';
 import { WORLD_CURRENCIES } from '../utils/format';
 import { CipherLogo } from './CipherLogo';
@@ -127,6 +127,7 @@ export function AuthScreen({
     googleOAuth: true,
     microsoftOAuth: true,
     passkeys: true,
+    signupInviteRequired: false,
   });
 
   useEffect(() => {
@@ -151,6 +152,13 @@ export function AuthScreen({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [provisioningStep, setProvisioningStep] = useState<string | null>(null);
+  const [pendingVerification, setPendingVerification] = useState<string | null>(null);
+  const [inviteCode, setInviteCode] = useState(
+    () => new URLSearchParams(window.location.search).get('invite') ?? ''
+  );
+  const [resendingVerification, setResendingVerification] = useState(false);
+  const [verificationNotice, setVerificationNotice] = useState<string | null>(null);
+  const [resetNotice, setResetNotice] = useState<string | null>(null);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
 
   // Server-side debounced email guard state
@@ -541,6 +549,7 @@ export function AuthScreen({
           user: UserProfile;
           company: Company;
           unreadNotifications: number;
+          verificationRequired?: boolean;
         }>('/api/auth/signup', {
           method: 'POST',
           body: JSON.stringify({
@@ -551,9 +560,16 @@ export function AuthScreen({
             fullName: fullName.trim(),
             email: email.trim(),
             password,
+            inviteCode: inviteCode.trim() || undefined,
             website_url: websiteUrlHoneypot,
           }),
         });
+
+        if (data.verificationRequired) {
+          setProvisioningStep(null);
+          setPendingVerification(email.trim());
+          return;
+        }
 
         setProvisioningStep('Provisioning complete! Opening your workspace...');
         await new Promise((r) => setTimeout(r, 350));
@@ -561,14 +577,89 @@ export function AuthScreen({
       }
     } catch (err) {
       setProvisioningStep(null);
+      if (err instanceof ApiClientError && (err.data as { code?: string })?.code === 'email_unverified') {
+        setError(null);
+        setPendingVerification(email.trim());
+        return;
+      }
       setError((err as Error).message);
     } finally {
       setSubmitting(false);
     }
   };
 
+  const resendVerificationEmail = async () => {
+    if (!pendingVerification) return;
+    setResendingVerification(true);
+    setVerificationNotice(null);
+    try {
+      await apiRequest('/api/auth/resend-verification', {
+        method: 'POST',
+        body: JSON.stringify({ email: pendingVerification }),
+      });
+      setVerificationNotice('If this address still needs verification, a new email has been sent.');
+    } catch (resendError) {
+      setVerificationNotice((resendError as Error).message || 'Could not resend the verification email.');
+    } finally {
+      setResendingVerification(false);
+    }
+  };
+
+  const requestPasswordReset = async () => {
+    if (!email.trim()) {
+      setError('Enter your email address first.');
+      return;
+    }
+    setError(null);
+    setResetNotice(null);
+    try {
+      const result = await apiRequest<{ message?: string }>('/api/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      setResetNotice(result.message || 'If this email is registered, reset instructions have been sent.');
+    } catch (resetError) {
+      setError((resetError as Error).message);
+    }
+  };
+
+  if (pendingVerification) {
+    return (
+      <div className="min-h-screen bg-[#F7F8FA] flex items-center justify-center p-6 text-slate-900">
+        <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-xl p-8 space-y-4">
+          <CipherLogo className="w-9 h-9" showText={true} />
+          <h1 className="text-xl font-extrabold tracking-tight">Check your email</h1>
+          <p className="text-sm text-slate-600">
+            We sent a verification link to <strong>{pendingVerification}</strong>. Open it to finish
+            activating your workspace.
+          </p>
+          {verificationNotice && (
+            <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-3">
+              {verificationNotice}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => void resendVerificationEmail()}
+            disabled={resendingVerification}
+            className="w-full px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold disabled:opacity-50"
+          >
+            {resendingVerification ? 'Sending…' : 'Resend verification email'}
+          </button>
+          <button
+            type="button"
+            onClick={() => { setPendingVerification(null); setVerificationNotice(null); }}
+            className="w-full px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700"
+          >
+            Back to sign in
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-[#FAFAFE] flex flex-col lg:flex-row text-slate-900 font-sans selection:bg-pink-300 selection:text-slate-900 relative overflow-hidden">
+    <div className="min-h-screen bg-[#F7F8FA] flex flex-col lg:flex-row text-slate-900 font-sans selection:bg-pink-300 selection:text-slate-900 relative overflow-hidden">
       {/* Ambient Rainbow Aurora Mesh Background */}
       <div className="fixed inset-0 pointer-events-none rainbow-mesh z-0" />
 
@@ -664,7 +755,7 @@ export function AuthScreen({
       </div>
 
       {/* Right Column: Clean White Authentication Form */}
-      <div className="flex-1 flex items-center justify-center p-6 sm:p-10 lg:p-12 relative bg-[#F8FAFC]">
+      <div className="flex-1 flex items-center justify-center p-6 sm:p-10 lg:p-12 relative bg-[#F7F8FA]">
         {/* Provisioning Overlay */}
         {provisioningStep && (
           <div className="absolute inset-0 bg-white/95 backdrop-blur-md z-40 flex flex-col items-center justify-center p-6 text-center space-y-4 animate-fade-in">
@@ -1113,6 +1204,15 @@ export function AuthScreen({
             </div>
           )}
 
+          {resetNotice && (
+            <div
+              role="status"
+              className="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50 text-xs font-medium text-emerald-800"
+            >
+              {resetNotice}
+            </div>
+          )}
+
           {authConfig.sso && (
             <a
               href="/api/auth/sso"
@@ -1137,6 +1237,22 @@ export function AuthScreen({
 
             {mode === 'signup' && (
               <>
+                {authConfig.signupInviteRequired && (
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-bold text-slate-800">
+                      Invite code <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={inviteCode}
+                      onChange={(e) => setInviteCode(e.target.value)}
+                      autoComplete="off"
+                      placeholder="Enter your design-partner invite code"
+                      className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                    />
+                  </div>
+                )}
+
                 {/* 1. Category Selection */}
                 <div className="space-y-1.5">
                   <label className="block text-xs font-bold text-slate-800">
@@ -1372,6 +1488,17 @@ export function AuthScreen({
                   <span>{fieldErrors.password}</span>
                 </p>
               )}
+              {mode === 'login' && (
+                <div className="mt-2 text-right">
+                  <button
+                    type="button"
+                    onClick={() => void requestPasswordReset()}
+                    className="text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 underline-offset-2 hover:underline"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Action Button */}
@@ -1391,6 +1518,13 @@ export function AuthScreen({
                 </>
               )}
             </button>
+            {mode === 'signup' && (
+              <p className="text-[11px] leading-relaxed text-slate-500 text-center">
+                By creating a workspace you agree to our{' '}
+                <a href="/terms" className="underline" target="_blank" rel="noreferrer">Terms</a> and{' '}
+                <a href="/privacy" className="underline" target="_blank" rel="noreferrer">Privacy Policy</a>.
+              </p>
+            )}
           </form>
         </div>
       </div>
