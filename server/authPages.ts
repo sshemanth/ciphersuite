@@ -93,25 +93,25 @@ export function renderSecurityPage(): string {
     'Security',
     `<div class="status-grid">
 <div class="status-card"><span class="status-badge">Verified</span><strong>Internal assessment</strong><p>Source and configuration review, 18 November 2026.</p></div>
-<div class="status-card"><span class="status-badge">Verified</span><strong>Automated tests</strong><p>228 regression tests, including tenant isolation and authentication.</p></div>
+<div class="status-card"><span class="status-badge">Verified</span><strong>Automated tests</strong><p>Regression coverage across tenant isolation, authentication, proof chains, auditor scoping, AI gates, and BYOK encryption.</p></div>
 <div class="status-card"><span class="status-badge">Verified</span><strong>OWASP ZAP</strong><p>0 failures; informational notices reviewed.</p></div>
 <div class="status-card"><span class="status-badge">Verified</span><strong>TLS</strong><p>A+ grade; TLS 1.2/1.3; HSTS max-age 180 days.</p></div>
-<div class="status-card"><span class="status-badge">Verified</span><strong>Backups</strong><p>Encrypted GCS backups; restore drill passed.</p></div>
+<div class="status-card"><span class="status-badge">Verified</span><strong>Backups &amp; ledger</strong><p>Encrypted GCS backups; restore drill and proof-chain integrity checks verified.</p></div>
 </div>
 <h2>Controls in place</h2>
 <div class="control-grid">
 <div><strong>Tenant isolation</strong><p>Every business record is scoped to the signed-in company.</p></div>
-<div><strong>Stakeholder links</strong><p>Token-scoped, expiring, and revoked when the token or invoice lifecycle ends.</p></div>
-<div><strong>Role gates</strong><p>Administrative and destructive actions require explicit roles.</p></div>
-<div><strong>AI approval</strong><p>AI-assisted writes require human approval and are recorded in an audit trail.</p></div>
-<div><strong>Sessions</strong><p>Passwords use scrypt; sessions are opaque, hashed, and revocable.</p></div>
-<div><strong>Backups</strong><p>Encrypted at rest and restore-tested.</p></div>
+<div><strong>Evidence-native proof ledger</strong><p>Commitments, evidence, auditor grants, and AI actions append canonical SHA-256 hash chains signed under daily Ed25519 Merkle checkpoints; verifiable offline at <a href="/verify">/verify</a>.</p></div>
+<div><strong>Scoped auditor links</strong><p>Read-only tokens are stored as SHA-256 hashes, restricted to company/account/commitment/date range, revocable immediately, and logged on every access.</p></div>
+<div><strong>AI accountability</strong><p>AI plans carry signed Ed25519 policy snapshots, require human approval for writes, and fail closed when agents are paused or revoked.</p></div>
+<div><strong>Optional BYOK field encryption</strong><p>Tenants may register browser-generated RSA-OAEP-256/AES-256-GCM keys so selected promise statements and evidence summaries are encrypted client-side before upload (metadata remains readable).</p></div>
+<div><strong>Authentication &amp; sessions</strong><p>Passwords use scrypt; sessions are opaque, hashed, and revocable; WebAuthn passkeys and RFC 6238 admin TOTP are supported.</p></div>
 </div>
 <h2>Report a vulnerability</h2>
 <p>Email <a href="mailto:contact@ciphersuite.software">contact@ciphersuite.software</a> with a subject beginning <strong>CipherSuite security disclosure</strong>. Use your own test accounts and synthetic data. Do not access other customers' records, run denial-of-service tests, or publish exploit details before a fix is available.</p>
 <h2>Our commitment</h2>
-<p>Security decisions are documented, tested, and reviewed with every release. We publish the scope of independent assessments when they are completed.</p>
+<p>Security decisions are documented, tested, and reviewed with every release. CipherSuite does not claim ISO 27001, SOC 2, or full zero-knowledge encryption today; independent penetration testing is planned as the next assurance milestone.</p>
 <p>See <a href="/terms">Terms</a>, <a href="/privacy">Privacy</a>, <a href="/dpa">DPA</a>, <a href="/subprocessors">Subprocessors</a>, and <a href="/data-retention">Retention</a>.</p>`,
-    {kind: 'doc', eyebrow: 'Trust & security', lead: 'CipherSuite is an enterprise CRM with industry solutions for construction and real estate. This page lists the controls and checks we can support today.'}
+    {kind: 'doc', eyebrow: 'Trust & security', lead: 'CipherSuite is an enterprise CRM with industry solutions for construction and real estate. This page lists the controls and checks implemented and tested today.'}
   );
 }

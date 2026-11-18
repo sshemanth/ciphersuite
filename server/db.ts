@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { ensureInvoicingSchema } from './invoicing/invoicingSchema';
+import { ensureEvidenceSchema } from './evidence/evidenceSchema';
 
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -68,6 +69,10 @@ export function initializeSchema(db: DatabaseSync): void {
       )),
       allowed_modules TEXT NOT NULL,
       email_verified_at TEXT NOT NULL DEFAULT '',
+      totp_secret_encrypted TEXT NOT NULL DEFAULT '',
+      totp_pending_secret_encrypted TEXT NOT NULL DEFAULT '',
+      totp_enabled INTEGER NOT NULL DEFAULT 0,
+      totp_last_used_step INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
     );
 
@@ -143,6 +148,18 @@ export function initializeSchema(db: DatabaseSync): void {
   }
   if (!userCols.some((c) => c.name === 'email_verified_at')) {
     db.exec("ALTER TABLE users ADD COLUMN email_verified_at TEXT NOT NULL DEFAULT '';");
+  }
+  if (!userCols.some((c) => c.name === 'totp_secret_encrypted')) {
+    db.exec("ALTER TABLE users ADD COLUMN totp_secret_encrypted TEXT NOT NULL DEFAULT '';");
+  }
+  if (!userCols.some((c) => c.name === 'totp_pending_secret_encrypted')) {
+    db.exec("ALTER TABLE users ADD COLUMN totp_pending_secret_encrypted TEXT NOT NULL DEFAULT '';");
+  }
+  if (!userCols.some((c) => c.name === 'totp_enabled')) {
+    db.exec('ALTER TABLE users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0;');
+  }
+  if (!userCols.some((c) => c.name === 'totp_last_used_step')) {
+    db.exec('ALTER TABLE users ADD COLUMN totp_last_used_step INTEGER NOT NULL DEFAULT 0;');
   }
   db.exec("UPDATE users SET canonical_email = lower(email) WHERE canonical_email = '';");
   db.exec('CREATE INDEX IF NOT EXISTS idx_users_canonical_email ON users(canonical_email);');
@@ -804,7 +821,7 @@ export function initializeSchema(db: DatabaseSync): void {
       spent_usd REAL NOT NULL DEFAULT 0,
       allowed_mcp_tools TEXT NOT NULL DEFAULT '[]',
       require_hitl_approval INTEGER NOT NULL DEFAULT 1,
-      status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'paused')),
+      status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'paused', 'revoked')),
       created_at TEXT NOT NULL
     );
 
@@ -915,48 +932,58 @@ export function initializeSchema(db: DatabaseSync): void {
     .prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='communications'")
     .get() as { sql?: string } | undefined;
   if (commsTableDef?.sql && !commsTableDef.sql.includes("'whatsapp'")) {
-    db.exec(`
-      PRAGMA foreign_keys = OFF;
-      BEGIN;
-      CREATE TABLE communications_migrated (
-        id TEXT PRIMARY KEY,
-        company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
-        tenant_id TEXT NOT NULL DEFAULT '',
-        contact_id TEXT REFERENCES crm_contacts(id) ON DELETE SET NULL,
-        deal_id TEXT REFERENCES crm_deals(id) ON DELETE SET NULL,
-        channel TEXT NOT NULL CHECK (channel IN ('email', 'whatsapp', 'sms', 'call', 'meeting')),
-        provider TEXT NOT NULL DEFAULT 'internal',
-        direction TEXT NOT NULL CHECK (direction IN ('inbound', 'outbound')),
-        external_message_id TEXT NOT NULL DEFAULT '',
-        thread_id TEXT NOT NULL DEFAULT '',
-        subject TEXT NOT NULL DEFAULT '',
-        body TEXT NOT NULL DEFAULT '',
-        body_text TEXT NOT NULL DEFAULT '',
-        body_html TEXT NOT NULL DEFAULT '',
-        sender TEXT NOT NULL DEFAULT '',
-        recipient TEXT NOT NULL DEFAULT '',
-        provider_message_id TEXT DEFAULT '',
-        status TEXT NOT NULL DEFAULT 'received',
-        sent_at TEXT NOT NULL DEFAULT '',
-        occurred_at TEXT NOT NULL DEFAULT '',
-        created_at TEXT NOT NULL DEFAULT ''
-      );
-      INSERT INTO communications_migrated (
-        id, company_id, tenant_id, contact_id, deal_id, channel, provider, direction,
-        external_message_id, subject, body, body_text, sender, recipient, provider_message_id,
-        status, sent_at, occurred_at, created_at
-      )
-      SELECT
-        id, company_id, company_id, contact_id, deal_id, channel, 'internal', direction,
-        COALESCE(provider_message_id, ''), subject, body, body, sender, recipient, COALESCE(provider_message_id, ''),
-        CASE WHEN direction = 'outbound' THEN 'sent' ELSE 'received' END, occurred_at, occurred_at, created_at
-      FROM communications;
-      DROP TABLE communications;
-      ALTER TABLE communications_migrated RENAME TO communications;
-      CREATE INDEX IF NOT EXISTS idx_comms_contact ON communications(company_id, contact_id);
-      COMMIT;
-      PRAGMA foreign_keys = ON;
-    `);
+    db.exec('PRAGMA foreign_keys = OFF;');
+    try {
+      db.exec(`
+        BEGIN;
+        CREATE TABLE communications_migrated (
+          id TEXT PRIMARY KEY,
+          company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+          tenant_id TEXT NOT NULL DEFAULT '',
+          contact_id TEXT REFERENCES crm_contacts(id) ON DELETE SET NULL,
+          deal_id TEXT REFERENCES crm_deals(id) ON DELETE SET NULL,
+          channel TEXT NOT NULL CHECK (channel IN ('email', 'whatsapp', 'sms', 'call', 'meeting')),
+          provider TEXT NOT NULL DEFAULT 'internal',
+          direction TEXT NOT NULL CHECK (direction IN ('inbound', 'outbound')),
+          external_message_id TEXT NOT NULL DEFAULT '',
+          thread_id TEXT NOT NULL DEFAULT '',
+          subject TEXT NOT NULL DEFAULT '',
+          body TEXT NOT NULL DEFAULT '',
+          body_text TEXT NOT NULL DEFAULT '',
+          body_html TEXT NOT NULL DEFAULT '',
+          sender TEXT NOT NULL DEFAULT '',
+          recipient TEXT NOT NULL DEFAULT '',
+          provider_message_id TEXT DEFAULT '',
+          status TEXT NOT NULL DEFAULT 'received',
+          sent_at TEXT NOT NULL DEFAULT '',
+          occurred_at TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL DEFAULT ''
+        );
+        INSERT INTO communications_migrated (
+          id, company_id, tenant_id, contact_id, deal_id, channel, provider, direction,
+          external_message_id, subject, body, body_text, sender, recipient, provider_message_id,
+          status, sent_at, occurred_at, created_at
+        )
+        SELECT
+          id, company_id, company_id, contact_id, deal_id, channel, 'internal', direction,
+          COALESCE(provider_message_id, ''), subject, body, body, sender, recipient, COALESCE(provider_message_id, ''),
+          CASE WHEN direction = 'outbound' THEN 'sent' ELSE 'received' END, occurred_at, occurred_at, created_at
+        FROM communications;
+        DROP TABLE communications;
+        ALTER TABLE communications_migrated RENAME TO communications;
+        CREATE INDEX IF NOT EXISTS idx_comms_contact ON communications(company_id, contact_id);
+        COMMIT;
+      `);
+    } catch (err) {
+      try {
+        db.exec('ROLLBACK;');
+      } catch {
+        // Ignore rollback error if transaction was not active
+      }
+      throw err;
+    } finally {
+      db.exec('PRAGMA foreign_keys = ON;');
+    }
   } else {
     const commsCols = db.prepare('PRAGMA table_info(communications)').all() as Array<{ name: string }>;
     const requiredCommsCols: Array<[string, string]> = [
@@ -1005,6 +1032,60 @@ export function initializeSchema(db: DatabaseSync): void {
     );
   }
 
+  // Safely upgrade agentes_agents table if missing 'revoked' status
+  const agentesDef = db
+    .prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='agentes_agents'")
+    .get() as { sql?: string } | undefined;
+  if (agentesDef?.sql && !agentesDef.sql.includes("'revoked'")) {
+    db.exec('PRAGMA foreign_keys = OFF;');
+    try {
+      db.exec(`
+        BEGIN;
+        CREATE TABLE agentes_agents_migrated (
+          id TEXT PRIMARY KEY,
+          company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          agent_role TEXT NOT NULL,
+          owner_user_id TEXT NOT NULL,
+          owner_name TEXT NOT NULL,
+          monthly_budget_usd REAL NOT NULL DEFAULT 100,
+          spent_usd REAL NOT NULL DEFAULT 0,
+          allowed_mcp_tools TEXT NOT NULL DEFAULT '[]',
+          require_hitl_approval INTEGER NOT NULL DEFAULT 1,
+          status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'paused', 'revoked')),
+          created_at TEXT NOT NULL
+        );
+        INSERT INTO agentes_agents_migrated SELECT id, company_id, name, agent_role, owner_user_id, owner_name, monthly_budget_usd, spent_usd, allowed_mcp_tools, require_hitl_approval, status, created_at FROM agentes_agents;
+        DROP TABLE agentes_agents;
+        ALTER TABLE agentes_agents_migrated RENAME TO agentes_agents;
+        CREATE INDEX IF NOT EXISTS idx_agentes_agents_company ON agentes_agents(company_id, status);
+        COMMIT;
+      `);
+      const fkErrors = db.prepare('PRAGMA foreign_key_check(agentes_agents)').all();
+      if (fkErrors.length > 0) {
+        throw new Error('Foreign key check failed on agentes_agents migration');
+      }
+      const rebuiltDef = db
+        .prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='agentes_agents'")
+        .get() as { sql?: string } | undefined;
+      if (!rebuiltDef?.sql?.includes("'revoked'")) {
+        throw new Error('agentes_agents rebuild validation failed: missing revoked status constraint');
+      }
+    } catch (err) {
+      try {
+        db.exec('ROLLBACK;');
+      } catch {
+        // Ignore rollback error if transaction was not active
+      }
+      throw err;
+    } finally {
+      db.exec('PRAGMA foreign_keys = ON;');
+    }
+  }
+
   // Ensure Quote-to-Cash Invoicing Schema
   ensureInvoicingSchema(db);
+
+  // Ensure Evidence-Native CRM Schema
+  ensureEvidenceSchema(db);
 }

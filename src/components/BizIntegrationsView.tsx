@@ -1,6 +1,8 @@
 import { WorkspaceHeading } from './WorkspaceUI';
 import {
   CheckCircle2,
+  Copy,
+  Download,
   Fingerprint,
   KeyRound,
   Link2,
@@ -16,6 +18,11 @@ import {
 } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../utils/apiClient';
+import {
+  clearProofPin,
+  getStoredProofPin,
+  storeProofPin,
+} from '../utils/proofPin';
 import { registerBrowserPasskey, WebAuthnRegisterOptions } from '../utils/webauthn';
 
 export type IntegrationsTab = 'channels' | 'spam' | 'passkeys';
@@ -65,6 +72,7 @@ interface LinkedIdentityProvider {
 interface BizIntegrationsViewProps {
   initialTab?: IntegrationsTab;
   embedded?: boolean;
+  companyId?: string;
 }
 
 const CHANNEL_CATALOG: Array<{
@@ -93,7 +101,7 @@ const CHANNEL_CATALOG: Array<{
   },
 ];
 
-export function BizIntegrationsView({ initialTab = 'channels', embedded = false }: BizIntegrationsViewProps) {
+export function BizIntegrationsView({ initialTab = 'channels', embedded = false, companyId }: BizIntegrationsViewProps) {
   const [activeTab, setActiveTab] = useState<IntegrationsTab>(initialTab);
   const [connections, setConnections] = useState<IntegrationConnection[]>([]);
   const [spamRules, setSpamRules] = useState<TenantSpamRules>({
@@ -144,9 +152,24 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
   const [newPasskeyDeviceName, setNewPasskeyDeviceName] = useState('MacBook Pro Touch ID · Enterprise Key');
   const [registeringPasskey, setRegisteringPasskey] = useState(false);
 
+  // Tenant Proof Key Pinning State
+  const [proofPublicKey, setProofPublicKey] = useState<{
+    keyFingerprint: string;
+    publicKeyPem: string;
+    algorithm: string;
+  } | null>(null);
+  const [proofSavedSeparately, setProofSavedSeparately] = useState(false);
+  const [storedProofPin, setStoredProofPin] = useState(() =>
+    companyId ? getStoredProofPin(companyId) : ''
+  );
+
   useEffect(() => {
     setActiveTab(initialTab);
   }, [initialTab]);
+
+  useEffect(() => {
+    setStoredProofPin(companyId ? getStoredProofPin(companyId) : '');
+  }, [companyId]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -160,12 +183,24 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
       setSpamRules(intRes.spamRules);
       setPasskeys(pkRes.passkeys);
       setIdentityProviders(pkRes.identityProviders);
+      if (companyId) {
+        try {
+          const pkInfo = await apiRequest<{
+            keyFingerprint: string;
+            publicKeyPem: string;
+            algorithm: string;
+          }>(`/api/proof/${encodeURIComponent(companyId)}/public-key`);
+          setProofPublicKey(pkInfo);
+        } catch {
+          // Evidence CRM may be disabled by feature flag
+        }
+      }
     } catch (err) {
       setError((err as Error).message);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [companyId]);
 
   useEffect(() => {
     void loadData();
@@ -1034,6 +1069,126 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false 
                     </span>
                   </div>
                 ))}
+              </div>
+            )}
+          </div>
+
+          <div className="ep-card p-5 bg-white border border-slate-300 shadow-xs space-y-4 lg:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display text-base font-bold text-slate-900 flex items-center gap-2">
+                  <KeyRound className="w-4 h-4 text-[#445E78]" />
+                  <span>Proof key (Company Settings)</span>
+                </h2>
+                <p className="text-sm text-slate-600 font-medium mt-0.5">
+                  Save and pin your company Ed25519 proof key fingerprint locally. The server endpoint only discovers the key; your browser pin is the trust anchor.
+                </p>
+              </div>
+              <span
+                className={`px-2.5 py-1 rounded-full font-mono text-xs font-bold border ${
+                  storedProofPin
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    : 'bg-amber-50 border-amber-200 text-amber-800'
+                }`}
+              >
+                {storedProofPin ? 'Pinned' : 'Not pinned — authenticity cannot be verified.'}
+              </span>
+            </div>
+
+            {proofPublicKey && companyId ? (
+              <div className="space-y-3">
+                <div className="space-y-1">
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                    Current Ed25519 key fingerprint (SHA-256)
+                  </div>
+                  <pre className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-mono text-xs text-slate-900 break-all whitespace-pre-wrap">
+                    {proofPublicKey.keyFingerprint}
+                  </pre>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                    Current Ed25519 public key (PEM)
+                  </div>
+                  <pre className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-mono text-xs text-slate-900 break-all whitespace-pre-wrap">
+                    {proofPublicKey.publicKeyPem}
+                  </pre>
+                </div>
+
+                <label className="inline-flex items-center gap-2 text-sm text-slate-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={proofSavedSeparately}
+                    onChange={(e) => setProofSavedSeparately(e.target.checked)}
+                    className="accent-[#0B1220]"
+                  />
+                  <span>I have saved this fingerprint outside CipherSuite</span>
+                </label>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(proofPublicKey.keyFingerprint);
+                      setNotice('Proof key fingerprint copied.');
+                    }}
+                    className="h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copy fingerprint</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const blob = new Blob([proofPublicKey.publicKeyPem], {
+                        type: 'application/x-pem-file',
+                      });
+                      const url = URL.createObjectURL(blob);
+                      const link = document.createElement('a');
+                      link.href = url;
+                      link.download = `ciphersuite-proof-public-key-${companyId}.pem`;
+                      link.click();
+                      URL.revokeObjectURL(url);
+                    }}
+                    className="h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download public key</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!proofSavedSeparately}
+                    onClick={() => {
+                      storeProofPin(companyId, proofPublicKey.keyFingerprint);
+                      const persisted = getStoredProofPin(companyId);
+                      setStoredProofPin(persisted);
+                      if (persisted) {
+                        setNotice('Proof key pinned in browser local storage.');
+                      }
+                    }}
+                    className="h-9 px-3.5 rounded-lg bg-[#0B1220] hover:bg-[#92400E] disabled:opacity-50 text-white text-sm font-semibold cursor-pointer"
+                  >
+                    Pin this key
+                  </button>
+                  {storedProofPin && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearProofPin(companyId);
+                        setStoredProofPin('');
+                        setProofSavedSeparately(false);
+                        setNotice('Cleared stored proof key pin from this browser.');
+                      }}
+                      className="h-9 px-3 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-red-700 text-sm font-semibold cursor-pointer"
+                    >
+                      Clear pin
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-600 font-medium">
+                No company proof signing key loaded for discovery.
               </div>
             )}
           </div>

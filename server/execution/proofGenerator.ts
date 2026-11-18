@@ -1,8 +1,9 @@
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { ExecutionPlan, ProofReceipt, RollbackSummary, StepProof } from '../../src/types/execution';
+import { ExecutionPlan, PolicySnapshot, ProofReceipt, RollbackSummary, StepProof } from '../../src/types/execution';
 import { recordAuditLog } from '../domainServices';
 import { createId } from '../db';
+import { verifyPolicySnapshot } from '../evidence/aiAccountability';
 import { canonicalJson, hashState, sha256Hex } from './canonical';
 import { generateStateDiff } from './diff';
 
@@ -78,6 +79,39 @@ export function verifyProofReceipt(
     }
 
     if (!sealedReceipt.receiptHash || sealedReceipt.planHash !== planHash) return false;
+    if (receipt.policySnapshot) {
+      if (
+        receipt.policySnapshot.companyId !== receipt.companyId ||
+        receipt.policySnapshot.userId !== receipt.actorUserId
+      ) {
+        return false;
+      }
+      if (
+        !verifyPolicySnapshot(
+          receipt.policySnapshot,
+          receipt.signingPublicKeyPem
+            ? { expectedPublicKeyPem: receipt.signingPublicKeyPem }
+            : undefined
+        )
+      ) {
+        return false;
+      }
+      const snapshotIssuedMs = Date.parse(receipt.policySnapshot.issuedAt);
+      for (const step of receipt.stepProofs) {
+        if (
+          step.policySnapshotHash &&
+          step.policySnapshotHash !== receipt.policySnapshot.snapshotHash
+        ) {
+          return false;
+        }
+        if (step.timestamp && Number.isFinite(snapshotIssuedMs)) {
+          const stepMs = Date.parse(step.timestamp);
+          if (Number.isFinite(stepMs) && snapshotIssuedMs > stepMs) {
+            return false;
+          }
+        }
+      }
+    }
     const digest = receiptDigest(receipt);
     if (digest !== sealedReceipt.receiptHash) return false;
     const expectedSeal = crypto.createHmac('sha256', sealKey(secret)).update(digest).digest('hex');
@@ -108,6 +142,8 @@ export function generateStepProof(params: {
   afterState: Record<string, unknown> | null;
   durationMs: number;
   externalProof?: StepProof['externalProof'];
+  timestamp?: string;
+  policySnapshotHash?: string;
 }): StepProof {
   const beforeHash = hashState(params.beforeState);
   const afterHash = hashState(params.afterState);
@@ -125,6 +161,8 @@ export function generateStepProof(params: {
     diff,
     externalProof: params.externalProof,
     durationMs: Math.max(0, Math.trunc(params.durationMs)),
+    timestamp: params.timestamp ?? new Date().toISOString(),
+    ...(params.policySnapshotHash ? { policySnapshotHash: params.policySnapshotHash } : {}),
   };
 }
 
@@ -144,6 +182,11 @@ export function createAndSealReceipt(params: {
   stepProofs: StepProof[];
   rollbackSummary?: RollbackSummary;
   context?: ExecutionPlan['context'];
+  policySnapshot?: PolicySnapshot;
+  proofEventIds?: string[];
+  checkpointId?: string;
+  checkpointMerkleRoot?: string;
+  signingPublicKeyPem?: string;
 }): ProofReceipt {
   const receiptId = createId('rcpt');
   const timestamp = new Date().toISOString();
@@ -167,6 +210,11 @@ export function createAndSealReceipt(params: {
     planHash: params.planHash,
     receiptHash: '',
     rollbackSummary: params.rollbackSummary,
+    ...(params.policySnapshot ? { policySnapshot: params.policySnapshot } : {}),
+    ...(params.proofEventIds ? { proofEventIds: params.proofEventIds } : {}),
+    ...(params.checkpointId ? { checkpointId: params.checkpointId } : {}),
+    ...(params.checkpointMerkleRoot ? { checkpointMerkleRoot: params.checkpointMerkleRoot } : {}),
+    ...(params.signingPublicKeyPem ? { signingPublicKeyPem: params.signingPublicKeyPem } : {}),
   };
   receipt.receiptHash = receiptDigest(receipt);
   receipt.verificationSeal = crypto.createHmac('sha256', sealKey()).update(receipt.receiptHash).digest('hex');

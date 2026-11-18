@@ -109,18 +109,18 @@ Buyers, brokers, vendors, site engineers, and architects are external roles. The
 
 ### The platform operator (the owner of the website)
 
-The operator runs the server, database, and backups. Because CipherSuite uses a shared SQLite database and does not use customer-held encryption keys, the operator can technically access tenant data through infrastructure access (server shell, database file, or backups).
+The operator runs the server, database, and backups. Because CipherSuite uses a shared SQLite database, the operator can access unencrypted operational metadata and unencrypted tenant records through infrastructure access (server shell, database file, or backups). When a tenant enables optional BYOK field encryption, the customer holds their private key locally and encrypts selected promise statements and evidence summaries in the browser before upload (and can backfill existing plaintext commitments via `/api/byok/backfill`), so plaintext for those encrypted and backfilled fields is absent from the server database and backups. Existing unbackfilled records created before BYOK activation remain unencrypted until backfilled.
 
-That access is intended for:
+Infrastructure operator access is intended for:
 
 - Operating and supporting the service
 - Restoring backups
 - Investigating abuse or a security incident
 - Meeting legal obligations
 
-It is not a feature exposed inside the product: there is no global "read every tenant" screen in the normal application. Infrastructure access is restricted to Google Cloud IAP, the VM's OS, and the database/backup permissions.
+It is not a feature exposed inside the product: there is no global "read every tenant" screen in the normal application. Infrastructure access is restricted to Google Cloud IAP, the VM's OS, and the database/backup permissions. Break-glass emergency procedures are documented in [docs/operations/BREAK-GLASS.md](operations/BREAK-GLASS.md).
 
-If you need a stronger separation between tenants or between customers and the operator, the options are dedicated databases per tenant, customer-managed encryption keys, or single-tenant deployments. The current beta uses logical isolation, not physical isolation or zero-knowledge encryption.
+Even with optional BYOK enabled on selected fields, relational metadata (titles, statuses, due dates, account names, foreign keys, and verification hashes) remains server-readable. This is selective client-side field encryption, not full zero-knowledge encryption. If you need full physical isolation, dedicated single-tenant deployments are required.
 
 ### Service providers
 
@@ -148,6 +148,7 @@ CipherSuite does not sell customer data.
 - Session tokens are random, stored only as SHA-256 hashes, and sent to the browser in HttpOnly, SameSite cookies.
 - Cross-origin state-changing requests are checked against the expected origin.
 - Passkeys are bound to the relying-party ID and the authenticator counter.
+- Administrators can enable RFC 6238 TOTP multi-factor authentication with timestep replay protection and current-factor verification before re-enrolling or disabling MFA (TOTP secrets encrypted with AES-256-GCM).
 - New accounts require email verification.
 - Workspace creation is invite-only in the current beta.
 - Password recovery uses single-use, expiring emailed links.
@@ -156,13 +157,18 @@ CipherSuite does not sell customer data.
 
 - Company roles are enforced on the server, not only in the browser.
 - Finance, imports, destructive actions, agent tools, and AI writes have explicit role or approval gates.
-- AI actions can prepare work, but writes require human approval and are attributed to a user.
+- AI plans carry an Ed25519-signed policy snapshot (user, company, role, modules, tools, and step limits) and record proof events for tool calls and mutations. Writes require human approval, and pausing or revoking an agent fails closed on queued approvals.
 
-### Encryption
+### Encryption & Evidence-Native Verification
 
 - Public traffic uses TLS 1.2 or TLS 1.3. TLS 1.0/1.1 are disabled at Cloudflare. The TLS grade is A+.
 - HSTS is enabled for 180 days.
-- Sensitive stored credentials (for example integration tokens) are encrypted with AES-256-GCM.
+- Sensitive stored credentials (for example integration tokens and admin TOTP secrets) are encrypted with AES-256-GCM.
+- Customer commitments, evidence artifacts, auditor grants, and AI actions append canonical JSON events into per-company SHA-256 hash chains (`proof_events`) sealed under daily Ed25519-signed Merkle roots (`proof_checkpoints`), with per-commitment event counters to detect omitted events in scoped exports.
+- Anyone holding an exported proof bundle together with an independent customer-held pin (recorded during onboarding or Company Settings in `ciphersuite.proof.pin.<companyId>`, or supplied via `--pinned-key <fingerprint>`) can verify signatures, event completeness, and hashes offline at `/verify` or using `scripts/verify-proof.mjs --pinned-key <fingerprint>`. The `/api/proof/:companyId/public-key` endpoint provides key discovery only; the trust source is always the customer's locally stored or out-of-band pinned key.
+
+The in-browser pin is stored in `localStorage`, so it is only as trustworthy as the browser profile that holds it: malware, a malicious extension, or same-origin XSS could change it. For high-assurance verification, compare the key fingerprint through an out-of-band channel (for example the value printed at onboarding) rather than relying on a pin already present in the browser.
+- Optional per-tenant BYOK mode allows customers to generate RSA-OAEP-256 keypairs and wrapped AES-256-GCM DEKs in the browser and encrypt sensitive commitment promise statements and evidence summaries client-side while retaining customer private keys off the server, with fingerprint-indexed rotation history so prior ciphertext remains readable.
 - Google Cloud encrypts the VM disk and backup bucket at rest by default.
 - Backup files are private and require the platform's Google Cloud permissions.
 
@@ -170,15 +176,16 @@ CipherSuite does not sell customer data.
 
 - The origin firewall allows HTTP/HTTPS only from Cloudflare address ranges.
 - SSH is available only through Google Cloud IAP, not from the public internet.
+- Host intrusion protection combines `ufw`, `DOCKER-USER` iptables filtering, `fail2ban` SSH/HTTP jails, `auditd`, and optional CrowdSec bouncers.
 - Database, Redis, and internal service ports are not exposed publicly.
 - The application runs in containers with dropped Linux capabilities, read-only root filesystems, and resource limits.
 - The payment router is on a private VPC peering connection and is not publicly reachable.
 
 ### Audit and operations
 
-- Financial mutations and approval actions are recorded with a hash-chained audit trail and a named actor.
+- Financial mutations, commitment lifecycles, auditor portal accesses, BYOK key events, and AI approval actions are recorded with immutable hashes and named actors.
 - Uptime, authentication-failure, and 5xx alerts are configured.
-- Backups are verified with a restore drill that checks SQLite integrity.
+- Backups are verified with a restore drill that checks SQLite integrity and proof-chain verification.
 - Production secrets are held in Google Cloud Secret Manager, not in the repository.
 
 ---
@@ -188,12 +195,12 @@ CipherSuite does not sell customer data.
 | Check | Result |
 | --- | --- |
 | Internal source and configuration assessment | Completed 18 November 2026 |
-| Automated regression suite | 228 tests passing, including tenant-isolation and authentication tests |
+| Automated regression suite | Tenant isolation, authentication/TOTP, tamper-evident proof chain & Merkle verification, scoped auditor portal, AI fail-closed gates, BYOK field encryption, and restore drills passing |
 | OWASP ZAP baseline | 0 failures; informational notices reviewed |
 | TLS | A+ grade; TLS 1.2/1.3; HSTS 180 days |
-| Backup restore | Encrypted GCS backup restored and SQLite integrity check passed |
+| Backup restore | Encrypted backup restored, SQLite integrity check passed, and proof ledger verified |
 
-CipherSuite does not claim ISO 27001, SOC 2, or an independent penetration test. An independent third-party assessment is the next assurance milestone.
+CipherSuite does not claim ISO 27001, SOC 2, full zero-knowledge encryption, or an independent penetration test. An independent third-party assessment is the next assurance milestone.
 
 ---
 
@@ -218,9 +225,9 @@ Workspace administrators can delete records in the product. For a full export or
 ## 9. What the platform does not do today
 
 - It is a single-region deployment (Sydney) with a single SQLite writer. It is not multi-region or horizontally scaled.
-- It does not use customer-held encryption keys or a zero-knowledge model. The operator has infrastructure-level access to tenant data and backups.
+- Optional BYOK encrypts selected promise statements and evidence summaries client-side, while relational metadata (titles, statuses, due dates, account names, and hashes) remains server-readable. The default non-BYOK configuration uses server-readable storage. It is not full zero-knowledge encryption.
 - It does not store card numbers. Payments are disabled in the current production configuration.
-- It does not currently enable Google or Microsoft sign-in in production; email/password and passkeys are active.
+- It does not currently enable Google or Microsoft sign-in in production; email/password, passkeys, and optional admin TOTP are active.
 - It has not completed an independent penetration test.
 
 ---
@@ -228,10 +235,10 @@ Workspace administrators can delete records in the product. For a full export or
 ## 10. Questions an owner usually asks
 
 **Can another company see my data?**  
-Not through the product. Every query is scoped to the signed-in company, and automated tests attempt cross-tenant access. The operator can access the shared database and backups at the infrastructure level, as described above.
+Not through the product. Every query is scoped to the signed-in company, and automated tests attempt cross-tenant access. External auditor links are token-hashed, read-only, time-bounded, and strictly limited to their granted scope.
 
 **Can the website owner see my data?**  
-Yes, technically, through server or backup access. CipherSuite is logically isolated, not zero-knowledge. Access is restricted to Google Cloud IAP and the operating team; it is not exposed as a normal product screen.
+In the default mode, yes, technically through infrastructure access. When a tenant enables optional BYOK field encryption, sensitive promise statements and evidence summaries are encrypted in the browser with a customer-held key before transmission, while relational metadata remains readable by the server. Access to infrastructure is restricted to Google Cloud IAP and logged under the break-glass procedure.
 
 **Where is my data?**  
 The primary database and backups are in Google Cloud Sydney, Australia. Cloudflare processes web traffic at its global edge, and Brevo processes transactional email in the European Union.

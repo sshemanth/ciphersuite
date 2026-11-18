@@ -51,12 +51,32 @@ export interface StepProof {
     summary?: string;
   };
   durationMs: number;
+  timestamp?: string;
+  policySnapshotHash?: string;
 }
 
 export interface RollbackSummary {
   failedAtStepId: string;
   revertedStepsCount: number;
   reason: string;
+}
+
+export interface PolicySnapshot {
+  snapshotId: string;
+  companyId: string;
+  userId: string;
+  userEmail: string;
+  userRole: string;
+  allowedModules: ModuleKey[];
+  allowedTools: string[];
+  maxSteps: number;
+  requiresHumanApproval: boolean;
+  issuedAt: string;
+  snapshotHash: string;
+  keyId: string;
+  publicKeyPem: string;
+  keyFingerprint: string;
+  signature: string;
 }
 
 export interface ProofReceipt {
@@ -79,6 +99,11 @@ export interface ProofReceipt {
   department?: ModuleKey;
   keyId?: string;
   rollbackSummary?: RollbackSummary;
+  policySnapshot?: PolicySnapshot;
+  proofEventIds?: string[];
+  checkpointId?: string;
+  checkpointMerkleRoot?: string;
+  signingPublicKeyPem?: string;
 }
 
 export interface ExecutionResponse {

@@ -148,15 +148,44 @@ ClientAliveCountMax 2
 EOF
 sshd -t && systemctl reload ssh || systemctl reload sshd
 
-# Fail2ban for any residual SSH exposure.
+# Fail2ban for SSH and HTTP brute-force / scanner containment.
+cat >/etc/fail2ban/filter.d/ciphersuite-caddy-auth.conf <<'EOF'
+[Definition]
+failregex = ^.*"remote_ip":"<HOST>".*"status":(?:401|403|429).*$
+ignoreregex =
+EOF
+
 cat >/etc/fail2ban/jail.d/ciphersuite.local <<'EOF'
 [sshd]
 enabled = true
 maxretry = 5
 findtime = 10m
 bantime = 1h
+
+[ciphersuite-caddy-auth]
+enabled = true
+filter = ciphersuite-caddy-auth
+port = http,https
+logpath = /var/lib/docker/containers/*/*-json.log
+maxretry = 20
+findtime = 5m
+bantime = 30m
 EOF
 systemctl enable --now fail2ban
+
+# CrowdSec free/open-source collaborative intrusion detection engine (optional package repository).
+if apt-cache show crowdsec >/dev/null 2>&1; then
+  apt-get install -y --no-install-recommends crowdsec || true
+  if apt-cache show crowdsec-firewall-bouncer-iptables >/dev/null 2>&1; then
+    apt-get install -y --no-install-recommends crowdsec-firewall-bouncer-iptables || true
+  fi
+  systemctl enable --now crowdsec || true
+elif command -v cscli >/dev/null 2>&1; then
+  systemctl enable --now crowdsec || true
+else
+  echo "CrowdSec package not in default apt cache; add packagecloud.io/crowdsec/crowdsec repo to enable CrowdSec bouncer."
+fi
+
 systemctl enable --now auditd || true
 
 echo "Host hardening applied. Reboot is recommended after the first run."

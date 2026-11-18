@@ -143,3 +143,155 @@ test('Tenant isolation: a portal link cannot be retargeted to another tenant rec
     close();
   }
 });
+
+test('Tenant isolation: commitments, linked records, and proof endpoints never cross company_id', async () => {
+  const { baseUrl, close } = await setup();
+  try {
+    const meridian = await login(baseUrl, 'demo@example.com');
+    const nordic = await login(baseUrl, 'admin@nordiccryo.example');
+
+    // Cross-tenant link attempt (Meridian tries to link Nordic's deal-nordic-1) fails with 404
+    const crossLink = await fetch(`${baseUrl}/api/commitments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: meridian.cookie },
+      body: JSON.stringify({
+        title: 'Cross-Tenant Link Probe',
+        promisedToName: 'Probe Target',
+        dueDate: '2026-12-31',
+        dealId: 'deal-nordic-1',
+      }),
+    });
+    assert.equal(crossLink.status, 404);
+
+    // Nordic creates its own commitment
+    const nordicCreate = await fetch(`${baseUrl}/api/commitments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: nordic.cookie },
+      body: JSON.stringify({
+        title: 'Nordic Private SLA',
+        promisedToName: 'Oslo Pharma',
+        dueDate: '2026-12-31',
+      }),
+    });
+    assert.equal(nordicCreate.status, 201);
+    const nordicCommitmentId = ((await nordicCreate.json()) as { commitment: { id: string } }).commitment.id;
+
+    // Meridian cannot see, read, mutate, waive, dispute, attach evidence, or export Nordic's commitment
+    const meridianList = await (
+      await fetch(`${baseUrl}/api/commitments`, { headers: { Cookie: meridian.cookie } })
+    ).json() as { commitments: Array<{ id: string }> };
+    assert.equal(meridianList.commitments.some((c) => c.id === nordicCommitmentId), false);
+
+    assert.equal(
+      (await fetch(`${baseUrl}/api/commitments/${nordicCommitmentId}`, { headers: { Cookie: meridian.cookie } })).status,
+      404
+    );
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/api/commitments/${nordicCommitmentId}/status`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', Cookie: meridian.cookie },
+          body: JSON.stringify({ status: 'kept' }),
+        })
+      ).status,
+      404
+    );
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/api/commitments/${nordicCommitmentId}/evidence`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Cookie: meridian.cookie },
+          body: JSON.stringify({ evidenceType: 'document', title: 'Hijack' }),
+        })
+      ).status,
+      404
+    );
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/api/commitments/${nordicCommitmentId}/waive`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Cookie: meridian.cookie },
+          body: JSON.stringify({ reason: 'Hijack' }),
+        })
+      ).status,
+      404
+    );
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/api/commitments/${nordicCommitmentId}/dispute`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Cookie: meridian.cookie },
+          body: JSON.stringify({ reason: 'Hijack' }),
+        })
+      ).status,
+      404
+    );
+    assert.equal(
+      (await fetch(`${baseUrl}/api/commitments/${nordicCommitmentId}/bundle`, { headers: { Cookie: meridian.cookie } })).status,
+      404
+    );
+
+    // Cross-tenant proof endpoint requests fail closed with 403
+    assert.equal(
+      (await fetch(`${baseUrl}/api/proof/comp-nordic/checkpoints`, { headers: { Cookie: meridian.cookie } })).status,
+      403
+    );
+    assert.equal(
+      (await fetch(`${baseUrl}/api/proof/comp-nordic/verify`, { headers: { Cookie: meridian.cookie } })).status,
+      403
+    );
+    assert.equal(
+      (await fetch(`${baseUrl}/api/proof/comp-nordic/bundle`, { headers: { Cookie: meridian.cookie } })).status,
+      403
+    );
+
+    // Phase 2 & Phase 4 cross-tenant isolation: auditor grants & BYOK keys
+    const grantRes = await fetch(`${baseUrl}/api/auditor/grants`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: nordic.cookie },
+      body: JSON.stringify({
+        auditorEmail: 'nordic.auditor@example.test',
+        scope: { type: 'company' },
+      }),
+    });
+    assert.equal(grantRes.status, 201);
+    const nordicGrant = (await grantRes.json()) as { grant: { id: string }; rawToken: string };
+
+    // Meridian cannot see or revoke Nordic's auditor grant
+    const meridianGrants = (await (
+      await fetch(`${baseUrl}/api/auditor/grants`, { headers: { Cookie: meridian.cookie } })
+    ).json()) as { grants: Array<{ id: string }> };
+    assert.equal(meridianGrants.grants.some((g) => g.id === nordicGrant.grant.id), false);
+
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/api/auditor/grants/${nordicGrant.grant.id}/revoke`, {
+          method: 'POST',
+          headers: { Cookie: meridian.cookie },
+        })
+      ).status,
+      404
+    );
+
+    // Nordic's auditor token returns ONLY comp-nordic commitments and never exposes Meridian records
+    const nordicSession = await fetch(`${baseUrl}/api/auditor/session`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: nordicGrant.rawToken }),
+    });
+    assert.equal(nordicSession.status, 200);
+    const nordicCookieMatch = (nordicSession.headers.get('set-cookie') ?? '').match(
+      /ciphersuite_auditor_token=([^;]+)/
+    );
+    assert.ok(nordicCookieMatch);
+    const nordicPortal = (await (
+      await fetch(`${baseUrl}/api/auditor/portal`, {
+        headers: { Cookie: `ciphersuite_auditor_token=${nordicCookieMatch[1]}` },
+      })
+    ).json()) as { company: { id: string }; commitments: Array<{ company_id: string }> };
+    assert.equal(nordicPortal.company.id, 'comp-nordic');
+    assert.ok(nordicPortal.commitments.every((c) => c.company_id === 'comp-nordic'));
+  } finally {
+    close();
+  }
+});

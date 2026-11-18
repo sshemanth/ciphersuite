@@ -133,10 +133,13 @@ If you must reuse the existing VM instead, skip Terraform and manually grant its
 ## 5. Operating
 
 - **Deploy an update:** CI publishes an immutable image; run `scripts/deploy.sh` on the VM.
-- **Verify backups monthly:** `BACKUP_BUCKET=... bash scripts/verify-backup.sh`.
+- **Verify backups monthly:** `BACKUP_BUCKET=... bash scripts/verify-backup.sh`, then verify proof-ledger integrity on the restored database (`node scripts/verify-proof.mjs`).
 - **Restore:** `BACKUP_BUCKET=... bash scripts/restore.sh --yes` (destructive; the previous DB is kept).
 - **Logs:** `docker compose -f docker-compose.prod.yml logs -f app`.
 - **Disk snapshots:** daily at 03:00 UTC, retained 14 days.
+- **Host intrusion protection:** `scripts/harden-host.sh` configures `ufw`, `DOCKER-USER` iptables rules, `fail2ban` (`[sshd]` and `[ciphersuite-caddy-auth]`), `auditd`, and CrowdSec when available in apt.
+- **Uptime monitoring:** Use Google Cloud Uptime Checks or self-hosted open-source Uptime Kuma polling `https://ciphersuite.software/healthz` every 60 seconds and alerting on non-200 status or TLS expiry.
+- **Break-glass access:** Follow [docs/operations/BREAK-GLASS.md](../../docs/operations/BREAK-GLASS.md) for time-bounded emergency operations and post-incident rotation.
 - **Host changes:** re-run `scripts/harden-host.sh`.
 
 ## 6. Launch checklist

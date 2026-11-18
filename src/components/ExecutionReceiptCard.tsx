@@ -113,6 +113,7 @@ function canonicalReceiptValue(value: unknown): string {
 }
 
 export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
+  const [activeTab, setActiveTab] = useState<'timeline' | 'proof'>('timeline');
   const [verification, setVerification] = useState<'unchecked' | 'checking' | 'verified' | 'failed'>('unchecked');
   const [verificationMessage, setVerificationMessage] = useState('Verify the receipt digest and server seal.');
   const verifyReceipt = async () => {
@@ -319,8 +320,97 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
         </div>
       )}
 
-      {/* 3. Interactive Step Timeline */}
-      <div className="p-4 sm:p-5 space-y-4">
+      {/* 3. View Mode Tabs: Timeline vs Proof */}
+      <div className="px-4 sm:px-5 pt-3 border-b border-[#DCE1E7] bg-[#F7F8FA] flex items-center gap-2" role="tablist" aria-label="Execution receipt sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'timeline'}
+          onClick={() => setActiveTab('timeline')}
+          className={`px-3 py-1.5 text-xs font-mono font-semibold border-b-2 transition-colors ${
+            activeTab === 'timeline'
+              ? 'border-[#B45309] text-[#0B1220] bg-white rounded-t'
+              : 'border-transparent text-[#475467] hover:text-[#0B1220]'
+          }`}
+        >
+          Timeline ({receipt.stepProofs.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'proof'}
+          onClick={() => setActiveTab('proof')}
+          className={`px-3 py-1.5 text-xs font-mono font-semibold border-b-2 transition-colors ${
+            activeTab === 'proof'
+              ? 'border-[#B45309] text-[#0B1220] bg-white rounded-t'
+              : 'border-transparent text-[#475467] hover:text-[#0B1220]'
+          }`}
+        >
+          Proof
+        </button>
+      </div>
+
+      {activeTab === 'proof' ? (
+        <div className="p-4 sm:p-5 space-y-4 bg-white">
+          <div className="space-y-1">
+            <h4 className="font-mono text-xs uppercase tracking-wider text-[#445e78] font-semibold">
+              What Was Proposed &amp; Approved
+            </h4>
+            <div className="p-3 rounded-lg bg-[#F7F8FA] border border-[#DCE1E7] text-xs space-y-1">
+              <div><strong className="text-[#0B1220]">Proposed prompt:</strong> {receipt.prompt}</div>
+              <div><strong className="text-[#0B1220]">Approved actor:</strong> {receipt.actorName} ({receipt.actorUserId})</div>
+              {receipt.planHash && (
+                <div className="font-mono break-all text-[#475467]">
+                  <strong className="text-[#0B1220]">Plan SHA-256:</strong> {receipt.planHash}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {receipt.policySnapshot ? (
+            <div className="space-y-1">
+              <h4 className="font-mono text-xs uppercase tracking-wider text-[#445e78] font-semibold">
+                Signed Policy Snapshot (Ed25519)
+              </h4>
+              <div className="p-3 rounded-lg bg-[#F7F8FA] border border-[#DCE1E7] text-xs space-y-1.5 font-mono">
+                <div><strong>Snapshot ID:</strong> {receipt.policySnapshot.snapshotId}</div>
+                <div><strong>Principal:</strong> {receipt.policySnapshot.userEmail} ({receipt.policySnapshot.userRole})</div>
+                <div><strong>Company:</strong> {receipt.policySnapshot.companyId}</div>
+                <div><strong>Allowed modules:</strong> {receipt.policySnapshot.allowedModules.join(', ')}</div>
+                <div><strong>Allowed tools:</strong> {receipt.policySnapshot.allowedTools.join(', ') || 'none'}</div>
+                <div><strong>Limits:</strong> maxSteps={receipt.policySnapshot.maxSteps}, humanApprovalRequired={String(receipt.policySnapshot.requiresHumanApproval)}</div>
+                <div className="break-all"><strong>Snapshot Hash:</strong> {receipt.policySnapshot.snapshotHash}</div>
+                <div className="break-all"><strong>Ed25519 Signature:</strong> {receipt.policySnapshot.signature}</div>
+                <div className="break-all"><strong>Public Key Fingerprint:</strong> {receipt.policySnapshot.keyFingerprint}</div>
+              </div>
+            </div>
+          ) : (
+            <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
+              No signed policy snapshot attached to this legacy receipt.
+            </div>
+          )}
+
+          <div className="space-y-1">
+            <h4 className="font-mono text-xs uppercase tracking-wider text-[#445e78] font-semibold">
+              What Changed &amp; Ledger Checkpoint
+            </h4>
+            <div className="p-3 rounded-lg bg-[#F7F8FA] border border-[#DCE1E7] text-xs font-mono space-y-1">
+              <div><strong>Proof Events:</strong> {receipt.proofEventIds?.length ? receipt.proofEventIds.join(', ') : 'None recorded'}</div>
+              <div><strong>Checkpoint ID:</strong> {receipt.checkpointId || 'None'}</div>
+              {receipt.checkpointMerkleRoot && (
+                <div className="break-all"><strong>Checkpoint Merkle Root:</strong> {receipt.checkpointMerkleRoot}</div>
+              )}
+              <div><strong>State Diffs Applied:</strong> {receipt.stepProofs.length} step(s)</div>
+              <div className="pt-1">
+                <a href="/verify" className="text-[#B45309] underline font-sans font-semibold">
+                  Open Offline Proof Verifier (/verify)
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="p-4 sm:p-5 space-y-4">
         <div className="flex items-center justify-between">
           <h4 className="font-mono text-xs uppercase tracking-wider text-[#445e78] font-semibold flex items-center gap-1.5">
             <Layers className="w-3.5 h-3.5" aria-hidden="true" />
@@ -558,7 +648,8 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
             );
           })}
         </div>
-      </div>
+        </div>
+      )}
 
       {/* 5. One-Click Cryptographic Seal & Merkle Root Verification Bar */}
       <div className="p-4 sm:p-5 bg-[#F7F8FA] border-t border-[#DCE1E7] space-y-3">

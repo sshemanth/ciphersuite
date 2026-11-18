@@ -81,6 +81,24 @@ import { extractGroundedSlots } from './execution/modelRouter';
 import { generatePortalToken, onDealClosedWon } from './invoicing/invoicingEngine';
 import { registerInvoicingRoutes } from './invoicing/invoicingRoutes';
 import { registerDekaeMilRoutes } from './dekaeMil/dekaeRoutes';
+import { registerEvidenceRoutes, resolveEvidenceFeatureFlags } from './evidence/evidenceRoutes';
+import {
+  createSignedPolicySnapshot,
+  recordAiPlanExecutionProofs,
+  verifyPolicySnapshot,
+} from './evidence/aiAccountability';
+import {
+  appendProofEvent,
+  getCompanyPublicSigningKey,
+  getOrCreateCompanySigningKey,
+} from './evidence/proofEngine';
+import {
+  buildOtpAuthUri,
+  decryptTotpSecret,
+  encryptTotpSecret,
+  generateTotpSecret,
+  verifyAndConsumeTotpStep,
+} from './auth/totp';
 import { routeConversation } from './execution/conversationRouter';
 import { parseDocumentWithMinerU, ParseDocumentPayload } from './mineruService';
 import {
@@ -141,6 +159,10 @@ export interface CreateAppOptions {
   authRateLimit?: number;
   aiRateLimit?: number;
   paymentsEnabled?: boolean;
+  evidenceCrmEnabled?: boolean;
+  auditorPortalEnabled?: boolean;
+  byokEnabled?: boolean;
+  aiReceiptsEnabled?: boolean;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -366,6 +388,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   const authRateLimit = options.authRateLimit ?? 30;
   const aiRateLimit = options.aiRateLimit ?? 25;
   const paymentsEnabled = options.paymentsEnabled ?? process.env.PAYMENTS_ENABLED === '1';
+  const evidenceFlags = resolveEvidenceFeatureFlags(options);
 
   app.disable('x-powered-by');
   app.use(compression());
@@ -377,13 +400,16 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       const isServerError = status >= 500;
       const isAuthFailure = status === 401 && req.path.startsWith('/api/auth/');
       if (!isServerError && !isAuthFailure) return;
+      const safePath = req.path
+        .replace(/\/api\/auditor\/portal\/[^/]+/g, '/api/auditor/portal/[REDACTED]')
+        .replace(/\/auditor\/[^/]+/g, '/auditor/[REDACTED]');
       console.log(
         JSON.stringify({
           severity: 'ERROR',
           event: isServerError ? 'http_5xx' : 'auth_failure',
           status,
           method: req.method,
-          path: req.path,
+          path: safePath,
         })
       );
     });
@@ -922,7 +948,10 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
   };
 
   // Credential changes require a recent first-factor proof, not just any live session.
-  const requireFreshSession = (maxAgeMs: number): RequestHandler => (req, res, next) => {
+  const requireFreshSession = (
+    maxAgeMs: number,
+    message = 'Please sign in again before changing passkeys.'
+  ): RequestHandler => (req, res, next) => {
     if (!req.auth) {
       res.status(401).json({ error: 'Authentication required.' });
       return;
@@ -932,7 +961,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       .get(req.auth.tokenHash) as { created_at?: string } | undefined;
     const created = row?.created_at ? Date.parse(row.created_at) : NaN;
     if (!Number.isFinite(created) || Date.now() - created > maxAgeMs) {
-      res.status(403).json({ error: 'Please sign in again before changing passkeys.' });
+      res.status(403).json({ error: message });
       return;
     }
     next();
@@ -1093,6 +1122,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       microsoftOAuth: Boolean(process.env.MICROSOFT_CLIENT_ID && process.env.MICROSOFT_CLIENT_SECRET),
       passkeys: true,
       signupInviteRequired: Boolean(process.env.SIGNUP_INVITE_CODE),
+      features: evidenceFlags,
     });
   });
 
@@ -1354,9 +1384,39 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       issueSession(req, res, userId, companyId);
     }
 
+    let proofKey: ReturnType<typeof getOrCreateCompanySigningKey> | null = null;
+    if (evidenceFlags.evidenceCrmEnabled) {
+      try {
+        proofKey = getOrCreateCompanySigningKey(db, companyId);
+      } catch (err) {
+        if (
+          process.env.NODE_ENV === 'production' &&
+          !process.env.PROOF_SIGNING_MASTER_KEY &&
+          !process.env.ENCRYPTION_KEY &&
+          !process.env.AI_SEAL_SECRET
+        ) {
+          console.warn(
+            `[evidence] skipping eager proof signing key creation during signup: ${(err as Error).message}`
+          );
+        } else {
+          throw err;
+        }
+      }
+    }
+
     res.status(201).json({
       verificationRequired,
       ...(process.env.NODE_ENV !== 'production' ? { devVerificationToken } : {}),
+      ...(proofKey
+        ? {
+            proofSigningKey: {
+              keyId: proofKey.id,
+              algorithm: 'Ed25519',
+              publicKeyPem: proofKey.publicKeyPem,
+              keyFingerprint: proofKey.keyFingerprint,
+            },
+          }
+        : {}),
       user: {
         id: userId,
         companyId,
@@ -1443,6 +1503,51 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
         code: 'email_unverified',
       });
       return;
+    }
+
+    if (Number(row.totp_enabled) === 1 && row.totp_secret_encrypted) {
+      const totpCode = String(
+        (req.body as { totpCode?: unknown; totp_code?: unknown })?.totpCode ??
+          (req.body as { totp_code?: unknown })?.totp_code ??
+          ''
+      ).trim();
+      let totpValid = false;
+      let matchedStep = 0;
+      try {
+        const secret = decryptTotpSecret(row.totp_secret_encrypted);
+        const resStep = verifyAndConsumeTotpStep(
+          secret,
+          totpCode,
+          Number(row.totp_last_used_step || 0)
+        );
+        totpValid = resStep.valid;
+        matchedStep = resStep.matchedStep;
+      } catch {
+        totpValid = false;
+      }
+      if (!totpValid) {
+        recordAuditLog(db, {
+          companyId: row.company_id,
+          actorUserId: row.id,
+          actorName: row.full_name,
+          actorRole: row.role,
+          action: 'login_totp_failed',
+          moduleKey: 'security',
+          targetId: row.id,
+          summary: `Rejected login for ${normalizedEmail}: missing, invalid, or replayed TOTP code`,
+          ipAddress: ip,
+        });
+        res.status(401).json({
+          error: 'Valid authenticator TOTP code is required.',
+          totpRequired: true,
+        });
+        return;
+      }
+      db.prepare('UPDATE users SET totp_last_used_step = ? WHERE id = ? AND company_id = ?').run(
+        matchedStep,
+        row.id,
+        row.company_id
+      );
     }
 
     issueSession(req, res, row.id, row.company_id);
@@ -1700,6 +1805,218 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     clearSessionCookie(req, res);
     res.json({ ok: true });
   });
+
+  // --- Admin TOTP Multi-Factor Authentication (RFC 6238 HMAC-SHA1) ---
+  app.get('/api/auth/totp/status', requireAuth, (req, res) => {
+    const row = db
+      .prepare('SELECT totp_enabled FROM users WHERE id = ? AND company_id = ?')
+      .get(req.auth!.user.id, req.auth!.company.id) as { totp_enabled?: number } | undefined;
+    res.json({
+      enabled: Number(row?.totp_enabled ?? 0) === 1,
+      role: req.auth!.user.role,
+    });
+  });
+
+  app.post(
+    '/api/auth/totp/setup',
+    requireAuth,
+    requireAdmin,
+    requireFreshSession(10 * 60_000, 'Please sign in again before modifying authenticator settings.'),
+    (req, res) => {
+      const row = db
+        .prepare(
+          'SELECT password_hash, totp_secret_encrypted, totp_enabled, totp_last_used_step FROM users WHERE id = ? AND company_id = ?'
+        )
+        .get(req.auth!.user.id, req.auth!.company.id) as
+        | {
+            password_hash: string;
+            totp_secret_encrypted?: string;
+            totp_enabled?: number;
+            totp_last_used_step?: number;
+          }
+        | undefined;
+
+      if (!row) {
+        res.status(404).json({ error: 'Account not found.' });
+        return;
+      }
+
+      const body = (req.body ?? {}) as {
+        code?: unknown;
+        currentTotpCode?: unknown;
+        password?: unknown;
+      };
+      const providedCode = String(body.code ?? body.currentTotpCode ?? '').trim();
+      const providedPassword = typeof body.password === 'string' ? body.password : '';
+      let verified = false;
+      let nextUsedStep = Number(row.totp_last_used_step ?? 0);
+
+      if (Number(row.totp_enabled ?? 0) === 1 && row.totp_secret_encrypted && providedCode) {
+        try {
+          const currentSecret = decryptTotpSecret(row.totp_secret_encrypted);
+          const stepCheck = verifyAndConsumeTotpStep(
+            currentSecret,
+            providedCode,
+            nextUsedStep
+          );
+          if (stepCheck.valid) {
+            verified = true;
+            nextUsedStep = stepCheck.matchedStep;
+          }
+        } catch {
+          verified = false;
+        }
+      }
+      if (!verified && providedPassword && row.password_hash) {
+        verified = verifyPassword(providedPassword, row.password_hash);
+      }
+      if (!verified) {
+        res.status(403).json({
+          error: 'Account password or current authenticator code is required to enroll MFA.',
+        });
+        return;
+      }
+      if (nextUsedStep > Number(row.totp_last_used_step ?? 0)) {
+        db.prepare('UPDATE users SET totp_last_used_step = ? WHERE id = ? AND company_id = ?').run(
+          nextUsedStep,
+          req.auth!.user.id,
+          req.auth!.company.id
+        );
+      }
+
+      const secret = generateTotpSecret();
+      const encrypted = encryptTotpSecret(secret);
+      db.prepare(
+        'UPDATE users SET totp_pending_secret_encrypted = ? WHERE id = ? AND company_id = ?'
+      ).run(encrypted, req.auth!.user.id, req.auth!.company.id);
+
+      recordAuditLog(db, {
+        companyId: req.auth!.company.id,
+        actorUserId: req.auth!.user.id,
+        actorName: req.auth!.user.fullName,
+        actorRole: req.auth!.user.role,
+        action: 'totp_setup_initiated',
+        moduleKey: 'security',
+        targetId: req.auth!.user.id,
+        summary: `Generated pending TOTP authenticator secret for ${req.auth!.user.email}`,
+        ipAddress: getClientIp(req),
+      });
+
+      res.json({
+        secret,
+        otpauthUri: buildOtpAuthUri({
+          secret,
+          email: req.auth!.user.email,
+          issuer: 'CipherSuite',
+        }),
+      });
+    }
+  );
+
+  app.post(
+    '/api/auth/totp/verify',
+    requireAuth,
+    requireAdmin,
+    requireFreshSession(10 * 60_000, 'Please sign in again before verifying authenticator settings.'),
+    (req, res) => {
+      const code = String(req.body?.code ?? '').trim();
+      const row = db
+        .prepare(
+          'SELECT totp_pending_secret_encrypted, totp_secret_encrypted, totp_last_used_step FROM users WHERE id = ? AND company_id = ?'
+        )
+        .get(req.auth!.user.id, req.auth!.company.id) as
+        | {
+            totp_pending_secret_encrypted?: string;
+            totp_secret_encrypted?: string;
+            totp_last_used_step?: number;
+          }
+        | undefined;
+      const encryptedSecret = row?.totp_pending_secret_encrypted || row?.totp_secret_encrypted;
+      if (!encryptedSecret) {
+        res.status(400).json({ error: 'Run TOTP setup before verifying a code.' });
+        return;
+      }
+      const secret = decryptTotpSecret(encryptedSecret);
+      const stepCheck = verifyAndConsumeTotpStep(
+        secret,
+        code,
+        Number(row?.totp_last_used_step ?? 0)
+      );
+      if (!stepCheck.valid) {
+        res.status(400).json({ error: 'Invalid or already used 6-digit authenticator code.' });
+        return;
+      }
+      db.prepare(
+        `UPDATE users
+         SET totp_secret_encrypted = ?, totp_pending_secret_encrypted = '', totp_enabled = 1, totp_last_used_step = ?
+         WHERE id = ? AND company_id = ?`
+      ).run(encryptedSecret, stepCheck.matchedStep, req.auth!.user.id, req.auth!.company.id);
+
+      recordAuditLog(db, {
+        companyId: req.auth!.company.id,
+        actorUserId: req.auth!.user.id,
+        actorName: req.auth!.user.fullName,
+        actorRole: req.auth!.user.role,
+        action: 'totp_enabled',
+        moduleKey: 'security',
+        targetId: req.auth!.user.id,
+        summary: `Enabled authenticator TOTP MFA for ${req.auth!.user.email}`,
+        ipAddress: getClientIp(req),
+      });
+
+      res.json({ ok: true, enabled: true });
+    }
+  );
+
+  app.post(
+    '/api/auth/totp/disable',
+    requireAuth,
+    requireAdmin,
+    requireFreshSession(10 * 60_000, 'Please sign in again before disabling authenticator settings.'),
+    (req, res) => {
+      const code = String(req.body?.code ?? '').trim();
+      const row = db
+        .prepare(
+          'SELECT totp_secret_encrypted, totp_enabled, totp_last_used_step FROM users WHERE id = ? AND company_id = ?'
+        )
+        .get(req.auth!.user.id, req.auth!.company.id) as
+        | { totp_secret_encrypted?: string; totp_enabled?: number; totp_last_used_step?: number }
+        | undefined;
+      if (!row || Number(row.totp_enabled ?? 0) !== 1 || !row.totp_secret_encrypted) {
+        res.status(400).json({ error: 'TOTP is not currently enabled.' });
+        return;
+      }
+      const secret = decryptTotpSecret(row.totp_secret_encrypted);
+      const stepCheck = verifyAndConsumeTotpStep(
+        secret,
+        code,
+        Number(row.totp_last_used_step ?? 0)
+      );
+      if (!stepCheck.valid) {
+        res.status(403).json({ error: 'Valid, unused current TOTP code is required to disable TOTP.' });
+        return;
+      }
+      db.prepare(
+        `UPDATE users
+         SET totp_enabled = 0, totp_secret_encrypted = '', totp_pending_secret_encrypted = '', totp_last_used_step = ?
+         WHERE id = ? AND company_id = ?`
+      ).run(stepCheck.matchedStep, req.auth!.user.id, req.auth!.company.id);
+
+      recordAuditLog(db, {
+        companyId: req.auth!.company.id,
+        actorUserId: req.auth!.user.id,
+        actorName: req.auth!.user.fullName,
+        actorRole: req.auth!.user.role,
+        action: 'totp_disabled',
+        moduleKey: 'security',
+        targetId: req.auth!.user.id,
+        summary: `Disabled authenticator TOTP MFA for ${req.auth!.user.email}`,
+        ipAddress: getClientIp(req),
+      });
+
+      res.json({ ok: true, enabled: false });
+    }
+  );
 
   // =========================================================================
   // --- $0-Middleware OAuth 2.0 (PKCE), WebAuthn Passkeys, & Spam Guard ---
@@ -3174,7 +3491,14 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       res.status(404).json({ error: 'Proof receipt not found in your account.' });
       return;
     }
-    const verified = verifyProofReceipt(receipt, planHash);
+    const companySigningKey = getCompanyPublicSigningKey(db, companyId);
+    const verified =
+      verifyProofReceipt(receipt, planHash) &&
+      (!receipt.policySnapshot ||
+        verifyPolicySnapshot(receipt.policySnapshot, {
+          db,
+          expectedPublicKeyPem: companySigningKey?.publicKeyPem,
+        }));
 
     res.json({ receipt, verified });
   });
@@ -3257,7 +3581,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
     const rawHistory = Array.isArray(body.messages) ? (body.messages as ChatMessage[]) : [];
     const confirmed = Boolean(body.confirmed);
-    const hitlMode = req.body?.hitlMode ?? 'strict';
+    const hitlMode = evidenceFlags.aiReceiptsEnabled ? 'strict' : (req.body?.hitlMode ?? 'strict');
     const preferredEngine = req.body?.preferredEngine ?? 'auto';
 
     const result = await runDeterministicPipeline(
@@ -3281,6 +3605,23 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
     );
 
     if (successfulMutations.length > 0) {
+      const existingSnapshot = successfulMutations
+        .map((m) => m.result.policySnapshot)
+        .find((s): s is NonNullable<typeof s> => Boolean(s));
+      const executionId = createId('exec');
+      const planHash = sha256Hex(prompt);
+      const chatPolicySnapshot = evidenceFlags.aiReceiptsEnabled
+        ? existingSnapshot ??
+          createSignedPolicySnapshot(db, {
+            companyId: req.auth!.company.id,
+            user: req.auth!.user,
+            allowedTools: successfulMutations.map((m) => m.name),
+            maxSteps: Math.max(1, successfulMutations.length),
+            requiresHumanApproval: true,
+          })
+        : undefined;
+
+      const stepTimestamp = new Date().toISOString();
       const stepProofs: StepProof[] = successfulMutations.map((call, idx) => {
         const parts = call.name.split('_');
         const modKey = (parts[0] || 'assistant') as ModuleKey;
@@ -3306,23 +3647,51 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
           afterHash: sha256Hex(canonicalJson(call.result.data ?? call.arguments)),
           diff: [{ op: 'add', path: `/${entityKey}/${targetId}`, newValue: call.result.data ?? call.arguments }],
           durationMs: 45,
+          timestamp: stepTimestamp,
+          ...(chatPolicySnapshot ? { policySnapshotHash: chatPolicySnapshot.snapshotHash } : {}),
         };
       });
 
-      receipt = createAndSealReceipt({
-        executionId: createId('exec'),
-        idempotencyKey: createId('idmp'),
-        status: 'COMPLETED',
-        prompt,
-        companyId: req.auth!.company.id,
-        actorUserId: req.auth!.user.id,
-        actorName: req.auth!.user.fullName,
-        planHash: sha256Hex(prompt),
-        totalDurationMs: 85,
-        stepProofs,
-      });
+      db.exec('SAVEPOINT sp_ai_chat_receipt');
+      try {
+        const chatPolicyExtras = chatPolicySnapshot
+          ? (() => {
+              const proofLinks = recordAiPlanExecutionProofs(db, {
+                companyId: req.auth!.company.id,
+                user: req.auth!.user,
+                planId: executionId,
+                prompt,
+                planHash,
+                status: 'COMPLETED',
+                stepProofs,
+                policySnapshot: chatPolicySnapshot,
+                executionEngine: result.engineUsed,
+              });
+              return { policySnapshot: chatPolicySnapshot, ...proofLinks };
+            })()
+          : {};
 
-      linkReceiptToAuditLog(db, receipt, req.auth!.user.role, getClientIp(req));
+        receipt = createAndSealReceipt({
+          executionId,
+          idempotencyKey: createId('idmp'),
+          status: 'COMPLETED',
+          prompt,
+          companyId: req.auth!.company.id,
+          actorUserId: req.auth!.user.id,
+          actorName: req.auth!.user.fullName,
+          planHash,
+          totalDurationMs: 85,
+          stepProofs,
+          ...chatPolicyExtras,
+        });
+
+        linkReceiptToAuditLog(db, receipt, req.auth!.user.role, getClientIp(req));
+        db.exec('RELEASE sp_ai_chat_receipt');
+      } catch (err) {
+        db.exec('ROLLBACK TO sp_ai_chat_receipt');
+        db.exec('RELEASE sp_ai_chat_receipt');
+        throw err;
+      }
     }
 
     res.json({
@@ -5001,13 +5370,13 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
     const { monthlyBudgetUsd, status, allowedMcpTools, name } = req.body as {
       monthlyBudgetUsd?: number;
-      status?: 'active' | 'paused';
+      status?: 'active' | 'paused' | 'revoked';
       allowedMcpTools?: string[];
       name?: string;
     };
 
-    if (status !== undefined && status !== 'active' && status !== 'paused') {
-      res.status(400).json({ error: "status must be 'active' or 'paused'." });
+    if (status !== undefined && status !== 'active' && status !== 'paused' && status !== 'revoked') {
+      res.status(400).json({ error: "status must be 'active', 'paused', or 'revoked'." });
       return;
     }
 
@@ -5026,6 +5395,40 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       targetId,
       req.auth!.company.id
     );
+
+    if (status !== undefined && status !== existing.status) {
+      recordAuditLog(db, {
+        companyId: req.auth!.company.id,
+        actorUserId: req.auth!.user.id,
+        actorName: req.auth!.user.fullName,
+        actorRole: req.auth!.user.role,
+        action: 'agentes_agent_status_changed',
+        moduleKey: 'agentes',
+        targetId,
+        summary: `Changed agent ${String(existing.name)} status from ${String(existing.status)} to ${status}`,
+        ipAddress: getClientIp(req),
+      });
+
+      if (evidenceFlags.aiReceiptsEnabled) {
+        appendProofEvent(db, {
+          companyId: req.auth!.company.id,
+          eventType: 'ai.agent_status_changed',
+          subjectType: 'ai_agent',
+          subjectId: targetId,
+          actor: {
+            userId: req.auth!.user.id,
+            name: req.auth!.user.fullName,
+            role: req.auth!.user.role,
+          },
+          payload: {
+            agent_id: targetId,
+            agent_name: String(existing.name),
+            next_status: status,
+            previous_status: String(existing.status),
+          },
+        });
+      }
+    }
 
     const updated = db.prepare('SELECT * FROM agentes_agents WHERE id = ?').get(targetId);
     res.json({ ok: true, agent: updated });
@@ -6103,6 +6506,14 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
   registerInvoicingRoutes(app, db, requireAuth, requireManagerOrAdmin, requireModule('finance'));
   registerDekaeMilRoutes(app, db, requireAuth);
+  registerEvidenceRoutes(app, db, {
+    requireAuth,
+    requireManagerOrAdmin,
+    requireCrm: requireModule('crm'),
+    flags: evidenceFlags,
+    consumeRateLimit: (key, maxRequests, windowMs) =>
+      rateLimiter.consume(key, maxRequests, windowMs),
+  });
 
   app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
     if (res.headersSent) { next(err); return; }

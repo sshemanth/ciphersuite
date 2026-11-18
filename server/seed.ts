@@ -3,6 +3,7 @@ import { ALL_MODULE_KEYS } from '../src/config/moduleRegistry';
 import type { IndustryVertical } from '../src/types/bizsuite';
 import { hashPassword } from './db';
 import { seedVerticalWorkspace } from './verticalService';
+import { seedDemoCommitments } from './evidence/commitmentEngine';
 
 export function seedDemoData(db: DatabaseSync): void {
   const existing = db.prepare('SELECT COUNT(*) as count FROM companies').get() as { count: number };
@@ -344,6 +345,8 @@ export function seedDemoData(db: DatabaseSync): void {
   db.prepare(
     'INSERT INTO crm_deals (id, company_id, title, account_name, value, stage, owner_name, close_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
   ).run('deal-nordic-1', secondCompanyId, 'Confidential Cryo Vault Deal', 'Oslo Pharma', 990000, 'Negotiation', 'Astrid Solberg', '2026-12-20');
+
+  seedDemoCommitments(db);
 }
 
 /**
