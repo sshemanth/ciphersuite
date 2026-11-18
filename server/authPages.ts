@@ -95,7 +95,7 @@ export function renderSecurityPage(): string {
 <div class="status-card"><span class="status-badge">Verified</span><strong>Internal assessment</strong><p>Source and configuration review, 18 November 2026.</p></div>
 <div class="status-card"><span class="status-badge">Verified</span><strong>Automated tests</strong><p>Regression coverage across tenant isolation, authentication, proof chains, auditor scoping, AI gates, and BYOK encryption.</p></div>
 <div class="status-card"><span class="status-badge">Verified</span><strong>OWASP ZAP</strong><p>0 failures; informational notices reviewed.</p></div>
-<div class="status-card"><span class="status-badge">Verified</span><strong>TLS</strong><p>A+ grade; TLS 1.2/1.3; HSTS max-age 180 days.</p></div>
+<div class="status-card"><span class="status-badge">Verified</span><strong>TLS</strong><p>A+ grade; TLS 1.2 minimum; HSTS enabled.</p></div>
 <div class="status-card"><span class="status-badge">Verified</span><strong>Backups &amp; ledger</strong><p>Encrypted GCS backups; restore drill and proof-chain integrity checks verified.</p></div>
 </div>
 <h2>Controls in place</h2>
@@ -112,6 +112,6 @@ export function renderSecurityPage(): string {
 <h2>Our commitment</h2>
 <p>Security decisions are documented, tested, and reviewed with every release. CipherSuite does not claim ISO 27001, SOC 2, or full zero-knowledge encryption today; independent penetration testing is planned as the next assurance milestone.</p>
 <p>See <a href="/terms">Terms</a>, <a href="/privacy">Privacy</a>, <a href="/dpa">DPA</a>, <a href="/subprocessors">Subprocessors</a>, and <a href="/data-retention">Retention</a>.</p>`,
-    {kind: 'doc', eyebrow: 'Trust & security', lead: 'CipherSuite is an enterprise CRM with industry solutions for construction and real estate. This page lists the controls and checks implemented and tested today.'}
+    {kind: 'doc', eyebrow: 'Trust & security', lead: 'CipherSuite is a commitment CRM. Every account promise becomes a hash-chained record with attached evidence and signed checkpoints your client or auditor can verify offline. This page lists the controls and checks implemented and tested today.'}
   );
 }
