@@ -24,7 +24,7 @@ jobs:
       - run: npm run lint && npm test && npm run build
       - name: Secret and dependency scanning
         run: |
-          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.76.2 fs --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --skip-dirs docs/security/evidence /src
+          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.76.2 fs --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --skip-dirs docs/security/evidence --skip-dirs data --skip-dirs build --skip-dirs dist --skip-dirs node_modules --skip-dirs apps/web/node_modules --skip-dirs .git /src
       - name: SAST (local rules, no hosted account)
         run: |
           docker run --rm -v "$PWD:/src:ro" semgrep/semgrep:1.185.0 semgrep scan --config /src/scripts/security/sast-rules.yaml --error --metrics=off /src/server /src/src

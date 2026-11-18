@@ -40,3 +40,6 @@ deploy/gcp/terraform/.terraform/
 
 # Local agent state
 .perch/
+
+# Generated external reports
+jev-seo-reports/

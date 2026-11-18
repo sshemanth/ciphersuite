@@ -1,147 +1,146 @@
 <p align="center">
-  <img src="public/favicon.svg" width="64" height="64" alt="CipherSuite Emblem" />
+  <img src="public/favicon.svg" width="64" height="64" alt="CipherSuite" />
 </p>
 
 <h1 align="center">CipherSuite</h1>
 
 <p align="center">
-  <strong>Unified Enterprise Operations &amp; Resource Planning Platform</strong>
+  <strong>Enterprise CRM for customer-driven businesses</strong><br />
+  Accounts, pipeline, service, operations, finance, approvals, and AI assistance on one tenant-scoped record.
 </p>
 
 <p align="center">
-  <a href="https://ciphersuite.software">
-    <img src="https://img.shields.io/badge/Production-ciphersuite.software-0284C7?style=flat-square&logo=googlechrome&logoColor=white" alt="Live Site" />
-  </a>
-  <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 22" />
+  <a href="https://ciphersuite.software"><img src="https://img.shields.io/badge/Live-ciphersuite.software-B45309?style=flat-square&logo=googlechrome&logoColor=white" alt="Live site" /></a>
+  <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 22.13+" />
   <img src="https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19" />
-  <img src="https://img.shields.io/badge/Tailwind-4.x-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind 4" />
-  <img src="https://img.shields.io/badge/License-Apache--2.0-blue?style=flat-square" alt="License" />
+  <img src="https://img.shields.io/badge/Astryx-0.7-111827?style=flat-square" alt="Astryx" />
+  <img src="https://img.shields.io/badge/SQLite-node%3Asqlite-0F172A?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite" />
 </p>
 
 ---
 
-CipherSuite is an enterprise-grade unified operations platform delivering high-integrity **CRM, Financial Governance, Human Capital, Global Logistics, and Autonomous Workflows**. Designed with strict zero-trust tenant isolation, every organization's data remains cryptographically partitioned while providing a unified executive pane of glass.
+CipherSuite is an enterprise CRM for teams that run on relationships and records. It brings accounts, pipeline, customer service, projects, inventory, finance, approvals, and an AI assistant into one tenant-scoped platform. Construction and real estate are optional vertical packs, not the core product.
 
-👉 **Live Platform:** [https://ciphersuite.software](https://ciphersuite.software)
+The application is currently in a private design-partner beta with invite-only signup and email verification.
 
----
+## Product surface
 
-## Visual Architecture
+| Area | Capability |
+| --- | --- |
+| **CRM** | Accounts, contacts, leads, deal stages, activities, and customer history |
+| **Finance** | Quotes, invoices, tax lines, settlements, expenses, and audit history |
+| **People & HR** | Employees, departments, compensation records, and leave requests |
+| **Projects** | Projects, tasks, milestones, timesheets, and delivery tracking |
+| **Inventory** | Products, suppliers, purchase orders, and stock movements |
+| **Support** | Tickets, replies, priority, and SLA tracking |
+| **Recruitment** | Openings, candidates, and hiring handoff to HR |
+| **AI workspace** | Context-grounded assistance and human-approved actions |
+| **Automation** | Event-driven rules and approval workflows |
+| **Vertical packs** | Construction BOQ/RA bills/DPRs/RFIs; real-estate units/bookings/demand letters |
 
-### 1. Enterprise Landing Platform
-![CipherSuite Landing Platform](docs/screenshots/landing.png)
+## Screenshots
 
-### 2. Operational Intelligence & Executive Dashboard
-![Executive Analytics Dashboard](docs/screenshots/dashboard.png)
+| Landing | Dashboard |
+| --- | --- |
+| ![Landing](docs/screenshots/landing.png) | ![Dashboard](docs/screenshots/dashboard.png) |
 
-### 3. CRM & Pipeline Governance
-![CRM & Pipeline Operations](docs/screenshots/crm.png)
+| CRM | Finance |
+| --- | --- |
+| ![CRM](docs/screenshots/crm.png) | ![Finance](docs/screenshots/finance.png) |
 
----
+| AI Workspace | Sign in |
+| --- | --- |
+| ![AI](docs/screenshots/ai.png) | ![Auth](docs/screenshots/auth.png) |
 
-## Core Operational Modules
+## Security model
 
-| Module | Enterprise Capability |
-| :--- | :--- |
-| **Analytics & Telemetry** | Real-time cross-department KPIs, pipeline velocity, capital expenditure, and risk telemetry |
-| **Autonomous Assistant** | Context-grounded executive Q&amp;A operating strictly within permitted tenant data boundaries |
-| **CRM & Commercial Pipeline** | Account tracking, deal stage governance (Lead, Qualified, Proposal, Negotiation, Won) |
-| **Financial Engineering** | Automated invoice calculation (net, tax, total), server-side overdue auditing, and expense tracking |
-| **Human Capital (HR)** | Organizational hierarchy, employee records, compensation bands, and leave governance |
-| **Procurement & Inventory** | SKU management, multi-supplier registries, stock delta audit trails, and automatic low-stock triggers |
-| **Project Orchestration** | Milestone scheduling, task dependencies, owner delegation, and critical-path delivery dates |
-| **Customer Support** | Multi-tier ticketing, priority dispatch, SLA escalation, and full thread history |
-| **Talent Acquisition** | Candidate lifecycle tracking; marking candidates *Hired* automatically provisions HR personnel records |
-| **Workflow Automation** | Event-driven triggers (e.g. *"Deal Won → Initialize Project"*, *"Low Stock → Dispatch Purchase Order"*) |
-| **Governance & Access** | Granular RBAC (`admin`, `manager`, `staff`), department delegation, and immutable audit ledgers |
+- **Tenant isolation:** every business table carries `company_id`; reads, writes, imports, exports, portals, and AI context are scoped to the signed-in company.
+- **Authentication:** scrypt password hashing, hashed session tokens, HttpOnly cookies, Origin checks, passkeys with RP-ID binding, and optional SSO/OAuth.
+- **Email verification:** signup verification and single-use password recovery through a transactional email provider.
+- **Approvals:** role-based gates for finance, imports, agent tools, and AI writes.
+- **Auditability:** hash-chained invoice audit records and attributed approval actions.
+- **Payments:** no card data is stored; settlement requires a server-created intent and provider confirmation.
+- **Operations:** Cloudflare in front of a single hardened GCP VM, IAP-only SSH, least-privilege service accounts, encrypted Litestream backups to GCS, tested restores, and uptime/auth/5xx alerts.
+- **Reporting:** see [SECURITY.md](SECURITY.md) and `/.well-known/security.txt`.
 
----
+The security assessment in [docs/security/ASSESSMENT-2026-11-18.md](docs/security/ASSESSMENT-2026-11-18.md) is an internal baseline, not a substitute for an independent penetration test.
 
-## Security & Architecture
+## Stack
 
-* **Zero-Trust Multi-Tenant Isolation**: Every database table enforces foreign-keyed `company_id` partitions. 100% of SQL queries, mutations, searches, and exports strictly filter by the authenticated tenant.
-* **Cryptographic Password Security**: Passwords use salted 64-byte `scrypt` digests with `crypto.timingSafeEqual` constant-time verification to prevent timing attacks.
-* **Tamper-Proof Sessions**: Session tokens are stored strictly as SHA-256 hashes with 7-day expiration in `HttpOnly; SameSite=Lax; Secure` cookies.
-* **CSRF & Origin Enforcement**: Cross-origin mutations (`POST`, `PUT`, `DELETE`) are verified against `Origin` and `Host` headers.
-* **Spreadsheet Injection Defense**: CSV exports automatically neutralize formula injection (`=`, `+`, `-`, `@`) with safe delimiters.
-* **In-Engine SQLite Performance**: Powered by Node 22's native `DatabaseSync` (`node:sqlite`) with Write-Ahead Logging (`WAL`) for microsecond query response times.
+- Node.js 22.13+ and TypeScript
+- Express API with `node:sqlite` (WAL)
+- React 19, Vite, Tailwind 4
+- Astryx + StyleX design system, industrial steel/amber theme
+- Runtime request validation and `node:test` coverage
+- Caddy, Docker Compose, Cloudflare, GCP, Litestream
 
----
-
-## Quick Start (Development)
-
-Requires **Node.js ≥ 22.13.0**. Check your version with `node -v`.
+## Local development
 
 ```bash
-# Clone the repository
 git clone https://github.com/sshemanth/CipherSuite.git
 cd CipherSuite
-
-# Install dependencies
 npm install
-
-# Start development server with hot-reload
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) and sign in with the pre-seeded enterprise sandbox:
+Open [http://localhost:3000](http://localhost:3000). The development database is seeded with a demo tenant:
 
-* **Email:** `demo@example.com`
-* **Password:** `demo-pass-2468`
+- **Email:** `demo@example.com`
+- **Password:** `demo-pass-2468`
 
----
+Local data lives in `data/` and is never committed.
 
-## Production Deployment
-
-### Option A: Railway (Container & Persistent Storage)
-1. Link your GitHub repository (`sshemanth/CipherSuite`) to [Railway](https://railway.app).
-2. Attach a **Persistent Volume** mounted at `/app/data` to preserve your SQLite database.
-3. Configure your custom domain in Railway Settings.
-
-### Option B: Docker Container
-CipherSuite includes a production-ready multi-stage `Dockerfile`:
-
-```bash
-# Build production image
-docker build -t ciphersuite:latest .
-
-# Run container with persistent data volume
-docker run -d -p 3000:3000 -v $(pwd)/data:/app/data --name ciphersuite ciphersuite:latest
-```
-
----
-
-## Platform Commands
+## Commands
 
 | Command | Action |
-| :--- | :--- |
-| `npm run dev` | Starts local development server with Vite HMR |
-| `npm run build` | Compiles optimized production bundle into `dist/` |
-| `npm start` | Launches Node.js production server (`tsx server.ts --production`) |
-| `npm test` | Runs the automated test suite (security, RBAC, domain services) |
-| `npm run lint` | Runs TypeScript static type checking (`tsc --noEmit`) |
+| --- | --- |
+| `npm run dev` | Start the development server with Vite HMR |
+| `npm run build` | Build the production client |
+| `npm start` | Start the production server |
+| `npm run lint` | Type-check with `tsc --noEmit` |
+| `npm test` | Run the automated suite (security, tenancy, domain, UI utilities) |
 
----
+## Configuration
 
-## Environment Variables
+Copy `.env.example` to `.env` for local development. Production requires:
 
-Copy `.env.example` to `.env` to configure optional integrations:
+- `PUBLIC_ORIGIN`, `DOMAIN`, `ACME_EMAIL`
+- Transactional email: `RESEND_API_KEY` or `BREVO_API_KEY`, plus `EMAIL_FROM`
+- `INVOICE_SIGNING_KEY` and `INVOICE_SIGNING_CERT` (operator-managed)
+- `PLATFORM_SIGNING_KEY_FILE`
+- `ENCRYPTION_KEY`, `AI_SEAL_SECRET`
+- Optional OAuth/SSO and payment-provider credentials
 
-```ini
-PORT=3000
-HOST=0.0.0.0
-NODE_ENV=production
-TRUST_PROXY=1
+Never commit `.env`, signing keys, provider secrets, Terraform state, or generated data. Required production secrets are loaded from GCP Secret Manager.
 
-# Optional AI Integration (OpenAI, Groq, Ollama)
-AI_BASE_URL=https://api.openai.com/v1
-AI_MODEL=gpt-4o-mini
-AI_API_KEY=your_key_here
+## Production deployment
+
+The supported deployment is a single hardened GCP VM behind Cloudflare:
+
+1. Provision with [deploy/gcp/terraform](deploy/gcp/terraform).
+2. Set DNS to the static IP and enable Cloudflare proxy/WAF.
+3. Add secrets to Secret Manager.
+4. Run `deploy/gcp/scripts/harden-host.sh`, `render-env.sh`, and `deploy.sh`.
+5. Verify `https://<domain>/healthz` and run `verify-backup.sh`.
+
+See [deploy/gcp/README.md](deploy/gcp/README.md) for the complete runbook, migration notes, and the private Hyperswitch network setup. Backup, restore, incident, key-rotation, and go-live procedures are in [docs/operations](docs/operations).
+
+## Repository layout
+
+```
+server/        Express API, SQLite schema, auth, domain services, security
+src/           React application and Astryx industrial theme
+ai/            AI orchestration and tool registry
+services/      Sandbox, orchestrator, and graph services
+deploy/gcp/    Terraform, hardened Compose, Caddy, Litestream, runbooks
+docs/          Operations, legal drafts, security assessment, screenshots
+public/        Static assets and security.txt
 ```
 
----
+## Status
 
-## License
-
-Licensed under the [Apache License, Version 2.0](LICENSE).
+- Private beta, invite-only signup, email verification enabled.
+- Independent penetration test and counsel review of the legal drafts are outstanding.
+- Google/Microsoft OAuth parity in the redesigned auth screen is the next UI item.
+- The signed-in shell and remaining legacy screens are being migrated from Tailwind primitives to Astryx components.
