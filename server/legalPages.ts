@@ -47,7 +47,7 @@ ${body}
 </main>
 <footer class="site-footer"><div class="site-footer-inner">
 <span>CipherSuite</span>
-<span><a href="/security">Security</a> · <a href="/subprocessors">Subprocessors</a> · <a href="/.well-known/security.txt">security.txt</a></span>
+<span><a href="/security">Security</a> · <a href="/subprocessors">Subprocessors</a></span>
 </div></footer>
 </body>
 </html>`;

@@ -1,6 +1,5 @@
 import {
   ArrowRight,
-  Building2,
   CheckCircle2,
   Mail,
   Phone,
@@ -194,9 +193,7 @@ export function ContactPaymentModal({
             <div>
               <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
                 <span>Enterprise Consultation &amp; Inquiry</span>
-                <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-[#10B981]/20 text-[#34D399] border border-[#34D399]/30 font-semibold uppercase">
-                  Verified Contact
-                </span>
+
               </h2>
             </div>
           </div>
@@ -249,16 +246,12 @@ export function ContactPaymentModal({
                   <span className="text-[#475467]">Direct Phone:</span>
                   <span className="text-[#0B1220]">{phone}</span>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-[#475467]">Consultation Fee:</span>
-                  <span className="font-bold text-[#15803D]">$0.00 (Complimentary)</span>
-                </div>
               </div>
 
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex items-center gap-2 h-10 px-6 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-xs sm:text-sm font-semibold transition-all shadow-md cursor-pointer"
+                className="inline-flex items-center gap-2 h-10 px-6 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white text-xs sm:text-sm font-semibold transition-all shadow-md cursor-pointer"
               >
                 <span>Done</span>
                 <ArrowRight className="w-4 h-4" />
@@ -282,7 +275,7 @@ export function ContactPaymentModal({
                   <div className="flex items-start gap-3 p-3 rounded-lg bg-[#F7F8FA] border border-[#DCE1E7] text-xs">
                     <Mail className="w-4 h-4 text-[#445E78] shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-semibold text-[#0B1220] block">Direct Executive Email</span>
+                      <span className="font-semibold text-[#0B1220] block">Contact</span>
                       <a
                         href="mailto:contact@ciphersuite.software"
                         className="text-[#445E78] hover:underline font-mono"
@@ -293,19 +286,10 @@ export function ContactPaymentModal({
                   </div>
 
                   <div className="flex items-start gap-3 p-3 rounded-lg bg-[#F7F8FA] border border-[#DCE1E7] text-xs">
-                    <Building2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
-                    <div>
-                      <span className="font-semibold text-[#0B1220] block">Business Headquarters</span>
-                      <span className="text-[#475467] block">Enterprise software engineering &amp; cloud architecture</span>
-                      <span className="text-[#475467] font-mono text-xs">Sydney, New South Wales</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3 p-3 rounded-lg bg-[#F7F8FA] border border-[#DCE1E7] text-xs">
                     <ShieldCheck className="w-4 h-4 text-[#0B1220] shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-semibold text-[#0B1220] block">Verified Confidentiality</span>
-                      <span className="text-[#475467] block">All discussions protected under mutual non-disclosure standards</span>
+                      <span className="font-semibold text-[#0B1220] block">Confidentiality</span>
+                      <span className="text-[#475467] block">All discussions are handled under mutual non-disclosure standards</span>
                     </div>
                   </div>
 
@@ -491,7 +475,7 @@ export function ContactPaymentModal({
                     <button
                       type="submit"
                       disabled={loading || Object.keys(fieldErrors).length > 0}
-                      className="w-full h-11 rounded-lg bg-[#0B1220] hover:bg-[#92400E] disabled:opacity-50 text-white text-sm font-semibold transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full h-11 rounded-lg bg-[#B45309] hover:bg-[#92400E] disabled:opacity-50 text-white text-sm font-semibold transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer"
                     >
                       {loading ? (
                         <span>Validating &amp; Submitting Request…</span>
@@ -503,7 +487,7 @@ export function ContactPaymentModal({
                       )}
                     </button>
                     <p className="text-center font-mono text-xs text-[#475467] mt-2">
-                      Verified Enterprise Contact • Direct Architect Follow-Up
+                      Enterprise inquiry • Direct architect follow-up
                     </p>
                   </div>
                 </form>

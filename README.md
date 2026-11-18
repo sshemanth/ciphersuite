@@ -62,7 +62,7 @@ The application is currently in a private design-partner beta with invite-only s
 - **Auditability:** hash-chained invoice audit records and attributed approval actions.
 - **Payments:** no card data is stored; settlement requires a server-created intent and provider confirmation.
 - **Operations:** Cloudflare in front of a single hardened GCP VM, IAP-only SSH, least-privilege service accounts, encrypted Litestream backups to GCS, tested restores, and uptime/auth/5xx alerts.
-- **Reporting:** see [SECURITY.md](SECURITY.md) and `/.well-known/security.txt`.
+- **Reporting:** see [SECURITY.md](SECURITY.md).
 
 The security assessment in [docs/security/ASSESSMENT-2026-11-18.md](docs/security/ASSESSMENT-2026-11-18.md) is an internal baseline, not a substitute for an independent penetration test.
 
@@ -135,7 +135,7 @@ ai/            AI orchestration and tool registry
 services/      Sandbox, orchestrator, and graph services
 deploy/gcp/    Terraform, hardened Compose, Caddy, Litestream, runbooks
 docs/          Operations, legal drafts, security assessment, screenshots
-public/        Static assets and security.txt
+public/        Static assets
 ```
 
 ## Status

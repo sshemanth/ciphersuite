@@ -441,20 +441,7 @@ export function SecurityCentre() {
               </p>
             </div>
 
-            <div className="space-y-2 rounded-xl bg-white/5 p-5 border border-white/10">
-              <h3 className="font-bold text-slate-900 text-base">RFC 9116 Security Metadata</h3>
-              <p className="leading-relaxed">
-                CipherSuite maintains standard RFC 9116 machine-readable disclosure instructions available publicly at{' '}
-                <a
-                  href="/.well-known/security.txt"
-                  className="inline-flex items-center gap-1 font-mono font-semibold text-teal-300 underline underline-offset-4 hover:text-slate-900"
-                >
-                  /.well-known/security.txt
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-                .
-              </p>
-            </div>
+
           </div>
 
           <div className="pt-2 flex flex-wrap items-center gap-4">
