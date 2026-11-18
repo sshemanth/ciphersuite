@@ -30,3 +30,13 @@ secrets.decrypted.*
 **/.next/
 **/tsconfig.tsbuildinfo
 graphify-out/cache/
+
+# Production deployment secrets and Terraform state
+deploy/gcp/.env.production
+deploy/gcp/secrets/
+deploy/gcp/terraform/*.tfstate
+deploy/gcp/terraform/*.tfstate.*
+deploy/gcp/terraform/.terraform/
+
+# Local agent state
+.perch/
