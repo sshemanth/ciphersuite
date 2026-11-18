@@ -25,6 +25,7 @@ async function startServer() {
   if (process.env.NODE_ENV !== 'production') seedDemoData(db);
 
   const app = createApp(db);
+  app.locals.spaFrontend = true;
   const httpServer = http.createServer(app);
   const isProd = process.env.NODE_ENV === 'production';
 

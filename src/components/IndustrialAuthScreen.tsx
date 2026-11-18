@@ -1,11 +1,14 @@
 import {type FormEvent, useEffect, useState} from 'react';
-import {ArrowLeft, ArrowRight, KeyRound, LockKeyhole, MailCheck} from 'lucide-react';
+import {ArrowLeft, ArrowRight, Copy, Download, KeyRound, LockKeyhole, MailCheck} from 'lucide-react';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
+import {CheckboxInput} from '@astryxdesign/core/CheckboxInput';
+import {CodeBlock} from '@astryxdesign/core/CodeBlock';
 import {Divider} from '@astryxdesign/core/Divider';
 import {Grid} from '@astryxdesign/core/Grid';
 import {HStack} from '@astryxdesign/core/HStack';
+import {Icon} from '@astryxdesign/core/Icon';
 import {Layout} from '@astryxdesign/core/Layout';
 import {Section} from '@astryxdesign/core/Section';
 import {Selector} from '@astryxdesign/core/Selector';
@@ -15,7 +18,23 @@ import {VStack} from '@astryxdesign/core/VStack';
 import {CipherLogo} from './CipherLogo';
 import type {Company, UserProfile} from '../types/bizsuite';
 import {ApiClientError, apiRequest} from '../utils/apiClient';
+import {storeProofPin} from '../utils/proofPin';
 import {authenticateBrowserPasskey, type WebAuthnLoginOptions} from '../utils/webauthn';
+
+interface ProofSigningKeySummary {
+  keyId: string;
+  algorithm: string;
+  publicKeyPem: string;
+  keyFingerprint: string;
+}
+
+interface SignupResponsePayload {
+  user: UserProfile;
+  company: Company;
+  unreadNotifications: number;
+  verificationRequired?: boolean;
+  proofSigningKey?: ProofSigningKeySummary;
+}
 
 interface AuthScreenProps {
   initialMode?: 'login' | 'signup';
@@ -80,6 +99,9 @@ export function IndustrialAuthScreen({
     () => new URLSearchParams(window.location.search).get('invite') ?? ''
   );
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [pendingProofKeyStep, setPendingProofKeyStep] = useState<SignupResponsePayload | null>(null);
+  const [confirmedKeySaved, setConfirmedKeySaved] = useState(false);
+  const [keyCopyNotice, setKeyCopyNotice] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -158,12 +180,7 @@ export function IndustrialAuthScreen({
         return;
       }
 
-      const data = await apiRequest<{
-        user: UserProfile;
-        company: Company;
-        unreadNotifications: number;
-        verificationRequired?: boolean;
-      }>('/api/auth/signup', {
+      const data = await apiRequest<SignupResponsePayload>('/api/auth/signup', {
         method: 'POST',
         body: JSON.stringify({
           companyName: companyName.trim(),
@@ -180,6 +197,13 @@ export function IndustrialAuthScreen({
           inviteCode: inviteCode.trim() || undefined,
         }),
       });
+
+      if (data.proofSigningKey) {
+        setConfirmedKeySaved(false);
+        setKeyCopyNotice(null);
+        setPendingProofKeyStep(data);
+        return;
+      }
 
       if (data.verificationRequired) {
         setPendingEmail(email.trim());
@@ -242,6 +266,108 @@ export function IndustrialAuthScreen({
       setSubmitting(false);
     }
   };
+
+  const finishProofKeyStep = (pinKey: boolean) => {
+    if (!pendingProofKeyStep) return;
+    const payload = pendingProofKeyStep;
+    if (pinKey && payload.proofSigningKey?.keyFingerprint) {
+      storeProofPin(payload.company.id, payload.proofSigningKey.keyFingerprint);
+    }
+    setPendingProofKeyStep(null);
+    if (payload.verificationRequired) {
+      setPendingEmail(payload.user.email || email.trim());
+      return;
+    }
+    completeAuth({
+      user: payload.user,
+      company: payload.company,
+      unreadNotifications: payload.unreadNotifications,
+    });
+  };
+
+  if (pendingProofKeyStep?.proofSigningKey) {
+    const signingKey = pendingProofKeyStep.proofSigningKey;
+    return (
+      <Layout contentWidth={640} height="auto" padding={6}>
+        <Section variant="section" padding={6}>
+          <VStack gap={4}>
+            <HStack gap={2} align="center">
+              <Icon icon={KeyRound} size="sm" />
+              <Heading level={2}>Save your proof key</Heading>
+              <Badge label={signingKey.algorithm} variant="neutral" />
+            </HStack>
+            <Text type="body">
+              Every customer commitment, approval, and AI receipt for{' '}
+              <strong>{pendingProofKeyStep.company.name}</strong> is sealed with this Ed25519
+              signing key. Save the fingerprint outside CipherSuite before pinning it in this
+              browser so offline verification can detect key substitution.
+            </Text>
+            <CodeBlock
+              title="Tenant Ed25519 key fingerprint (SHA-256)"
+              language="text"
+              hasCopyButton
+              code={signingKey.keyFingerprint}
+            />
+            <CodeBlock
+              title="Public key (PEM)"
+              language="text"
+              isWrapped
+              hasCopyButton
+              code={signingKey.publicKeyPem}
+            />
+            <HStack gap={2} wrap="wrap">
+              <Button
+                label="Copy fingerprint"
+                variant="secondary"
+                size="sm"
+                icon={<Icon icon={Copy} size="sm" />}
+                onClick={() => {
+                  void navigator.clipboard?.writeText(signingKey.keyFingerprint);
+                  setKeyCopyNotice('Fingerprint copied to clipboard.');
+                }}
+              />
+              <Button
+                label="Download public key"
+                variant="secondary"
+                size="sm"
+                icon={<Icon icon={Download} size="sm" />}
+                onClick={() => {
+                  const blob = new Blob([signingKey.publicKeyPem], {
+                    type: 'application/x-pem-file',
+                  });
+                  const url = URL.createObjectURL(blob);
+                  const link = document.createElement('a');
+                  link.href = url;
+                  link.download = `ciphersuite-proof-public-key-${pendingProofKeyStep.company.id}.pem`;
+                  link.click();
+                  URL.revokeObjectURL(url);
+                }}
+              />
+            </HStack>
+            {keyCopyNotice && <Text type="supporting">{keyCopyNotice}</Text>}
+            <CheckboxInput
+              label="I have stored this fingerprint outside CipherSuite"
+              value={confirmedKeySaved}
+              onChange={setConfirmedKeySaved}
+            />
+            <HStack gap={2} justify="end" wrap="wrap">
+              <Button
+                label="Skip without pinning"
+                variant="ghost"
+                onClick={() => finishProofKeyStep(false)}
+              />
+              <Button
+                label="Pin key & continue"
+                variant="primary"
+                isDisabled={!confirmedKeySaved}
+                onClick={() => finishProofKeyStep(true)}
+              />
+            </HStack>
+          </VStack>
+        </Section>
+      </Layout>
+    );
+  }
 
   if (pendingEmail) {
     return (

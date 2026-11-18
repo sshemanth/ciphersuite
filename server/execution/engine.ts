@@ -15,6 +15,11 @@ import { ensureProofImmutability } from './securitySchema';
 import { resolveStep } from './parser';
 import { PolicyGateError, validatePlanPolicy } from './policyGate';
 import { createAndSealReceipt, generateStepProof, linkReceiptToAuditLog } from './proofGenerator';
+import {
+  createSignedPolicySnapshot,
+  isAiReceiptsEnabled,
+  recordAiPlanExecutionProofs,
+} from '../evidence/aiAccountability';
 
 export class IdempotencyError extends Error {
   public statusCode: number;
@@ -174,6 +179,16 @@ function executePlanInternal(
 
   db.exec('SAVEPOINT ai_business_changes');
 
+  const preExecutionPolicySnapshot = isAiReceiptsEnabled()
+    ? createSignedPolicySnapshot(db, {
+        companyId,
+        user,
+        allowedTools: plan.steps.map((s) => `${s.moduleKey}.${s.entityKey}.${s.action}`),
+        maxSteps: Math.max(1, plan.steps.length),
+        requiresHumanApproval: true,
+      })
+    : undefined;
+
   const stepOutputs = new Map<string, Record<string, unknown>>();
   const completedStepProofs: StepProof[] = [];
   const compensatingActions: CompensatingAction[] = [];
@@ -184,6 +199,7 @@ function executePlanInternal(
 
   for (const rawStep of plan.steps) {
     const stepStart = Date.now();
+    const stepTimestamp = new Date().toISOString();
     const step = resolveStep(rawStep, stepOutputs);
     validatePlanPolicy(db, companyId, user, { ...plan, steps: [step] });
     const tableName = getEntityTableName(step.moduleKey, step.entityKey)!;
@@ -440,6 +456,8 @@ function executePlanInternal(
         beforeState,
         afterState,
         durationMs: Date.now() - stepStart,
+        timestamp: stepTimestamp,
+        policySnapshotHash: preExecutionPolicySnapshot?.snapshotHash,
       });
 
       completedStepProofs.push(proof);
@@ -468,6 +486,22 @@ function executePlanInternal(
       'UPDATE ai_execution_plans SET status = ?, error_message = ?, completed_at = ? WHERE id = ?'
     ).run('ROLLED_BACK', failureReason, completedAt, plan.id);
 
+    const rollbackPolicyExtras = preExecutionPolicySnapshot
+      ? (() => {
+          const proofLinks = recordAiPlanExecutionProofs(db, {
+            companyId,
+            user,
+            planId: plan.id,
+            prompt: plan.prompt,
+            planHash,
+            status: 'ROLLED_BACK',
+            stepProofs: completedStepProofs,
+            policySnapshot: preExecutionPolicySnapshot,
+          });
+          return { policySnapshot: preExecutionPolicySnapshot, ...proofLinks };
+        })()
+      : {};
+
     // Create and seal proof receipt for rollback
     const rollbackReceipt = createAndSealReceipt({
       executionId: plan.id,
@@ -486,6 +520,7 @@ function executePlanInternal(
         revertedStepsCount: compensatingActions.length,
         reason: failureReason,
       },
+      ...rollbackPolicyExtras,
     });
 
     // Persist proof receipt
@@ -521,60 +556,82 @@ function executePlanInternal(
     };
   }
 
-  db.exec('RELEASE ai_business_changes');
-
-  // Success path: All steps completed
+  // Success path: All steps completed; keep business changes savepoint open until proofs & receipts commit.
   const completedAt = new Date().toISOString();
-  db.prepare('UPDATE ai_execution_plans SET status = ?, completed_at = ? WHERE id = ?').run(
-    'COMPLETED',
-    completedAt,
-    plan.id
-  );
+  try {
+    db.prepare('UPDATE ai_execution_plans SET status = ?, completed_at = ? WHERE id = ?').run(
+      'COMPLETED',
+      completedAt,
+      plan.id
+    );
 
-  const proofReceipt = createAndSealReceipt({
-    executionId: plan.id,
-    idempotencyKey: plan.idempotencyKey,
-    status: 'COMPLETED',
-    prompt: plan.prompt,
-    companyId,
-    actorUserId: user.id,
-    actorName: user.fullName,
-    planHash,
-    context: plan.context,
-    totalDurationMs: Date.now() - startTime,
-    stepProofs: completedStepProofs,
-  });
+    const completedPolicyExtras = preExecutionPolicySnapshot
+      ? (() => {
+          const proofLinks = recordAiPlanExecutionProofs(db, {
+            companyId,
+            user,
+            planId: plan.id,
+            prompt: plan.prompt,
+            planHash,
+            status: 'COMPLETED',
+            stepProofs: completedStepProofs,
+            policySnapshot: preExecutionPolicySnapshot,
+          });
+          return { policySnapshot: preExecutionPolicySnapshot, ...proofLinks };
+        })()
+      : {};
 
-  // Persist proof receipt
-  db.prepare(
-    `INSERT INTO ai_proof_receipts
-      (id, execution_id, company_id, actor_user_id, idempotency_key, status, prompt, merkle_root, verification_seal, receipt_json, created_at)
-     VALUES (?, ?, ?, ?, ?, 'COMPLETED', ?, ?, ?, ?, ?)`
-  ).run(
-    proofReceipt.receiptId,
-    plan.id,
-    companyId,
-    user.id,
-    plan.idempotencyKey,
-    plan.prompt,
-    proofReceipt.merkleStateRoot,
-    proofReceipt.verificationSeal,
-    JSON.stringify(proofReceipt),
-    completedAt
-  );
+    const proofReceipt = createAndSealReceipt({
+      executionId: plan.id,
+      idempotencyKey: plan.idempotencyKey,
+      status: 'COMPLETED',
+      prompt: plan.prompt,
+      companyId,
+      actorUserId: user.id,
+      actorName: user.fullName,
+      planHash,
+      context: plan.context,
+      totalDurationMs: Date.now() - startTime,
+      stepProofs: completedStepProofs,
+      ...completedPolicyExtras,
+    });
 
-  // Update idempotency record to COMPLETED
-  db.prepare(
-    'UPDATE ai_idempotency_records SET status = ?, receipt_id = ? WHERE company_id = ? AND idempotency_key = ?'
-  ).run('COMPLETED', proofReceipt.receiptId, companyId, plan.idempotencyKey);
+    // Persist proof receipt
+    db.prepare(
+      `INSERT INTO ai_proof_receipts
+        (id, execution_id, company_id, actor_user_id, idempotency_key, status, prompt, merkle_root, verification_seal, receipt_json, created_at)
+       VALUES (?, ?, ?, ?, ?, 'COMPLETED', ?, ?, ?, ?, ?)`
+    ).run(
+      proofReceipt.receiptId,
+      plan.id,
+      companyId,
+      user.id,
+      plan.idempotencyKey,
+      plan.prompt,
+      proofReceipt.merkleStateRoot,
+      proofReceipt.verificationSeal,
+      JSON.stringify(proofReceipt),
+      completedAt
+    );
 
-  // Link into central audit log
-  linkReceiptToAuditLog(db, proofReceipt, user.role, options.ipAddress);
+    // Update idempotency record to COMPLETED
+    db.prepare(
+      'UPDATE ai_idempotency_records SET status = ?, receipt_id = ? WHERE company_id = ? AND idempotency_key = ?'
+    ).run('COMPLETED', proofReceipt.receiptId, companyId, plan.idempotencyKey);
 
-  return {
-    receipt: proofReceipt,
-    success: true,
-  };
+    // Link into central audit log
+    linkReceiptToAuditLog(db, proofReceipt, user.role, options.ipAddress);
+
+    db.exec('RELEASE ai_business_changes');
+    return {
+      receipt: proofReceipt,
+      success: true,
+    };
+  } catch (commitErr) {
+    db.exec('ROLLBACK TO ai_business_changes');
+    db.exec('RELEASE ai_business_changes');
+    throw commitErr;
+  }
 }
 
 

@@ -1,7 +1,10 @@
 import { DatabaseSync } from 'node:sqlite';
 import { performance } from 'node:perf_hooks';
 import type { ModuleKey, UserProfile, UserRole } from '../src/types/bizsuite';
+import type { PolicySnapshot } from '../src/types/execution';
 import { createId } from '../server/db';
+import { createSignedPolicySnapshot, isAiReceiptsEnabled } from '../server/evidence/aiAccountability';
+import { appendProofEvent, canonicalJson, sha256Hex } from '../server/evidence/proofEngine';
 import { formatCurrency } from '../src/utils/format';
 import {
   ChatMessage,
@@ -50,6 +53,8 @@ export interface DeterministicPipelineResponse {
       error?: string;
       requires_confirmation?: boolean;
       impact_summary?: string;
+      proofEventId?: string;
+      policySnapshot?: PolicySnapshot;
     };
   }>;
   available_tools_count: number;
@@ -1309,37 +1314,86 @@ function executeDeterministicAction(
     const id = createId('unit');
     const now = new Date().toISOString();
 
-    db.prepare(
-      `INSERT INTO re_units (
-        id, company_id, project_name, tower_name, floor_number, unit_number,
-        unit_type, carpet_area_sqft, base_price, status, created_at
-      ) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, 'Available', ?)`
-    ).run(
-      id,
-      companyId,
-      String(args.project_name || 'Standard Project'),
-      String(args.tower_name || 'Tower A'),
-      String(args.unit_number),
-      String(args.unit_type || '3BHK'),
-      Number(args.carpet_area_sqft || 1200),
-      Number(args.base_price || 0),
-      now
-    );
+    db.exec('SAVEPOINT sp_det_write');
+    try {
+      const snapshot = isAiReceiptsEnabled()
+        ? createSignedPolicySnapshot(db, {
+            companyId,
+            user,
+            allowedTools: ['re_create_unit'],
+            maxSteps: 1,
+            requiresHumanApproval: true,
+          })
+        : undefined;
 
-    const answer =
-      `✅ **Real Estate Unit Created Successfully!**\n` +
-      `• **Unit #:** ${args.unit_number} (${args.tower_name} · ${args.project_name})\n` +
-      `• **Type:** ${args.unit_type}\n` +
-      `• **Carpet Area:** ${args.carpet_area_sqft} sqft\n` +
-      `• **Base Price:** ${formatCurrency(Number(args.base_price || 0), false, currency)}\n` +
-      `• **Status:** Available\n` +
-      `• **Record ID:** \`${id}\``;
+      db.prepare(
+        `INSERT INTO re_units (
+          id, company_id, project_name, tower_name, floor_number, unit_number,
+          unit_type, carpet_area_sqft, base_price, status, created_at
+        ) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, 'Available', ?)`
+      ).run(
+        id,
+        companyId,
+        String(args.project_name || 'Standard Project'),
+        String(args.tower_name || 'Tower A'),
+        String(args.unit_number),
+        String(args.unit_type || '3BHK'),
+        Number(args.carpet_area_sqft || 1200),
+        Number(args.base_price || 0),
+        now
+      );
 
-    return {
-      success: true,
-      answer,
-      rawResult: { success: true, tool_name: match.toolName, data: { id, ...args } },
-    };
+      let proofEventId: string | undefined;
+      if (snapshot) {
+        const evt = appendProofEvent(db, {
+          companyId,
+          eventType: 'ai.tool_executed',
+          subjectType: 'ai_tool',
+          subjectId: id,
+          actor: { userId: user.id, name: user.fullName, role: user.role },
+          payload: {
+            action: 'create',
+            entity_key: 're_units',
+            module_key: 'verticals',
+            policy_snapshot_hash: snapshot.snapshotHash,
+            policy_snapshot_id: snapshot.snapshotId,
+            result_hash: sha256Hex(canonicalJson({ id, ...args })),
+            tool_name: 're_create_unit',
+          },
+        });
+        proofEventId = evt.event.id;
+      }
+      db.exec('RELEASE sp_det_write');
+
+      const answer =
+        `✅ **Real Estate Unit Created Successfully!**\n` +
+        `• **Unit #:** ${args.unit_number} (${args.tower_name} · ${args.project_name})\n` +
+        `• **Type:** ${args.unit_type}\n` +
+        `• **Carpet Area:** ${args.carpet_area_sqft} sqft\n` +
+        `• **Base Price:** ${formatCurrency(Number(args.base_price || 0), false, currency)}\n` +
+        `• **Status:** Available\n` +
+        `• **Record ID:** \`${id}\``;
+
+      return {
+        success: true,
+        answer,
+        rawResult: {
+          success: true,
+          tool_name: match.toolName,
+          data: { id, ...args },
+          ...(snapshot ? { policySnapshot: snapshot } : {}),
+          ...(proofEventId ? { proofEventId } : {}),
+        },
+      };
+    } catch (err) {
+      db.exec('ROLLBACK TO sp_det_write');
+      db.exec('RELEASE sp_det_write');
+      return {
+        success: false,
+        answer: `Tool execution failed: ${(err as Error).message}`,
+        rawResult: { success: false, tool_name: match.toolName, error: (err as Error).message },
+      };
+    }
   }
 
   // 3. Construction Read Tools
@@ -1478,37 +1532,86 @@ function executeDeterministicAction(
     const now = new Date().toISOString();
     const today = now.slice(0, 10);
 
-    db.prepare(
-      `INSERT INTO const_dprs (
-        id, company_id, project_name, engineer_user_id, engineer_name,
-        report_date, weather, work_summary, completed_qty, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, 'Clear', ?, ?, ?)`
-    ).run(
-      id,
-      companyId,
-      String(args.project_name || 'Standard Site'),
-      user.id,
-      user.fullName,
-      today,
-      String(args.work_summary || 'Site work execution'),
-      Number(args.completed_qty || 1),
-      now
-    );
+    db.exec('SAVEPOINT sp_det_write');
+    try {
+      const snapshot = isAiReceiptsEnabled()
+        ? createSignedPolicySnapshot(db, {
+            companyId,
+            user,
+            allowedTools: ['const_submit_dpr'],
+            maxSteps: 1,
+            requiresHumanApproval: true,
+          })
+        : undefined;
 
-    const answer =
-      `✅ **Daily Progress Report (DPR) Logged Successfully!**\n` +
-      `• **Project:** ${args.project_name}\n` +
-      `• **Date:** ${today}\n` +
-      `• **Summary:** ${args.work_summary}\n` +
-      `• **Completed Quantity:** ${args.completed_qty}\n` +
-      `• **Engineer:** ${user.fullName}\n` +
-      `• **Record ID:** \`${id}\``;
+      db.prepare(
+        `INSERT INTO const_dprs (
+          id, company_id, project_name, engineer_user_id, engineer_name,
+          report_date, weather, work_summary, completed_qty, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, 'Clear', ?, ?, ?)`
+      ).run(
+        id,
+        companyId,
+        String(args.project_name || 'Standard Site'),
+        user.id,
+        user.fullName,
+        today,
+        String(args.work_summary || 'Site work execution'),
+        Number(args.completed_qty || 1),
+        now
+      );
 
-    return {
-      success: true,
-      answer,
-      rawResult: { success: true, tool_name: match.toolName, data: { id, ...args } },
-    };
+      let proofEventId: string | undefined;
+      if (snapshot) {
+        const evt = appendProofEvent(db, {
+          companyId,
+          eventType: 'ai.tool_executed',
+          subjectType: 'ai_tool',
+          subjectId: id,
+          actor: { userId: user.id, name: user.fullName, role: user.role },
+          payload: {
+            action: 'create',
+            entity_key: 'const_dprs',
+            module_key: 'verticals',
+            policy_snapshot_hash: snapshot.snapshotHash,
+            policy_snapshot_id: snapshot.snapshotId,
+            result_hash: sha256Hex(canonicalJson({ id, ...args })),
+            tool_name: 'const_submit_dpr',
+          },
+        });
+        proofEventId = evt.event.id;
+      }
+      db.exec('RELEASE sp_det_write');
+
+      const answer =
+        `✅ **Daily Progress Report (DPR) Logged Successfully!**\n` +
+        `• **Project:** ${args.project_name}\n` +
+        `• **Date:** ${today}\n` +
+        `• **Summary:** ${args.work_summary}\n` +
+        `• **Completed Quantity:** ${args.completed_qty}\n` +
+        `• **Engineer:** ${user.fullName}\n` +
+        `• **Record ID:** \`${id}\``;
+
+      return {
+        success: true,
+        answer,
+        rawResult: {
+          success: true,
+          tool_name: match.toolName,
+          data: { id, ...args },
+          ...(snapshot ? { policySnapshot: snapshot } : {}),
+          ...(proofEventId ? { proofEventId } : {}),
+        },
+      };
+    } catch (err) {
+      db.exec('ROLLBACK TO sp_det_write');
+      db.exec('RELEASE sp_det_write');
+      return {
+        success: false,
+        answer: `Tool execution failed: ${(err as Error).message}`,
+        rawResult: { success: false, tool_name: match.toolName, error: (err as Error).message },
+      };
+    }
   }
 
   // 4. General ERP Scoped Tools via Orchestrator Execution

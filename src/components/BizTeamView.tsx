@@ -8,10 +8,11 @@ import { BizIntegrationsView } from './BizIntegrationsView';
 
 interface BizTeamViewProps {
   currentUserId: string;
+  companyId?: string;
   onSessionsRevoked?: () => void;
 }
 
-export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewProps) {
+export function BizTeamView({ currentUserId, companyId, onSessionsRevoked }: BizTeamViewProps) {
   const [tab, setTab] = useState<'members' | 'audit' | 'channels' | 'spam' | 'passkeys'>('members');
   const [members, setMembers] = useState<UserProfile[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
@@ -534,7 +535,7 @@ export function BizTeamView({ currentUserId, onSessionsRevoked }: BizTeamViewPro
           )}
         </section>
       ) : (
-        <BizIntegrationsView initialTab={tab} embedded={true} />
+        <BizIntegrationsView initialTab={tab} embedded={true} companyId={companyId} />
       )}
     </div>
   );

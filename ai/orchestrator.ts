@@ -3,8 +3,11 @@ import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ModuleKey, UserProfile, UserRole } from '../src/types/bizsuite';
+import type { PolicySnapshot } from '../src/types/execution';
 import { createId } from '../server/db';
 import { candidateHireAuthorizationError, executeStockMovement, getCompanyAnalytics, hireCandidateToHr } from '../server/domainServices';
+import { createSignedPolicySnapshot, isAiReceiptsEnabled } from '../server/evidence/aiAccountability';
+import { appendProofEvent, canonicalJson, sha256Hex } from '../server/evidence/proofEngine';
 
 export interface ToolMetadata {
   moduleKey: ModuleKey | 'team';
@@ -50,6 +53,8 @@ export interface ToolExecutionResult {
   data?: unknown;
   error?: string;
   impact_summary?: string;
+  proofEventId?: string;
+  policySnapshot?: PolicySnapshot;
 }
 
 export interface OrchestratorResponse {
@@ -255,8 +260,69 @@ export function executeScopedTool(
     };
   }
 
-  // 3. Scoped Database Execution
+  // 3. Atomic Scoped Database Execution + Proof Ledger Emission
+  const isWriteAction = ['create', 'update', 'delete', 'hire', 'movement'].includes(
+    toolDef.metadata.action
+  );
+  db.exec('SAVEPOINT sp_scoped_tool');
   try {
+    const policySnapshot =
+      isWriteAction && isAiReceiptsEnabled()
+        ? createSignedPolicySnapshot(db, {
+            companyId,
+            user,
+            allowedTools: [toolName],
+            maxSteps: 1,
+            requiresHumanApproval: true,
+          })
+        : undefined;
+    const result = runScopedToolQueryOrMutation(db, user, companyId, toolName, rawArgs);
+    if (result.success && isWriteAction && policySnapshot) {
+      const resData = (result.data && typeof result.data === 'object'
+        ? (result.data as Record<string, unknown>)
+        : {}) as Record<string, unknown>;
+      const targetId = String(
+        resData.id ?? resData.deleted_id ?? resData.employeeId ?? resData.user_id ?? rawArgs.id ?? toolName
+      );
+      const evt = appendProofEvent(db, {
+        companyId,
+        eventType: 'ai.tool_executed',
+        subjectType: 'ai_tool',
+        subjectId: targetId,
+        actor: { userId: user.id, name: user.fullName, role: user.role },
+        payload: {
+          action: toolDef.metadata.action,
+          entity_key: toolDef.metadata.entityKey,
+          module_key: toolDef.metadata.moduleKey,
+          policy_snapshot_hash: policySnapshot.snapshotHash,
+          policy_snapshot_id: policySnapshot.snapshotId,
+          result_hash: sha256Hex(canonicalJson(result.data ?? {})),
+          tool_name: toolName,
+        },
+      });
+      result.policySnapshot = policySnapshot;
+      result.proofEventId = evt.event.id;
+    }
+    db.exec('RELEASE sp_scoped_tool');
+    return result;
+  } catch (err) {
+    db.exec('ROLLBACK TO sp_scoped_tool');
+    db.exec('RELEASE sp_scoped_tool');
+    return {
+      success: false,
+      tool_name: toolName,
+      error: (err as Error).message,
+    };
+  }
+}
+
+function runScopedToolQueryOrMutation(
+  db: DatabaseSync,
+  user: UserProfile,
+  companyId: string,
+  toolName: string,
+  rawArgs: Record<string, unknown>
+): ToolExecutionResult {
     switch (toolName) {
       case 'business_get_brief':
         return { success: true, tool_name: toolName, data: getBusinessBrief(db, user, companyId, rawArgs.focus as ModuleKey | undefined) };
@@ -627,13 +693,6 @@ export function executeScopedTool(
       default:
         return { success: false, tool_name: toolName, error: `Handler not implemented for "${toolName}".` };
     }
-  } catch (err) {
-    return {
-      success: false,
-      tool_name: toolName,
-      error: (err as Error).message,
-    };
-  }
 }
 
 interface MlxChatResponse {

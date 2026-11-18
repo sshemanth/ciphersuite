@@ -29,13 +29,15 @@ The application is currently in a private design-partner beta with invite-only s
 | Area | Capability |
 | --- | --- |
 | **CRM** | Accounts, contacts, leads, deal stages, activities, and customer history |
+| **Commitment Ledger** | Evidence-native promises linked to deals, projects, invoices, tickets, and AI runs, sealed with hash chains and Ed25519 Merkle checkpoints |
+| **Verification & Auditor Portal** | Standalone `/verify` WebCrypto verifier, `scripts/verify-proof.mjs` CLI verifier, and time-bound scoped read-only `/auditor/:token` portal |
 | **Finance** | Quotes, invoices, tax lines, settlements, expenses, and audit history |
 | **People & HR** | Employees, departments, compensation records, and leave requests |
 | **Projects** | Projects, tasks, milestones, timesheets, and delivery tracking |
 | **Inventory** | Products, suppliers, purchase orders, and stock movements |
 | **Support** | Tickets, replies, priority, and SLA tracking |
 | **Recruitment** | Openings, candidates, and hiring handoff to HR |
-| **AI workspace** | Context-grounded assistance and human-approved actions |
+| **AI workspace** | Context-grounded assistance, Ed25519-signed policy snapshots, proof receipts, and human-approved writes |
 | **Automation** | Event-driven rules and approval workflows |
 | **Industry solutions** | Construction BOQ/RA bills/DPRs/RFIs; real-estate units/bookings/demand letters |
 
@@ -55,14 +57,15 @@ The application is currently in a private design-partner beta with invite-only s
 
 ## Security model
 
-- **Tenant isolation:** every business table carries `company_id`; reads, writes, imports, exports, portals, and AI context are scoped to the signed-in company.
-- **Authentication:** scrypt password hashing, hashed session tokens, HttpOnly cookies, Origin checks, passkeys with RP-ID binding, and optional SSO/OAuth.
+- **Tenant isolation:** every business table carries `company_id`; reads, writes, imports, exports, portals, auditor grants, and AI context are scoped to the signed-in company.
+- **Authentication:** scrypt password hashing, hashed session tokens, HttpOnly cookies, Origin checks, passkeys with RP-ID binding, optional admin TOTP (RFC 6238), and optional SSO/OAuth.
 - **Email verification:** signup verification and single-use password recovery through a transactional email provider.
-- **Approvals:** role-based gates for finance, imports, agent tools, and AI writes.
-- **Auditability:** hash-chained invoice audit records and attributed approval actions.
+- **Approvals:** role-based gates for finance, imports, agent tools, and AI writes; paused/revoked agents fail closed on queued approvals.
+- **Cryptographic proof ledger:** per-company SHA-256 hash-chained `proof_events`, daily binary Merkle root checkpoints signed with Ed25519, signed AI `PolicySnapshot` records created before execution, offline verification via `/verify` and `scripts/verify-proof.mjs` against a customer-held pin (`ciphersuite.proof.pin.<companyId>` or `--pinned-key`), where `/api/proof/:companyId/public-key` provides key discovery only (never a trust source), and scoped read-only auditor grants (`/auditor#token=...` exchanged for an HttpOnly session cookie, stored only as SHA-256 hashes, with the signing key fingerprint shared via a separate channel and confirmed before browser verification).
+- **Optional BYOK field encryption:** per-tenant WebCrypto (`RSA-OAEP-256` + `AES-256-GCM`) for sensitive promise and summary fields with customer-held private keys, fingerprint-indexed key rotation history, and client-side backfill of pre-existing commitments (selective field encryption; relational metadata remains server-readable).
 - **Payments:** no card data is stored; settlement requires a server-created intent and provider confirmation.
-- **Operations:** Cloudflare in front of a single hardened GCP VM, IAP-only SSH, least-privilege service accounts, encrypted Litestream backups to GCS, tested restores, and uptime/auth/5xx alerts.
-- **Reporting:** see [SECURITY.md](SECURITY.md).
+- **Operations:** Cloudflare in front of a single hardened GCP VM, IAP-only SSH, fail2ban/CrowdSec host protection, least-privilege service accounts, encrypted Litestream backups to GCS, tested restores, break-glass procedures, and uptime/auth/5xx alerts.
+- **Reporting & mapping:** see [SECURITY.md](SECURITY.md) and [docs/security/CONTROL-MAP.md](docs/security/CONTROL-MAP.md).
 
 The security assessment in [docs/security/ASSESSMENT-2026-11-18.md](docs/security/ASSESSMENT-2026-11-18.md) is an internal baseline, not a substitute for an independent penetration test.
 

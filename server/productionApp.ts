@@ -9,6 +9,7 @@ export function createProductionApp(db: DatabaseSync, distDirectory = path.resol
   process.env.NODE_ENV = 'production';
   if (!fs.existsSync(path.join(distDirectory, 'index.html'))) throw new Error('Built frontend is missing');
   const app = createApp(db);
+  app.locals.spaFrontend = true;
   app.use(express.static(distDirectory, {
     setHeaders(res) {
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');

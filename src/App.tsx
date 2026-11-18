@@ -5,6 +5,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { SecurityCentre } from './components/SecurityCentre';
+import { ProofVerifierPage } from './components/ProofVerifierPage';
+import { AuditorPortalView } from './components/AuditorPortalView';
 import { ClientInvoicePortal } from './components/ClientInvoicePortal';
 import { ZeroKnowledgeModularCrmPlatform } from './components/ZeroKnowledgeModularCrmPlatform';
 import { WorkspaceProvider } from './context/WorkspaceContext';
@@ -51,6 +53,8 @@ export default function App() {
   // A public assurance page must not bootstrap a session or redirect signed-in visitors.
   const path = window.location.pathname.replace(/\/$/, '');
   if (path === '/security') return <SecurityCentre />;
+  if (path === '/verify') return <ProofVerifierPage />;
+  if (path === '/auditor') return <AuditorPortalView />;
 
   // Public client invoice portal (tokenized access link)
   if (path.startsWith('/portal/invoice/')) {
@@ -372,12 +376,13 @@ function BusinessApp() {
           )}
 
           {activeView === 'integrations' && (
-            <BizIntegrationsView />
+            <BizIntegrationsView companyId={company.id} />
           )}
 
           {activeView === 'team' && user.role === 'admin' && user.allowedModules.includes('automation') && (
             <BizTeamView
               currentUserId={user.id}
+              companyId={company.id}
               onSessionsRevoked={() => {
                 setSession(null);
                 setAuthInitialMode('login');

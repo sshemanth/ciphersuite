@@ -30,7 +30,7 @@ export function canonicalJson(obj: unknown): string {
     return `[${items.join(',')}]`;
   }
   if (typeof obj === 'object') {
-    const keys = Object.keys(obj as Record<string, unknown>).sort();
+    const keys = Object.keys(obj as Record<string, unknown>).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
     const parts: string[] = [];
     for (const key of keys) {
       const val = (obj as Record<string, unknown>)[key];
