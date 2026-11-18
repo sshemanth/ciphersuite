@@ -779,13 +779,13 @@ export function CommitmentsSection({
       <HStack justify="between" align="center" wrap="wrap" gap={3}>
         <VStack gap={0.5}>
           <HStack gap={2} align="center">
-            <Heading level={2}>Commitments</Heading>
+            <Heading level={2}>Promise ledger</Heading>
             <Badge label={String(counts.total)} variant="neutral" />
           </HStack>
           <Text type="supporting">
             {accountName
-              ? `Customer promises, attached evidence, and deal-to-cash trace for ${accountName}.`
-              : 'Every customer commitment, evidence artifact, and deal-to-cash transition sealed with an offline-verifiable Ed25519 checkpoint.'}
+              ? `Every commitment for ${accountName}, tied to attached evidence as a hash-chained event record, sealed by a signed Ed25519 checkpoint.`
+              : 'Every commitment in one place, tied to the account, deal, project, or invoice — stored as a hash-chained event record, sealed by a signed Ed25519 checkpoint.'}
           </Text>
         </VStack>
         <HStack gap={2} wrap="wrap">

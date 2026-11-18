@@ -26,6 +26,34 @@ export function ProofVerifierPage() {
   const [result, setResult] = useState<BundleVerificationResult | null>(null);
   const [parsedBundle, setParsedBundle] = useState<ProofBundle | null>(null);
   const [verifying, setVerifying] = useState(false);
+  const [sampleLoading, setSampleLoading] = useState(false);
+  const [sampleNotice, setSampleNotice] = useState('');
+
+  const loadSample = async (autoVerify: boolean) => {
+    setSampleLoading(true);
+    setSampleNotice('');
+    try {
+      const res = await fetch('/demo-proof-bundle.json', { cache: 'no-store' });
+      if (!res.ok) throw new Error(`Sample bundle request failed (${res.status}).`);
+      const raw = await res.text();
+      const sample = JSON.parse(raw) as ProofBundle;
+      setBundleJson(raw);
+      setPinnedKeyInput(sample.signingKey.keyFingerprint);
+      setSampleNotice(
+        'Published sample loaded (public/demo-proof-bundle.json). This demo key is published with the sample and is not a customer trust anchor; in a real audit, compare the company fingerprint out of band.'
+      );
+      if (autoVerify) {
+        await runVerify(raw, sample.signingKey.keyFingerprint);
+      } else {
+        setResult(null);
+        setParsedBundle(null);
+      }
+    } catch (err) {
+      setSampleNotice(err instanceof Error ? err.message : 'Unable to load the sample proof.');
+    } finally {
+      setSampleLoading(false);
+    }
+  };
 
   const runVerify = async (raw: string, rawPin: string) => {
     setVerifying(true);
@@ -88,8 +116,9 @@ export function ProofVerifierPage() {
           }
           endContent={
             <Button
-              label="Back to CipherSuite"
+              label="Home"
               variant="secondary"
+              size="sm"
               href="/"
               icon={<Icon icon={ArrowLeft} size="sm" />}
             />
@@ -103,12 +132,45 @@ export function ProofVerifierPage() {
             <Text type="label">Offline cryptographic verification</Text>
             <Heading level={1}>Verify a CipherSuite proof bundle</Heading>
             <Text type="body">
-              Paste a downloaded commitment or company proof bundle JSON below along with your
-              out-of-band pinned tenant signing key fingerprint (or SPKI public key PEM). Browser
-              WebCrypto verifies canonical JSON hashes, SHA-256 event hash chains, Merkle inclusion
-              paths, and Ed25519 checkpoint signatures against that pinned key.
+              Inspect a commitment or company proof bundle locally in your browser. WebCrypto
+              verifies canonical JSON payloads, the SHA-256 hash-chained event record, Merkle
+              inclusion proofs, and Ed25519 signatures on every sealing checkpoint against an
+              out-of-band pinned key fingerprint or SPKI public key PEM.
             </Text>
           </VStack>
+
+          <Card padding={4} elevation="low">
+            <VStack gap={3}>
+              <VStack gap={1}>
+                <Text type="label">Five-minute proof</Text>
+                <Heading level={2}>Try the published sample commitment bundle</Heading>
+                <Text type="supporting">
+                  Load public/demo-proof-bundle.json and verify it locally in one click, or load it
+                  unverified to inspect and edit the JSON before running the check. The sample
+                  signing key is published with the bundle and is not a customer trust anchor; in a
+                  real audit, compare the company's key fingerprint through an independent
+                  out-of-band channel.
+                </Text>
+              </VStack>
+              <HStack gap={2} wrap="wrap">
+                <Button
+                  label={
+                    sampleLoading ? 'Verifying sample proof…' : 'Load and verify sample proof'
+                  }
+                  variant="primary"
+                  isDisabled={sampleLoading || verifying}
+                  icon={<Icon icon={ShieldCheck} size="sm" />}
+                  onClick={() => void loadSample(true)}
+                />
+                <Button
+                  label="Load sample without verifying"
+                  variant="secondary"
+                  isDisabled={sampleLoading || verifying}
+                  onClick={() => void loadSample(false)}
+                />
+              </HStack>
+            </VStack>
+          </Card>
 
           <Card padding={4}>
             <form onSubmit={handleSubmit}>
@@ -129,24 +191,34 @@ export function ProofVerifierPage() {
                   isRequired
                   placeholder='{"bundleVersion":"ciphersuite-proof-bundle-v1",...}'
                 />
-                <HStack gap={2} justify="end">
+                {sampleNotice && <Text type="supporting">{sampleNotice}</Text>}
+                <HStack gap={2} justify="between" wrap="wrap">
                   <Button
-                    label="Clear"
-                    variant="ghost"
-                    onClick={() => {
-                      setBundleJson('');
-                      setPinnedKeyInput('');
-                      setResult(null);
-                      setParsedBundle(null);
-                    }}
+                    label={sampleLoading ? 'Loading sample…' : 'Load sample proof'}
+                    variant="secondary"
+                    isDisabled={sampleLoading || verifying}
+                    onClick={() => void loadSample(false)}
                   />
-                  <Button
-                    type="submit"
-                    label={verifying ? 'Verifying…' : 'Verify proof bundle'}
-                    variant="primary"
-                    isDisabled={verifying || !bundleJson.trim() || !pinnedKeyInput.trim()}
-                    icon={<Icon icon={ShieldCheck} size="sm" />}
-                  />
+                  <HStack gap={2}>
+                    <Button
+                      label="Clear"
+                      variant="ghost"
+                      onClick={() => {
+                        setBundleJson('');
+                        setPinnedKeyInput('');
+                        setResult(null);
+                        setParsedBundle(null);
+                        setSampleNotice('');
+                      }}
+                    />
+                    <Button
+                      type="submit"
+                      label={verifying ? 'Verifying…' : 'Verify proof bundle'}
+                      variant="primary"
+                      isDisabled={verifying || !bundleJson.trim() || !pinnedKeyInput.trim()}
+                      icon={<Icon icon={ShieldCheck} size="sm" />}
+                    />
+                  </HStack>
                 </HStack>
               </VStack>
             </form>
@@ -225,8 +297,13 @@ export function ProofVerifierPage() {
                         <ListItem
                           key={c.id}
                           itemKey={c.id}
-                          label={c.title}
-                          description={`${c.promised_by_name} → ${c.promised_to_name} · Due ${c.due_date} · Status: ${c.status} · Receipt ${c.latest_event_hash.slice(0, 16)}…`}
+                          label={<Text type="label">{c.title}</Text>}
+                          description={
+                            <Text type="supporting">
+                              {c.promised_by_name} → {c.promised_to_name} · Due {c.due_date} ·
+                              Status: {c.status} · Receipt {c.latest_event_hash.slice(0, 16)}…
+                            </Text>
+                          }
                           startContent={<Icon icon={CheckCircle2} size="sm" />}
                         />
                       ))}
@@ -245,8 +322,26 @@ export function ProofVerifierPage() {
                   </VStack>
                 </Card>
               )}
-            </VStack>
+              </VStack>
           )}
+
+          <Card padding={4}>
+            <VStack gap={2}>
+              <Heading level={3}>What verification proves and does not prove</Heading>
+              <Text type="supporting">
+                Verification checks that the exported bundle is internally consistent across
+                canonical JSON payloads, hash-chained event records, Merkle inclusion paths, and
+                Ed25519 checkpoint signatures matching your pinned tenant key fingerprint, and has
+                not changed since the signed checkpoint.
+              </Text>
+              <Text type="supporting">
+                Verification does not prove that a business promise was true or fair, that an
+                actor held a role off-system, or that a record is legally admissible. A
+                commitment-scoped bundle proves completeness for that commitment's events, not
+                every commitment across the company.
+              </Text>
+            </VStack>
+          </Card>
         </VStack>
       </Layout>
     </AppShell>

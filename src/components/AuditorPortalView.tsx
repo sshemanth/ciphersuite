@@ -139,13 +139,15 @@ export function AuditorPortalView() {
       <Layout contentWidth={1024} height="auto" padding={4}>
         <VStack gap={4} paddingBlockEnd={6}>
           <VStack gap={1}>
-            <Text type="label">Read-only external audit inspection</Text>
+            <Text type="label">Client and auditor portal · Scoped read-only proof</Text>
             <Heading level={1}>
               {data ? `${data.company.name} — Scoped Proof Record` : 'Auditor Portal'}
             </Heading>
             <Text type="supporting">
-              Read-only cryptographic access restricted strictly to the granted company, account,
-              commitment, or date range. All auditor views are logged in the tenant audit trail.
+              Scoped, read-only, time-bound access to the granted company, account, commitment, or
+              date window. Confirm the company's out-of-band key fingerprint below to verify this
+              hash-chained event record, sealed by a signed Ed25519 checkpoint, locally in your
+              browser.
             </Text>
           </VStack>
 

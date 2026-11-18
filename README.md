@@ -65,7 +65,7 @@ The application is currently in a private design-partner beta with invite-only s
 - **Optional BYOK field encryption:** per-tenant WebCrypto (`RSA-OAEP-256` + `AES-256-GCM`) for sensitive promise and summary fields with customer-held private keys, fingerprint-indexed key rotation history, and client-side backfill of pre-existing commitments (selective field encryption; relational metadata remains server-readable).
 - **Payments:** no card data is stored; settlement requires a server-created intent and provider confirmation.
 - **Operations:** Cloudflare in front of a single hardened GCP VM, IAP-only SSH, fail2ban/CrowdSec host protection, least-privilege service accounts, encrypted Litestream backups to GCS, tested restores, break-glass procedures, and uptime/auth/5xx alerts.
-- **Reporting & mapping:** see [SECURITY.md](SECURITY.md) and [docs/security/CONTROL-MAP.md](docs/security/CONTROL-MAP.md).
+- **Reporting & mapping:** see [SECURITY.md](SECURITY.md), [docs/security/CONTROL-MAP.md](docs/security/CONTROL-MAP.md), and the [proof bundle verification spec](docs/security/PROOF-BUNDLE-SPEC.md).
 
 The security assessment in [docs/security/ASSESSMENT-2026-11-18.md](docs/security/ASSESSMENT-2026-11-18.md) is an internal baseline, not a substitute for an independent penetration test.
 
