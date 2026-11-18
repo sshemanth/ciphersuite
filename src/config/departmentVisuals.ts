@@ -16,12 +16,12 @@ export const OVERVIEW_VISUALS = {
   stackedBuilding: {
     imagePath: '/assets/departments/Isometric-cutaway-illustration-of-a-smal_67d21c0a.webp',
     imageAlt:
-      'Isometric cutaway illustration of the 6-story company headquarters building with color-coded operating floors',
+      'Isometric cutaway illustration of the 6-story company operations building with color-coded operating floors',
   },
   campusOverview: {
     imagePath: '/assets/departments/assdd_262e88d4.webp',
     imageAlt:
-      'Isometric campus street illustration showing the multi-floor headquarters, retail storefront, and logistics warehouse',
+      'Isometric campus street illustration showing the multi-floor operations centre, retail storefront, and logistics warehouse',
   },
 } as const;
 

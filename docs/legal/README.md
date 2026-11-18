@@ -5,7 +5,7 @@ The customer-facing drafts are rendered from `server/legalPages.ts` at `/terms`,
 ## Before removing the draft banner
 
 - [x] Legal entity name set to **Cipher Suite Solutions**.
-- [ ] Replace `[REGISTERED ADDRESS]`, `[GOVERNING LAW]`, and `[JURISDICTION]` after entity registration.
+- [ ] Replace `[GOVERNING LAW]` and `[JURISDICTION]` after entity registration.
 - [ ] Confirm the contracting entity matches the payment recipient and the privacy controller.
 - [ ] Set the region/location for Google Cloud, Brevo, Zoho, Hyperswitch, the AI provider, and any OAuth provider.
 - [ ] Confirm whether you act as controller or processor for each data category, and whether a DPA is required for your customers.
