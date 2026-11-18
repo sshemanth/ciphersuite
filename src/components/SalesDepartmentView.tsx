@@ -495,7 +495,7 @@ export function SalesDepartmentView() {
               <div className="flex items-center justify-between pb-2 border-b border-emerald-100">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
                   <Lock className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Encrypted fields (Zero-Knowledge)</span>
+                  <span>Encrypted fields</span>
                 </div>
                 <span className="text-xs font-mono text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full font-semibold">
                   • Decrypted in this browser

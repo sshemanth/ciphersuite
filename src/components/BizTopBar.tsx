@@ -282,10 +282,10 @@ export function BizTopBar({
           )}
         </div>
 
-        {/* Zero-Knowledge Vault Status Pill */}
+        {/* Encrypted Vault Status Pill */}
         <div className="hidden lg:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/80 border border-purple-200/50 text-xs font-semibold text-purple-900 shadow-2xs">
           <ShieldCheck className="w-3.5 h-3.5 text-purple-600" />
-          <span className="text-xs">Zero-Knowledge Vault</span>
+          <span className="text-xs">Encrypted Vault</span>
         </div>
 
         {/* Notifications Popover */}
