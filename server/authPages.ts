@@ -66,25 +66,25 @@ export function renderMessagePage(title: string, message: string): string {
 export function renderSecurityPage(): string {
   return shell(
     'Security',
-    `<p>CipherSuite is an enterprise CRM with optional construction and real-estate packs. This page lists only the controls and checks we can support today.</p>
-<h2>Verification status</h2>
-<ul>
-<li>Internal source and configuration assessment completed 18 November 2026.</li>
-<li>Automated regression suite: 228 tests passing, including tenant-isolation and auth checks.</li>
-<li>OWASP ZAP baseline: 0 failures; reviewed informational notices only.</li>
-<li>TLS: A+ with TLS 1.2/1.3; HSTS max-age 180 days.</li>
-<li>Encrypted GCS backups; a restore drill has passed.</li>
-<li>Independent penetration test: not yet completed.</li>
-</ul>
+    `<p class="legal-eyebrow">Trust &amp; security</p>
+<p class="legal-lead">CipherSuite is an enterprise CRM with optional construction and real-estate packs. This page lists only the controls and checks we can support today.</p>
+<div class="status-grid">
+<div class="status-card"><span class="status-badge">Completed</span><strong>Internal assessment</strong><p>Source and configuration review, 18 November 2026.</p></div>
+<div class="status-card"><span class="status-badge">Completed</span><strong>Automated tests</strong><p>228 regression tests, including tenant isolation and authentication.</p></div>
+<div class="status-card"><span class="status-badge">Completed</span><strong>OWASP ZAP</strong><p>0 failures; informational notices reviewed.</p></div>
+<div class="status-card"><span class="status-badge">Completed</span><strong>TLS</strong><p>A+ grade; TLS 1.2/1.3; HSTS max-age 180 days.</p></div>
+<div class="status-card"><span class="status-badge">Completed</span><strong>Backups</strong><p>Encrypted GCS backups; restore drill passed.</p></div>
+<div class="status-card"><span class="status-badge pending">Pending</span><strong>Independent pen test</strong><p>Third-party assessment not yet completed.</p></div>
+</div>
 <h2>Controls in place</h2>
-<ul>
-<li>Every business record is scoped to the signed-in company.</li>
-<li>External stakeholder links are token-scoped, expiring, and revoked when the token or invoice lifecycle ends.</li>
-<li>Administrative and destructive actions require explicit roles.</li>
-<li>AI-assisted writes require human approval and are recorded in an audit trail.</li>
-<li>Passwords use scrypt; sessions are opaque, hashed, and revocable.</li>
-<li>Backups are encrypted at rest and restore-tested.</li>
-</ul>
+<div class="control-grid">
+<div><strong>Tenant isolation</strong><p>Every business record is scoped to the signed-in company.</p></div>
+<div><strong>Stakeholder links</strong><p>Token-scoped, expiring, and revoked when the token or invoice lifecycle ends.</p></div>
+<div><strong>Role gates</strong><p>Administrative and destructive actions require explicit roles.</p></div>
+<div><strong>AI approval</strong><p>AI-assisted writes require human approval and are recorded in an audit trail.</p></div>
+<div><strong>Sessions</strong><p>Passwords use scrypt; sessions are opaque, hashed, and revocable.</p></div>
+<div><strong>Backups</strong><p>Encrypted at rest and restore-tested.</p></div>
+</div>
 <h2>Report a vulnerability</h2>
 <p>Email <a href="mailto:contact@ciphersuite.software">contact@ciphersuite.software</a> with a subject beginning <strong>CipherSuite security disclosure</strong>. Use your own test accounts and synthetic data. Do not access other customers' records, run denial-of-service tests, or publish exploit details before a fix is available.</p>
 <h2>Claims</h2>
