@@ -1,0 +1,118 @@
+{
+  "name": "dealx",
+  "like": "neutral",
+  "mode": "both",
+  "settings": [
+    {
+      "thing": "accent",
+      "value": "#0B5CAB",
+      "source": "dial"
+    },
+    {
+      "thing": "neutral",
+      "value": "#5B6B82",
+      "source": "dial"
+    },
+    {
+      "thing": "success",
+      "value": "#0F766E",
+      "source": "dial"
+    },
+    {
+      "thing": "warning",
+      "value": "#B45309",
+      "source": "dial"
+    },
+    {
+      "thing": "info",
+      "value": "#14B8E6",
+      "source": "dial"
+    },
+    {
+      "thing": "font",
+      "value": "inter",
+      "source": "dial",
+      "on": "body"
+    },
+    {
+      "thing": "font",
+      "value": "\"Plus Jakarta Sans\", \"Inter\", system-ui, sans-serif",
+      "source": "dial",
+      "on": "heading"
+    },
+    {
+      "thing": "font",
+      "value": "jetbrains-mono",
+      "source": "dial",
+      "on": "code"
+    },
+    {
+      "thing": "headings",
+      "value": "bold",
+      "source": "dial",
+      "axis": "weight"
+    },
+    {
+      "thing": "headings",
+      "value": "tight",
+      "source": "dial",
+      "axis": "tracking"
+    },
+    {
+      "thing": "--color-background-body",
+      "value": "#F5F7FA",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "--color-text-primary",
+      "value": "#0B1F3A",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "--color-text-secondary",
+      "value": "#5B6B82",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "--color-border",
+      "value": "#DDE4ED",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "--color-background-muted",
+      "value": "#EAF4FB",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "--color-accent-muted",
+      "value": "#EAF4FB",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "--radius-element",
+      "value": "10px",
+      "source": "token"
+    },
+    {
+      "thing": "--radius-container",
+      "value": "16px",
+      "source": "token"
+    },
+    {
+      "thing": "background",
+      "value": "linear-gradient(135deg, #0A2857 0%, #0B5CAB 55%, #14B8E6 100%)",
+      "source": "property",
+      "on": "button",
+      "when": "variant:primary",
+      "state": "hover"
+    }
+  ],
+  "lifted": [],
+  "palette": "13835ad443fcfe5002e33c34d7106ce60d4f64d70bc0359c15ef0f1188da718a"
+}
