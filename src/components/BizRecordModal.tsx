@@ -235,7 +235,7 @@ export function BizRecordModal({
                     type="button"
                     onClick={handleAutoFill}
                     disabled={autoFillLoading || !autoFillSnippet.trim()}
-                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-sm font-semibold disabled:opacity-50 cursor-pointer shadow-2xs transition-all"
+                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[10px] bg-[#0B5CAB] hover:bg-[#0A2857] text-white text-sm font-semibold disabled:opacity-50 cursor-pointer shadow-2xs transition-all"
                   >
                     <Sparkles className={`w-3.5 h-3.5 ${autoFillLoading ? 'animate-spin' : ''}`} />
                     <span>{autoFillLoading ? 'Auto-Filling...' : 'Auto-Fill Fields'}</span>

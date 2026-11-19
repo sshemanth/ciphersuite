@@ -46,8 +46,8 @@ export const DEPARTMENTS: Record<DepartmentId, DepartmentMeta> = {
     kpiLabel: 'Open pipeline',
     kpiValue: 'A$1.84M',
     kpiChange: '+12.4%',
-    color: '#B45309',
-    accentBg: '#FFF8EB',
+    color: '#0B5CAB',
+    accentBg: '#EAF4FB',
   },
   marketing: {
     id: 'marketing',
@@ -58,8 +58,8 @@ export const DEPARTMENTS: Record<DepartmentId, DepartmentMeta> = {
     kpiLabel: 'Active campaigns',
     kpiValue: '12',
     kpiChange: '+4 new',
-    color: '#B45309',
-    accentBg: '#F5F3FF',
+    color: '#0A2857',
+    accentBg: '#EAF4FB',
   },
   support: {
     id: 'support',

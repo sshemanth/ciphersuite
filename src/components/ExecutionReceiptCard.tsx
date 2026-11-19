@@ -329,8 +329,8 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
           onClick={() => setActiveTab('timeline')}
           className={`px-3 py-1.5 text-xs font-mono font-semibold border-b-2 transition-colors ${
             activeTab === 'timeline'
-              ? 'border-[#B45309] text-[#0B1220] bg-white rounded-t'
-              : 'border-transparent text-[#475467] hover:text-[#0B1220]'
+              ? 'border-[#0B5CAB] text-[#0B1F3A] bg-white rounded-t'
+              : 'border-transparent text-[#5B6B82] hover:text-[#0B1F3A]'
           }`}
         >
           Timeline ({receipt.stepProofs.length})
@@ -342,8 +342,8 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
           onClick={() => setActiveTab('proof')}
           className={`px-3 py-1.5 text-xs font-mono font-semibold border-b-2 transition-colors ${
             activeTab === 'proof'
-              ? 'border-[#B45309] text-[#0B1220] bg-white rounded-t'
-              : 'border-transparent text-[#475467] hover:text-[#0B1220]'
+              ? 'border-[#0B5CAB] text-[#0B1F3A] bg-white rounded-t'
+              : 'border-transparent text-[#5B6B82] hover:text-[#0B1F3A]'
           }`}
         >
           Proof
@@ -402,7 +402,7 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
               )}
               <div><strong>State Diffs Applied:</strong> {receipt.stepProofs.length} step(s)</div>
               <div className="pt-1">
-                <a href="/verify" className="text-[#B45309] underline font-sans font-semibold">
+                <a href="/verify" className="text-[#0B5CAB] underline font-sans font-semibold">
                   Open Offline Proof Verifier (/verify)
                 </a>
               </div>
@@ -555,15 +555,15 @@ export function ExecutionReceiptCard({ receipt }: ExecutionReceiptCardProps) {
 
                 {/* External Proof Hook (if any) */}
                 {step.externalProof && (
-                  <div className="px-3 sm:px-3.5 py-1.5 bg-purple-50/60 border-t border-purple-100 flex items-center justify-between text-xs text-purple-950 font-mono">
+                  <div className="px-3 sm:px-3.5 py-1.5 bg-[#EAF4FB] border-t border-[#B3DBF5] flex items-center justify-between text-xs text-[#0A2857] font-mono">
                     <div className="flex items-center gap-1.5">
-                      <ExternalLink className="w-3.5 h-3.5 text-purple-600" />
+                      <ExternalLink className="w-3.5 h-3.5 text-[#0B5CAB]" />
                       <span>
                         {step.externalProof.type === 'notification' ? 'Local notification' : 'External webhook'}: {step.externalProof.recipient || step.externalProof.id}
                       </span>
                     </div>
                     {step.externalProof.summary && (
-                      <span className="text-xs text-purple-800 truncate max-w-[200px]">
+                      <span className="text-xs text-[#0A2857] truncate max-w-[200px]">
                         {step.externalProof.summary}
                       </span>
                     )}

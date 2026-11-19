@@ -26,10 +26,11 @@ import { Grid } from '@astryxdesign/core/Grid';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Layout } from '@astryxdesign/core/Layout';
+import { Link } from '@astryxdesign/core/Link';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { Section } from '@astryxdesign/core/Section';
 import { Heading, Text } from '@astryxdesign/core/Text';
-import { TopNav, TopNavHeading, TopNavItem } from '@astryxdesign/core/TopNav';
+import { TopNav, TopNavItem } from '@astryxdesign/core/TopNav';
 import { VStack } from '@astryxdesign/core/VStack';
 import {
   SECURITY_CONTACT,
@@ -38,7 +39,7 @@ import {
   SECURITY_PILLARS,
   SECURITY_REVIEW_DATE,
 } from '../config/securityAssurance';
-import { CipherLogo } from './CipherLogo';
+import { DealXLogo } from './DealXLogo';
 
 const PILLAR_ICONS = [FileCheck2, Users, KeyRound, Server] as const;
 
@@ -152,13 +153,20 @@ export function SecurityCentre() {
       contentPadding={0}
       topNav={
         <TopNav
-          label="CipherSuite"
-          heading={<TopNavHeading heading="CipherSuite" logo={<CipherLogo />} />}
+          label="DealX"
+          heading={
+            <HStack paddingInlineEnd={4} align="center">
+              <Link href="/" label="DealX — A Cipher Suite Solutions Product">
+                <DealXLogo variant="nav-desktop" />
+              </Link>
+            </HStack>
+          }
           startContent={
             <>
               <TopNavItem label="Home" href="/" />
               <TopNavItem label="Proof verifier" href="/verify" />
-              <TopNavItem label="Security" href="/security" />
+              <TopNavItem label="Security" href="/security" isSelected />
+              <TopNavItem label="Status" href="/status" />
               <TopNavItem label="Subprocessors" href="/subprocessors" />
             </>
           }
@@ -217,7 +225,7 @@ export function SecurityCentre() {
               </Text>
             </VStack>
             <FlowStrip
-              steps={['Customer browser', 'TLS 1.2+', 'CipherSuite server', 'Client / auditor']}
+              steps={['Customer browser', 'TLS 1.2+', 'DealX server', 'Client / auditor']}
             />
             <Grid columns={{ minWidth: 220, max: 4 }} gap={3}>
               <FlowNode
@@ -235,7 +243,7 @@ export function SecurityCentre() {
               <FlowNode
                 icon={Server}
                 label="03 · Service"
-                title="CipherSuite"
+                title="DealX"
                 body="The server stores BYOK ciphertext envelopes, wrapped data keys, nonces, tenant IDs, timestamps, and operational CRM records."
               />
               <FlowNode
@@ -254,7 +262,7 @@ export function SecurityCentre() {
               <Text type="label">Key hierarchy</Text>
               <Heading level={2}>One key unlocks one layer at a time.</Heading>
               <Text type="body">
-                CipherSuite uses envelope encryption. A customer passphrase derives a master key,
+                DealX uses envelope encryption. A customer passphrase derives a master key,
                 the master key unwraps a tenant key, and the tenant key unwraps per-record data
                 keys. Keys are versioned so rotation does not require re-encrypting the entire
                 database.
@@ -565,7 +573,7 @@ aad = company_id + ":" + record_id + ":" + field + ":" + version`}
                   <Button
                     label={SECURITY_CONTACT}
                     variant="ghost"
-                    href={`mailto:${SECURITY_CONTACT}?subject=CipherSuite%20Security%20Disclosure`}
+                    href={`mailto:${SECURITY_CONTACT}?subject=DealX%20Security%20Disclosure`}
                     icon={<Icon icon={ArrowUpRight} size="sm" />}
                   />
                   . Include reproduction steps, affected routes, and impact. Keep unpatched reports
@@ -578,7 +586,7 @@ aad = company_id + ":" + record_id + ":" + field + ":" + version`}
           <Divider />
           <HStack justify="between" align="center" wrap="wrap" gap={4}>
             <VStack gap={0.5}>
-              <Text type="label">CipherSuite</Text>
+              <Text type="label">DealX — A Cipher Suite Solutions Product</Text>
               <Text type="supporting">
                 Commitment CRM · Security and trust · Updated {SECURITY_REVIEW_DATE}
               </Text>
@@ -586,6 +594,8 @@ aad = company_id + ":" + record_id + ":" + field + ":" + version`}
             <HStack gap={4} wrap="wrap">
               <Button label="Home" variant="ghost" href="/" />
               <Button label="Proof verifier" variant="ghost" href="/verify" />
+              <Button label="System status" variant="ghost" href="/status" />
+              <Button label="Security disclosure" variant="ghost" href="/security-disclosure" />
               <Button label="Subprocessors" variant="ghost" href="/subprocessors" />
               <Button label="Privacy" variant="ghost" href="/privacy" />
               <Button label="Terms" variant="ghost" href="/terms" />

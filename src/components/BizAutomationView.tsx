@@ -180,7 +180,7 @@ export function BizAutomationView({ userRole }: BizAutomationViewProps) {
               />
               <button
                 type="submit"
-                className="inline-flex items-center gap-1 h-9 px-3.5 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-sm font-semibold shrink-0 shadow-xs cursor-pointer"
+                className="inline-flex items-center gap-1 h-9 px-3.5 rounded-[10px] bg-[#0B5CAB] hover:bg-[#0A2857] text-white text-sm font-semibold shrink-0 shadow-xs cursor-pointer"
               >
                 <Plus className="w-4 h-4" aria-hidden="true" />
                 <span>Add</span>
@@ -204,7 +204,7 @@ export function BizAutomationView({ userRole }: BizAutomationViewProps) {
           </div>
           <a
             href="/api/automation/export-vault"
-            className="inline-flex items-center justify-center gap-2 h-9 px-4 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-sm font-semibold shadow-xs transition-colors shrink-0"
+            className="inline-flex items-center justify-center gap-2 h-9 px-4 rounded-[10px] bg-[#0B5CAB] hover:bg-[#0A2857] text-white text-sm font-semibold shadow-xs transition-colors shrink-0"
           >
             <Download className="w-4 h-4" />
             <span>Export Brain (.zip)</span>

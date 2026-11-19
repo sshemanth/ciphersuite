@@ -571,10 +571,10 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
               </a>
               <a
                 href="/api/finance/accounting/export?format=myob"
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-purple-200 bg-purple-50/50 hover:bg-purple-100/60 text-purple-900 text-sm font-semibold transition-colors whitespace-nowrap shadow-2xs"
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[#B3DBF5] bg-[#EAF4FB]/70 hover:bg-[#EAF4FB] text-[#0A2857] text-sm font-semibold transition-colors whitespace-nowrap shadow-2xs"
                 title="Australian General Journal Ledger (MYOB JSON format)"
               >
-                <Download className="w-3.5 h-3.5 text-purple-700" aria-hidden="true" />
+                <Download className="w-3.5 h-3.5 text-[#0B5CAB]" aria-hidden="true" />
                 <span>MYOB Ledger</span>
               </a>
             </>
@@ -780,8 +780,8 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                   }}
                   className={`px-3 py-1.5 text-sm rounded-lg transition-all whitespace-nowrap cursor-pointer ${
                     active
-                      ? 'bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white font-bold shadow-xs'
-                      : 'text-slate-600 hover:text-purple-950 hover:bg-purple-50/50 font-semibold'
+                      ? 'bg-[#0B5CAB] text-white font-semibold shadow-xs'
+                      : 'text-[#5B6B82] hover:text-[#0A2857] hover:bg-[#EAF4FB] font-semibold'
                   }`}
                 >
                   {ent.label}
@@ -863,7 +863,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                   setModalOpen(true);
                 }
               }}
-              className="mt-4 inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-sm font-semibold shadow-xs hover:shadow-md transition-all cursor-pointer"
+              className="mt-4 inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0B5CAB] hover:bg-[#0A2857] text-white text-sm font-semibold shadow-xs hover:shadow-md transition-all cursor-pointer"
             >
               {searchQuery ? (
                 'Clear search filter'
@@ -1237,7 +1237,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
               <div className="flex justify-end">
                 <button
                   type="submit"
-                  className="h-9 px-4 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-sm font-semibold shadow-xs hover:shadow-md cursor-pointer"
+                  className="h-9 px-4 rounded-lg bg-[#0B5CAB] hover:bg-[#0A2857] text-white text-sm font-semibold shadow-xs hover:shadow-md cursor-pointer"
                 >
                   Post reply
                 </button>
@@ -1401,7 +1401,7 @@ export function BizModuleView({ moduleKey, userRole, companyName, onDataMutated,
                 <button
                   type="submit"
                   disabled={sendingCommunication || !replyMessageBody.trim()}
-                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0B1220] hover:bg-[#92400E] disabled:opacity-50 text-white text-sm font-semibold shadow-xs cursor-pointer"
+                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0B5CAB] hover:bg-[#0A2857] disabled:opacity-50 text-white text-sm font-semibold shadow-xs cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>{sendingCommunication ? 'Sending…' : 'Send Message'}</span>

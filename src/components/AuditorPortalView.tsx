@@ -18,15 +18,16 @@ import { Grid } from '@astryxdesign/core/Grid';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Layout } from '@astryxdesign/core/Layout';
+import { Link } from '@astryxdesign/core/Link';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { Heading, Text } from '@astryxdesign/core/Text';
-import { TopNav, TopNavHeading, TopNavItem } from '@astryxdesign/core/TopNav';
+import { TopNav, TopNavItem } from '@astryxdesign/core/TopNav';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
 import type { AuditorPortalView as AuditorPortalPayload, BundleVerificationResult } from '../types/evidence';
 import { apiRequest } from '../utils/apiClient';
 import { verifyProofBundleInBrowser } from '../utils/proofVerifier';
-import { CipherLogo } from './CipherLogo';
+import { DealXLogo } from './DealXLogo';
 
 export function AuditorPortalView() {
   const [data, setData] = useState<AuditorPortalPayload | null>(null);
@@ -117,8 +118,15 @@ export function AuditorPortalView() {
       contentPadding={0}
       topNav={
         <TopNav
-          label="CipherSuite"
-          heading={<TopNavHeading heading="CipherSuite Auditor Portal" logo={<CipherLogo />} />}
+          label="DealX Auditor Portal"
+          heading={
+            <HStack gap={3} paddingInlineEnd={4} align="center">
+              <Link href="/" label="DealX — A Cipher Suite Solutions Product">
+                <DealXLogo variant="nav-desktop" />
+              </Link>
+              <Badge variant="blue" label="Auditor Portal" />
+            </HStack>
+          }
           startContent={
             <>
               <TopNavItem label="Proof verifier" href="/verify" />

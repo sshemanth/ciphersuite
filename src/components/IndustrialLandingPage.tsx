@@ -1161,7 +1161,7 @@ export function IndustrialLandingPage({
                   <Link href="https://tallyx.ciphersuite.software" isExternalLink color="secondary">
                     Tallyx
                   </Link>
-                  <Link href="#product-family" color="secondary">
+                  <Link href="/company" color="secondary">
                     Cipher Suite Solutions
                   </Link>
                 </VStack>
@@ -1191,10 +1191,10 @@ export function IndustrialLandingPage({
                   <Text type="label" weight="semibold" color="primary">
                     Status
                   </Text>
-                  <Link href="/healthz" color="secondary">
+                  <Link href="/status" color="secondary">
                     System status
                   </Link>
-                  <Link href="/.well-known/security.txt" color="secondary">
+                  <Link href="/security-disclosure" color="secondary">
                     Security disclosure
                   </Link>
                 </VStack>

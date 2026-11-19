@@ -856,7 +856,7 @@ export function CommitmentsSection({
             </HStack>
             <Text type="supporting">
               The discovery endpoint only fetches the company public key. Authenticity depends on
-              saving the fingerprint outside CipherSuite and pinning it in this browser.
+              saving the fingerprint outside DealX and pinning it in this browser.
             </Text>
             {discoveredKey ? (
               <VStack gap={2}>
@@ -874,7 +874,7 @@ export function CommitmentsSection({
                   code={discoveredKey.publicKeyPem}
                 />
                 <CheckboxInput
-                  label="I have saved this fingerprint outside CipherSuite"
+                  label="I have saved this fingerprint outside DealX"
                   value={proofSavedConfirm}
                   onChange={setProofSavedConfirm}
                 />

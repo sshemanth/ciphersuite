@@ -54,7 +54,16 @@ import {
 } from './security';
 import { ProofReceipt, ExecutionPlan, StepProof } from '../src/types/execution';
 import { renderMessagePage, renderResetPasswordPage, renderSecurityPage, renderVerifyEmailPage } from './authPages';
-import { renderDpaPage, renderPrivacyPage, renderRetentionPage, renderSubprocessorsPage, renderTermsPage } from './legalPages';
+import {
+  renderCompanyPage,
+  renderDpaPage,
+  renderPrivacyPage,
+  renderRetentionPage,
+  renderSecurityDisclosurePage,
+  renderStatusPage,
+  renderSubprocessorsPage,
+  renderTermsPage,
+} from './legalPages';
 import {
   isEmailConfigured,
   passwordResetEmail,
@@ -526,7 +535,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       'Expires: 2027-02-15T00:00:00Z',
       'Preferred-Languages: en',
       'Canonical: https://dealx.ciphersuite.software/.well-known/security.txt',
-      'Policy: https://dealx.ciphersuite.software/security',
+      'Policy: https://dealx.ciphersuite.software/security-disclosure',
       '',
     ].join('\n'));
   });
@@ -538,13 +547,31 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
   app.get('/sitemap.xml', (_req, res) => {
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-    res.type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://dealx.ciphersuite.software/</loc></url><url><loc>https://dealx.ciphersuite.software/security</loc></url></urlset>');
+    res.type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://dealx.ciphersuite.software/</loc></url><url><loc>https://dealx.ciphersuite.software/security</loc></url><url><loc>https://dealx.ciphersuite.software/verify</loc></url><url><loc>https://dealx.ciphersuite.software/status</loc></url><url><loc>https://dealx.ciphersuite.software/security-disclosure</loc></url><url><loc>https://dealx.ciphersuite.software/company</loc></url></urlset>');
   });
 
   app.get('/security', (req, res, next) => {
     if (req.app.locals.spaFrontend) return next();
     res.type('html').send(renderSecurityPage());
   });
+  app.get('/status', (_req, res) => {
+    const timestamp = new Date().toISOString();
+    try {
+      db.prepare('SELECT 1 as ok').get();
+      res.type('html').send(renderStatusPage({ ok: true, db: 'Connected', timestamp }));
+    } catch (err) {
+      res.status(503).type('html').send(
+        renderStatusPage({
+          ok: false,
+          db: 'Unavailable',
+          timestamp,
+          error: (err as Error).message,
+        })
+      );
+    }
+  });
+  app.get('/security-disclosure', (_req, res) => res.type('html').send(renderSecurityDisclosurePage()));
+  app.get('/company', (_req, res) => res.type('html').send(renderCompanyPage()));
   app.get('/terms', (_req, res) => res.type('html').send(renderTermsPage()));
   app.get('/privacy', (_req, res) => res.type('html').send(renderPrivacyPage()));
   app.get('/dpa', (_req, res) => res.type('html').send(renderDpaPage()));

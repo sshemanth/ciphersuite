@@ -196,8 +196,8 @@ export function CommandPaletteModal({
         onKeyDown={handleKeyDown}
       >
         {/* Search Input Bar */}
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-purple-100/70 bg-white/60">
-          <Command className="w-5 h-5 text-purple-600 shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[#DDE4ED] bg-white">
+          <Command className="w-5 h-5 text-[#0B5CAB] shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -250,14 +250,14 @@ export function CommandPaletteModal({
                   onMouseEnter={() => setSelectedIndex(idx)}
                   className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl cursor-pointer transition-all ${
                     isSelected
-                      ? 'bg-purple-50/80 border border-purple-200 text-purple-950 shadow-2xs'
-                      : 'hover:bg-purple-50/40 border border-transparent text-slate-800'
+                      ? 'bg-[#EAF4FB] border border-[#B3DBF5] text-[#0A2857] shadow-2xs'
+                      : 'hover:bg-[#F5F7FA] border border-transparent text-[#0B1F3A]'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
                       className={`p-2 rounded-lg shrink-0 ${
-                        isSelected ? 'bg-gradient-to-r from-pink-500 to-indigo-600 text-white' : 'bg-slate-100 text-slate-600'
+                        isSelected ? 'bg-[#0B5CAB] text-white' : 'bg-slate-100 text-slate-600'
                       }`}
                     >
                       <Icon className="w-4 h-4" />

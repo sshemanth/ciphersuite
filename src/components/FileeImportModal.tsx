@@ -499,7 +499,7 @@ export function FileeImportModal({
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 bg-linear-to-r from-slate-50 via-white to-sky-50 flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-linear-to-br from-[#0B1220] to-[#92400E] flex items-center justify-center text-white shadow-xs shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-linear-to-br from-[#0A2857] to-[#0B5CAB] flex items-center justify-center text-white shadow-xs shrink-0">
               <Sparkles className="w-5 h-5 text-sky-300" />
             </div>
             <div className="min-w-0">
@@ -562,9 +562,9 @@ export function FileeImportModal({
                 : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
             }`}
           >
-            <ArrowRightLeft className="w-4 h-4 text-purple-600" />
+            <ArrowRightLeft className="w-4 h-4 text-[#0B5CAB]" />
             <span>Universal Format Converter</span>
-            <span className="text-xs px-1.5 py-0.2 rounded bg-purple-100 text-purple-800 font-normal">
+            <span className="text-xs px-1.5 py-0.2 rounded bg-[#EAF4FB] text-[#0A2857] font-normal">
               Grid Studio
             </span>
           </button>
@@ -749,7 +749,7 @@ export function FileeImportModal({
                     type="button"
                     onClick={handleMatchFields}
                     disabled={parsing || !rawText.trim()}
-                    className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-linear-to-r from-sky-600 to-[#0B1220] hover:from-sky-700 hover:to-[#92400E] text-white text-xs font-bold shadow-md hover:shadow-lg disabled:opacity-50 cursor-pointer transition-all"
+                    className="inline-flex items-center gap-2 h-10 px-5 rounded-[10px] bg-[#0B5CAB] hover:bg-[#0A2857] text-white text-xs font-bold shadow-md hover:shadow-lg disabled:opacity-50 cursor-pointer transition-all"
                   >
                     <Wand2 className={`w-4 h-4 ${parsing ? 'animate-spin' : ''}`} />
                     <span>{parsing ? 'Matching Fields...' : 'Match Fields Automatically'}</span>
@@ -950,14 +950,14 @@ export function FileeImportModal({
           {activeTab === 'converter' && (
             <div className="space-y-6">
               {/* Source Payload / File Upload Card */}
-              <div className="p-4 rounded-xl border border-purple-200 bg-purple-50/30 space-y-3">
+              <div className="p-4 rounded-xl border border-[#B3DBF5] bg-[#EAF4FB]/60 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    <FileCode className="w-4 h-4 text-purple-700" />
-                    <span className="text-xs font-bold text-purple-950">
+                    <FileCode className="w-4 h-4 text-[#0B5CAB]" />
+                    <span className="text-xs font-bold text-[#0A2857]">
                       Source Content ({converterFileName})
                     </span>
-                    <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-purple-100 text-purple-800">
+                    <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-[#EAF4FB] text-[#0A2857] border border-[#B3DBF5]">
                       .{converterSourceFormat}
                     </span>
                   </div>
@@ -966,9 +966,9 @@ export function FileeImportModal({
                     <button
                       type="button"
                       onClick={() => converterFileInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-purple-300 bg-white hover:bg-purple-50 text-xs font-semibold text-purple-900 cursor-pointer shadow-2xs"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#B3DBF5] bg-white hover:bg-[#EAF4FB] text-xs font-semibold text-[#0A2857] cursor-pointer shadow-2xs"
                     >
-                      <UploadCloud className="w-3.5 h-3.5 text-purple-700" />
+                      <UploadCloud className="w-3.5 h-3.5 text-[#0B5CAB]" />
                       <span>Choose Different File</span>
                     </button>
                     <input
@@ -988,7 +988,7 @@ export function FileeImportModal({
                   value={converterContent}
                   onChange={(e) => setConverterContent(e.target.value)}
                   placeholder="Paste or type content to convert..."
-                  className="w-full rounded-xl border border-slate-300 bg-white p-3 text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-600 resize-none"
+                  className="w-full rounded-xl border border-slate-300 bg-white p-3 text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0B5CAB]/20 focus:border-[#0B5CAB] resize-none"
                 />
               </div>
 
@@ -1036,21 +1036,21 @@ export function FileeImportModal({
                         onClick={() => void handleExecuteConvert(fmt.id)}
                         className={`p-3.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
                           isSelected
-                            ? 'border-purple-600 bg-purple-50/70 shadow-sm ring-1 ring-purple-500'
-                            : 'border-slate-200 bg-white hover:border-purple-300 hover:bg-slate-50 shadow-2xs'
+                            ? 'border-[#0B5CAB] bg-[#EAF4FB] shadow-sm ring-1 ring-[#0B5CAB]'
+                            : 'border-slate-200 bg-white hover:border-[#B3DBF5] hover:bg-slate-50 shadow-2xs'
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1.5">
                           <span
                             className={`px-2 py-0.5 rounded font-mono text-xs font-bold ${
                               isSelected
-                                ? 'bg-purple-600 text-white'
+                                ? 'bg-[#0B5CAB] text-white'
                                 : 'bg-slate-100 text-slate-800'
                             }`}
                           >
                             {fmt.extension}
                           </span>
-                          {isSelected && <Check className="w-4 h-4 text-purple-600" />}
+                          {isSelected && <Check className="w-4 h-4 text-[#0B5CAB]" />}
                         </div>
 
                         <div>
@@ -1060,7 +1060,7 @@ export function FileeImportModal({
                           </div>
                         </div>
 
-                        <div className="mt-3 pt-2 border-t border-slate-100 text-xs font-semibold text-purple-700 flex items-center gap-1">
+                        <div className="mt-3 pt-2 border-t border-slate-100 text-xs font-semibold text-[#0B5CAB] flex items-center gap-1">
                           <span>Convert Now</span>
                           <ArrowRight className="w-3 h-3" />
                         </div>
@@ -1072,15 +1072,15 @@ export function FileeImportModal({
 
               {/* Conversion Result Banner */}
               {convertResult && (
-                <div className="rounded-xl border border-purple-200 bg-purple-50/60 p-4 space-y-3">
+                <div className="rounded-xl border border-[#B3DBF5] bg-[#EAF4FB] p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
-                      <Layers className="w-5 h-5 text-purple-700 shrink-0" />
+                      <Layers className="w-5 h-5 text-[#0B5CAB] shrink-0" />
                       <div>
-                        <h4 className="text-xs font-bold text-purple-950">
+                        <h4 className="text-xs font-bold text-[#0A2857]">
                           Conversion Ready: {convertResult.outputFileName}
                         </h4>
-                        <p className="text-xs text-purple-700">
+                        <p className="text-xs text-[#0B5CAB]">
                           {convertResult.mimeType} · {convertResult.stats.bytesOut} bytes generated
                         </p>
                       </div>
@@ -1090,7 +1090,7 @@ export function FileeImportModal({
                       <button
                         type="button"
                         onClick={handleCopyConverted}
-                        className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-purple-300 bg-white hover:bg-purple-100/60 text-xs font-semibold text-purple-900 cursor-pointer shadow-2xs"
+                        className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-[#B3DBF5] bg-white hover:bg-[#EAF4FB] text-xs font-semibold text-[#0A2857] cursor-pointer shadow-2xs"
                       >
                         {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                         <span>{copied ? 'Copied' : 'Copy'}</span>
@@ -1098,7 +1098,7 @@ export function FileeImportModal({
                       <button
                         type="button"
                         onClick={handleDownloadConverted}
-                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-2xs cursor-pointer"
+                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#0B5CAB] hover:bg-[#0A2857] text-white text-xs font-bold shadow-2xs cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>Download File</span>
@@ -1107,7 +1107,7 @@ export function FileeImportModal({
                   </div>
 
                   {/* Route Chain & Stats */}
-                  <div className="bg-white p-3 rounded-lg border border-purple-200 shadow-2xs flex flex-wrap items-center gap-2">
+                  <div className="bg-white p-3 rounded-lg border border-[#B3DBF5] shadow-2xs flex flex-wrap items-center gap-2">
                     <span className="text-xs font-bold text-purple-950 mr-1">
                       Conversion Path ({convertResult.route.mode}):
                     </span>
