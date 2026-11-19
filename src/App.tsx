@@ -292,7 +292,7 @@ function BusinessApp() {
   const { user, company, unreadNotifications } = session;
 
   return (
-    <div className="app-interface min-h-screen flex bg-[#F2F4F7] text-slate-900 font-sans selection:bg-amber-200 selection:text-slate-900 relative">
+    <div className="app-interface min-h-screen flex bg-[#F5F7FA] text-[#0B1F3A] font-sans selection:bg-blue-100 selection:text-[#0B1F3A] relative">
       <div className="relative z-10 flex w-full min-h-screen">
         <BizSidebar
           company={company}

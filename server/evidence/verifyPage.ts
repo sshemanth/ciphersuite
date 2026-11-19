@@ -5,18 +5,23 @@ export function renderPublicVerifyPageHtml(): string {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex,nofollow" />
-<title>Offline Proof Verifier · CipherSuite</title>
+<title>Offline Proof Verifier · DealX by Cipher Suite Solutions</title>
+<link rel="shortcut icon" href="/favicon.ico?v=3" />
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon.png?v=3" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
+<link rel="apple-touch-icon" sizes="192x192" href="/assets/dealx-mark.png?v=3" />
 <link rel="stylesheet" href="/legal.css" />
 </head>
 <body>
 <header class="site-header"><div class="site-header-inner">
-<a class="site-brand" href="/"><img src="/favicon.svg?v=2" alt="" width="32" height="32" /><span>CipherSuite</span></a>
+<a class="site-brand" href="/"><img src="/assets/dealx-logo.png" alt="DealX — A Cipher Suite Solutions Product" height="40" /></a>
 <nav class="site-nav" aria-label="Site">
 <a href="/">Platform</a>
 <a href="/security">Security</a>
 <a href="/verify">Proof verifier</a>
+<a href="/status">Status</a>
 </nav>
-<a class="site-cta" href="/">Open app</a>
+<a class="site-cta" href="/">Open DealX</a>
 </div></header>
 <section class="page-hero"><div class="page-hero-inner">
 <p class="eyebrow">Cryptographic Verification</p>
@@ -43,8 +48,8 @@ export function renderPublicVerifyPageHtml(): string {
 </article>
 </main>
 <footer class="site-footer"><div class="site-footer-inner">
-<span>CipherSuite</span>
-<span><a href="/security">Security</a> · <a href="/verify">Verifier</a></span>
+<span>DealX — A Cipher Suite Solutions Product</span>
+<span><a href="/security">Security</a> · <a href="/status">System status</a> · <a href="/verify">Verifier</a></span>
 </div></footer>
 <script type="module" src="/verify-proof.js"></script>
 </body>

@@ -188,11 +188,11 @@ const SAMPLE_DEALS: DealItem[] = [
 ];
 
 const COLUMNS: { key: DealItem['stage']; label: string; dotColor: string }[] = [
-  { key: 'lead', label: 'Lead', dotColor: '#475467' },
-  { key: 'qualified', label: 'Qualified', dotColor: '#B45309' },
+  { key: 'lead', label: 'Lead', dotColor: '#5B6B82' },
+  { key: 'qualified', label: 'Qualified', dotColor: '#0B5CAB' },
   { key: 'proposal', label: 'Proposal', dotColor: '#B45309' },
   { key: 'negotiation', label: 'Negotiation', dotColor: '#D97706' },
-  { key: 'won', label: 'Won', dotColor: '#059669' },
+  { key: 'won', label: 'Won', dotColor: '#0F766E' },
 ];
 
 export function SalesDepartmentView() {
@@ -252,7 +252,7 @@ export function SalesDepartmentView() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 font-display">Deals</h1>
-            <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-gradient-to-r from-pink-100 via-purple-100 to-sky-100 text-purple-700 border border-purple-200/50 shadow-2xs">
+            <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#EAF4FB] text-[#0A2857] border border-[#B3DBF5] shadow-2xs">
               Q4 FY26
             </span>
           </div>
@@ -269,7 +269,7 @@ export function SalesDepartmentView() {
               onClick={() => setActiveTab('board')}
               className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${
                 activeTab === 'board'
-                  ? 'bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white shadow-xs font-bold'
+                  ? 'bg-[#0B5CAB] text-white shadow-xs font-semibold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -280,7 +280,7 @@ export function SalesDepartmentView() {
               onClick={() => setActiveTab('table')}
               className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${
                 activeTab === 'table'
-                  ? 'bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white shadow-xs font-bold'
+                  ? 'bg-[#0B5CAB] text-white shadow-xs font-semibold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -289,19 +289,19 @@ export function SalesDepartmentView() {
           </div>
 
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-purple-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-[#0B5CAB] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Filter deals..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-9 pl-8 pr-3 rounded-xl border border-white/90 bg-white/85 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-purple-500 shadow-2xs"
+              className="h-9 pl-8 pr-3 rounded-xl border border-[#DDE4ED] bg-white text-xs text-[#0B1F3A] placeholder-[#5B6B82] focus:outline-none focus:border-[#0B5CAB] shadow-2xs"
             />
           </div>
 
           <button
             type="button"
-            className="btn-rainbow h-9 px-4 rounded-xl text-xs font-bold shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
+            className="h-9 px-4 rounded-[10px] bg-[#0B5CAB] hover:bg-[#0A2857] text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>New deal</span>
@@ -404,7 +404,7 @@ export function SalesDepartmentView() {
           <div className="p-5 border-b border-slate-100 flex items-start justify-between bg-slate-50/40">
             <div>
               <div className="flex items-center gap-2 mb-1.5">
-                <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-blue-50 text-[#B45309] border border-blue-200 uppercase tracking-wider font-mono">
+                <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-[#EAF4FB] text-[#0B5CAB] border border-[#B3DBF5] uppercase tracking-wider font-mono">
                   {selectedDeal.stage}
                 </span>
 
@@ -557,7 +557,7 @@ export function SalesDepartmentView() {
                       <button
                         type="button"
                         onClick={() => decryptTaxNumber(selectedDeal.id)}
-                        className="text-xs font-semibold text-[#B45309] hover:underline flex items-center gap-0.5 cursor-pointer"
+                        className="text-xs font-semibold text-[#0B5CAB] hover:underline flex items-center gap-0.5 cursor-pointer"
                       >
                         <KeyRound className="w-3 h-3" />
                         <span>Decrypt</span>
@@ -584,7 +584,7 @@ export function SalesDepartmentView() {
 
               <div className="relative pl-5 space-y-4 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-[1px] before:bg-slate-200">
                 <div className="relative">
-                  <span className="absolute -left-5 top-1 w-2.5 h-2.5 rounded-full bg-[#B45309] border-2 border-white ring-2 ring-[#B45309]/20" />
+                  <span className="absolute -left-5 top-1 w-2.5 h-2.5 rounded-full bg-[#0B5CAB] border-2 border-white ring-2 ring-[#0B5CAB]/20" />
                   <p className="text-xs font-semibold text-slate-800">
                     Quote Q-1182 sent by Priya Raman
                   </p>
@@ -627,7 +627,7 @@ export function SalesDepartmentView() {
 
             <button
               type="button"
-              className="px-4 py-1.5 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+              className="px-4 py-1.5 rounded-[10px] bg-[#0B5CAB] hover:bg-[#0A2857] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             >
               Edit deal
             </button>

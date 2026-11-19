@@ -177,14 +177,14 @@ export function BizTeamView({ currentUserId, companyId, onSessionsRevoked }: Biz
 
       <div className="workspace-team-summary"><div><strong>{members.length}</strong><span>Team members</span></div><div><strong>{members.filter(member => member.role === 'admin').length}</strong><span>Administrators</span></div><div><strong>{members.filter(member => member.role === 'manager').length}</strong><span>Managers</span></div><p>One workspace. The right access for everyone.</p></div>
       {/* Tab Switcher */}
-      <div className="flex flex-wrap items-center gap-1 p-1 bg-white/80 backdrop-blur-md rounded-xl border border-purple-100/60 shadow-xs w-fit">
+      <div className="flex flex-wrap items-center gap-1 p-1 bg-white rounded-xl border border-[#DDE4ED] shadow-xs w-fit">
         <button
           type="button"
           onClick={() => setTab('members')}
           className={`px-4 py-1.5 text-sm rounded-lg transition-all cursor-pointer ${
             tab === 'members'
-              ? 'bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white font-bold shadow-xs'
-              : 'text-slate-600 hover:text-purple-900 hover:bg-purple-50/50 font-semibold'
+              ? 'bg-[#0B5CAB] text-white font-semibold shadow-xs'
+              : 'text-[#5B6B82] hover:text-[#0A2857] hover:bg-[#EAF4FB] font-semibold'
           }`}
         >
           Team Members ({members.length})
@@ -194,8 +194,8 @@ export function BizTeamView({ currentUserId, companyId, onSessionsRevoked }: Biz
           onClick={() => setTab('audit')}
           className={`px-4 py-1.5 text-sm rounded-lg transition-all cursor-pointer ${
             tab === 'audit'
-              ? 'bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white font-bold shadow-xs'
-              : 'text-slate-600 hover:text-purple-900 hover:bg-purple-50/50 font-semibold'
+              ? 'bg-[#0B5CAB] text-white font-semibold shadow-xs'
+              : 'text-[#5B6B82] hover:text-[#0A2857] hover:bg-[#EAF4FB] font-semibold'
           }`}
         >
           Audit log
@@ -205,8 +205,8 @@ export function BizTeamView({ currentUserId, companyId, onSessionsRevoked }: Biz
           onClick={() => setTab('channels')}
           className={`px-4 py-1.5 text-sm rounded-lg transition-all cursor-pointer ${
             tab === 'channels'
-              ? 'bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white font-bold shadow-xs'
-              : 'text-slate-600 hover:text-purple-900 hover:bg-purple-50/50 font-semibold'
+              ? 'bg-[#0B5CAB] text-white font-semibold shadow-xs'
+              : 'text-[#5B6B82] hover:text-[#0A2857] hover:bg-[#EAF4FB] font-semibold'
           }`}
         >
           Integrations &amp; Channels
@@ -216,8 +216,8 @@ export function BizTeamView({ currentUserId, companyId, onSessionsRevoked }: Biz
           onClick={() => setTab('spam')}
           className={`px-4 py-1.5 text-sm rounded-lg transition-all cursor-pointer ${
             tab === 'spam'
-              ? 'bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white font-bold shadow-xs'
-              : 'text-slate-600 hover:text-purple-900 hover:bg-purple-50/50 font-semibold'
+              ? 'bg-[#0B5CAB] text-white font-semibold shadow-xs'
+              : 'text-[#5B6B82] hover:text-[#0A2857] hover:bg-[#EAF4FB] font-semibold'
           }`}
         >
           Spam &amp; Domain Guard
@@ -227,8 +227,8 @@ export function BizTeamView({ currentUserId, companyId, onSessionsRevoked }: Biz
           onClick={() => setTab('passkeys')}
           className={`px-4 py-1.5 text-sm rounded-lg transition-all cursor-pointer ${
             tab === 'passkeys'
-              ? 'bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white font-bold shadow-xs'
-              : 'text-slate-600 hover:text-purple-900 hover:bg-purple-50/50 font-semibold'
+              ? 'bg-[#0B5CAB] text-white font-semibold shadow-xs'
+              : 'text-[#5B6B82] hover:text-[#0A2857] hover:bg-[#EAF4FB] font-semibold'
           }`}
         >
           Passkeys &amp; Security

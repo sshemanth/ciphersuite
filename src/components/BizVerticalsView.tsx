@@ -925,18 +925,18 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
 
         {/* Suite Tabs (Internal & Technical Construction Stakeholders) - Category Isolated */}
         {(isUserInternal || isTechnicalConstruction) && (
-          <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-purple-100/60">
+          <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-[#DDE4ED]">
             {isUserInternal && isCompanyRealEstate && (
               <button
                 type="button"
                 onClick={() => setActiveSuiteTab('real_estate')}
                 className={`px-4 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center gap-2 ${
                   activeSuiteTab === 'real_estate'
-                    ? 'bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-purple-900 hover:bg-purple-50/60 font-medium'
+                    ? 'bg-[#0B5CAB] text-white shadow-xs'
+                    : 'text-[#5B6B82] hover:text-[#0A2857] hover:bg-[#EAF4FB] font-medium'
                 }`}
               >
-                <Building2 className={`w-3.5 h-3.5 ${activeSuiteTab === 'real_estate' ? 'text-white' : 'text-purple-600'}`} />
+                <Building2 className={`w-3.5 h-3.5 ${activeSuiteTab === 'real_estate' ? 'text-white' : 'text-[#0B5CAB]'}`} />
                 <span>Real Estate Suite</span>
               </button>
             )}
@@ -947,8 +947,8 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                 onClick={() => setActiveSuiteTab('construction')}
                 className={`px-4 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center gap-2 ${
                   activeSuiteTab === 'construction'
-                    ? 'bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-purple-900 hover:bg-purple-50/60 font-medium'
+                    ? 'bg-[#0B5CAB] text-white shadow-xs'
+                    : 'text-[#5B6B82] hover:text-[#0A2857] hover:bg-[#EAF4FB] font-medium'
                 }`}
               >
                 <HardHat className={`w-3.5 h-3.5 ${activeSuiteTab === 'construction' ? 'text-white' : 'text-amber-600'}`} />
@@ -962,8 +962,8 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                 onClick={() => setActiveSuiteTab('customizer')}
                 className={`px-4 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center gap-2 ${
                   activeSuiteTab === 'customizer'
-                    ? 'bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-purple-900 hover:bg-purple-50/60 font-medium'
+                    ? 'bg-[#0B5CAB] text-white shadow-xs'
+                    : 'text-[#5B6B82] hover:text-[#0A2857] hover:bg-[#EAF4FB] font-medium'
                 }`}
               >
                 <Sliders className={`w-3.5 h-3.5 ${activeSuiteTab === 'customizer' ? 'text-white' : 'text-sky-600'}`} />
@@ -978,7 +978,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
       <section className="glow-card rounded-2xl p-5 shadow-xs border border-white/80">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-xl bg-gradient-to-tr from-pink-400 via-purple-500 to-indigo-500 text-white flex items-center justify-center font-bold text-sm shadow-xs">
+            <span className="w-8 h-8 rounded-xl bg-[#0B5CAB] text-white flex items-center justify-center font-bold text-sm shadow-xs">
               ✦
             </span>
             <div>
@@ -1375,7 +1375,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                     <button
                       type="button"
                       onClick={() => setAddUnitModalOpen(true)}
-                      className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-xs font-semibold cursor-pointer shadow-xs"
+                      className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] bg-[#0B5CAB] hover:bg-[#0A2857] text-white text-xs font-semibold cursor-pointer shadow-xs"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Add Unit</span>
@@ -1747,7 +1747,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                   <button
                     type="button"
                     onClick={() => setAddBoqModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-xs font-semibold cursor-pointer shadow-xs"
+                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] bg-[#0B5CAB] hover:bg-[#0A2857] text-white text-xs font-semibold cursor-pointer shadow-xs"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Add BOQ Item</span>
@@ -2302,7 +2302,7 @@ export function BizVerticalsView({ user, company, onCompanyUpdated }: BizVertica
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="px-4 py-2 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-xs font-bold transition-colors cursor-pointer shadow-xs disabled:opacity-50"
+                  className="px-4 py-2 rounded-[10px] bg-[#0B5CAB] hover:bg-[#0A2857] text-white text-xs font-bold transition-colors cursor-pointer shadow-xs disabled:opacity-50"
                 >
                   {actionLoading ? 'Updating Workspace...' : 'Save & Update Workspace'}
                 </button>
@@ -2537,7 +2537,7 @@ function BrokerLeadsManager({
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-xs font-semibold shadow-xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-[10px] bg-[#0B5CAB] hover:bg-[#0A2857] text-white text-xs font-semibold shadow-xs cursor-pointer"
           >
             <Check className="w-4 h-4" />
             <span>{submitting ? 'Verifying & Registering...' : 'Register Lead & Lock Commission'}</span>
@@ -2730,7 +2730,7 @@ function BuyerSnagDesk({
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-xs font-semibold cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0B5CAB] hover:bg-[#0A2857] text-white text-xs font-semibold cursor-pointer shadow-xs"
           >
             <Wrench className="w-3.5 h-3.5" />
             <span>Submit Snag Ticket</span>
@@ -3308,7 +3308,7 @@ function VendorRaBillManager({
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-xs font-semibold cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0B5CAB] hover:bg-[#0A2857] text-white text-xs font-semibold cursor-pointer shadow-xs"
           >
             <Receipt className="w-4 h-4" />
             <span>Submit Running Account Bill</span>
@@ -3555,7 +3555,7 @@ function ArchitectRfiManager({
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-xs font-semibold cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#0B5CAB] hover:bg-[#0A2857] text-white text-xs font-semibold cursor-pointer shadow-xs"
           >
             <Plus className="w-4 h-4" />
             <span>Register Drawing / RFI</span>

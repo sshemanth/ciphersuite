@@ -11,14 +11,15 @@ import { Grid } from '@astryxdesign/core/Grid';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Layout } from '@astryxdesign/core/Layout';
+import { Link } from '@astryxdesign/core/Link';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
-import { TopNav, TopNavHeading, TopNavItem } from '@astryxdesign/core/TopNav';
+import { TopNav, TopNavItem } from '@astryxdesign/core/TopNav';
 import { VStack } from '@astryxdesign/core/VStack';
 import type { BundleVerificationResult, ProofBundle } from '../types/evidence';
 import { verifyProofBundleInBrowser } from '../utils/proofVerifier';
-import { CipherLogo } from './CipherLogo';
+import { DealXLogo } from './DealXLogo';
 
 export function ProofVerifierPage() {
   const [bundleJson, setBundleJson] = useState('');
@@ -105,13 +106,20 @@ export function ProofVerifierPage() {
       contentPadding={0}
       topNav={
         <TopNav
-          label="CipherSuite"
-          heading={<TopNavHeading heading="CipherSuite" logo={<CipherLogo />} />}
+          label="DealX"
+          heading={
+            <HStack paddingInlineEnd={4} align="center">
+              <Link href="/" label="DealX — A Cipher Suite Solutions Product">
+                <DealXLogo variant="nav-desktop" />
+              </Link>
+            </HStack>
+          }
           startContent={
             <>
               <TopNavItem label="Platform" href="/" />
               <TopNavItem label="Security" href="/security" />
-              <TopNavItem label="Proof verifier" href="/verify" />
+              <TopNavItem label="Proof verifier" href="/verify" isSelected />
+              <TopNavItem label="Status" href="/status" />
             </>
           }
           endContent={
@@ -130,7 +138,7 @@ export function ProofVerifierPage() {
         <VStack gap={5} paddingBlockEnd={6}>
           <VStack gap={2}>
             <Text type="label">Offline cryptographic verification</Text>
-            <Heading level={1}>Verify a CipherSuite proof bundle</Heading>
+            <Heading level={1}>Verify a DealX proof bundle</Heading>
             <Text type="body">
               Inspect a commitment or company proof bundle locally in your browser. WebCrypto
               verifies canonical JSON payloads, the SHA-256 hash-chained event record, Merkle

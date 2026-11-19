@@ -297,7 +297,7 @@ export function BizAnalyticsView({ user, company, onNavigate }: Props) {
                       type="button"
                       onClick={() => setPeriod(v)}
                       className={`px-3 py-1 rounded-lg capitalize transition-all cursor-pointer ${
-                        period === v ? 'bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'
+                        period === v ? 'bg-[#0B5CAB] text-white shadow-xs font-semibold' : 'text-[#5B6B82] hover:text-[#0B1F3A]'
                       }`}
                     >
                       {v}
@@ -328,8 +328,8 @@ export function BizAnalyticsView({ user, company, onNavigate }: Props) {
               >
                 <defs>
                   <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#B45309" stopOpacity="0.22" />
-                    <stop offset="100%" stopColor="#B45309" stopOpacity="0.0" />
+                    <stop offset="0%" stopColor="#0B5CAB" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="#0B5CAB" stopOpacity="0.0" />
                   </linearGradient>
                 </defs>
 
@@ -358,7 +358,7 @@ export function BizAnalyticsView({ user, company, onNavigate }: Props) {
                 <polyline
                   points={coordinates.join(' ')}
                   fill="none"
-                  stroke="#B45309"
+                  stroke="#0B5CAB"
                   strokeWidth="2.5"
                   strokeLinejoin="round"
                   strokeLinecap="round"
@@ -437,7 +437,7 @@ export function BizAnalyticsView({ user, company, onNavigate }: Props) {
                 title: 'Leave Requests Pending Approval',
                 detail: 'Employee requests awaiting manager review',
                 icon: Users,
-                colorBadge: 'bg-purple-50 text-purple-700 border border-purple-200/50',
+                colorBadge: 'bg-[#EAF4FB] text-[#0B5CAB] border border-[#B3DBF5]',
               },
             ]
               .filter((item) => has(item.module))
@@ -446,20 +446,20 @@ export function BizAnalyticsView({ user, company, onNavigate }: Props) {
                   key={item.module}
                   type="button"
                   onClick={() => onNavigate(item.module)}
-                  className="w-full text-left py-3.5 flex items-center justify-between gap-3 group hover:bg-purple-50/50 rounded-xl px-2.5 transition-colors cursor-pointer"
+                  className="w-full text-left py-3.5 flex items-center justify-between gap-3 group hover:bg-[#EAF4FB]/60 rounded-xl px-2.5 transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${item.colorBadge} shadow-2xs`}>
                       <item.icon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-slate-900 group-hover:text-purple-700 transition-colors truncate">
+                      <div className="text-xs font-bold text-slate-900 group-hover:text-[#0B5CAB] transition-colors truncate">
                         {item.count} {item.title}
                       </div>
                       <div className="text-xs text-slate-600 truncate mt-0.5">{item.detail}</div>
                     </div>
                   </div>
-                  <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-purple-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+                  <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#0B5CAB] group-hover:translate-x-0.5 transition-all shrink-0" />
                 </button>
               ))}
           </div>
@@ -483,7 +483,7 @@ export function BizAnalyticsView({ user, company, onNavigate }: Props) {
               <button
                 type="button"
                 onClick={() => onNavigate('crm')}
-                className="text-xs font-bold text-purple-600 hover:text-purple-800 flex items-center gap-1 cursor-pointer"
+                className="text-xs font-bold text-[#0B5CAB] hover:text-[#0A2857] flex items-center gap-1 cursor-pointer"
               >
                 <span>Pipeline Board</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -507,7 +507,7 @@ export function BizAnalyticsView({ user, company, onNavigate }: Props) {
                     </div>
                     <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 transition-all duration-500 shadow-2xs"
+                        className="h-full rounded-full bg-[#0B5CAB] transition-all duration-500 shadow-2xs"
                         style={{ width: `${Math.max(4, percent)}%` }}
                       />
                     </div>
@@ -529,7 +529,7 @@ export function BizAnalyticsView({ user, company, onNavigate }: Props) {
               <button
                 type="button"
                 onClick={() => onNavigate('projects')}
-                className="text-xs font-bold text-purple-600 hover:text-purple-800 flex items-center gap-1 cursor-pointer"
+                className="text-xs font-bold text-[#0B5CAB] hover:text-[#0A2857] flex items-center gap-1 cursor-pointer"
               >
                 <span>All Projects</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -545,16 +545,16 @@ export function BizAnalyticsView({ user, company, onNavigate }: Props) {
                       key={String(row.id)}
                       type="button"
                       onClick={() => onNavigate('projects')}
-                      className="w-full text-left py-3 flex items-center justify-between gap-3 group hover:bg-purple-50/50 rounded-xl px-2.5 transition-colors cursor-pointer"
+                      className="w-full text-left py-3 flex items-center justify-between gap-3 group hover:bg-[#EAF4FB]/60 rounded-xl px-2.5 transition-colors cursor-pointer"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <Clock3
                           className={`w-4 h-4 shrink-0 ${
-                            isOverdue ? 'text-red-500' : 'text-purple-600'
+                            isOverdue ? 'text-red-500' : 'text-[#0B5CAB]'
                           }`}
                         />
                         <div className="min-w-0">
-                          <div className="text-xs font-bold text-slate-900 group-hover:text-purple-600 transition-colors truncate">
+                          <div className="text-xs font-bold text-slate-900 group-hover:text-[#0B5CAB] transition-colors truncate">
                             {String(row.title)}
                           </div>
                           <div className="text-xs text-slate-600 font-mono mt-0.5 truncate">
@@ -597,10 +597,10 @@ export function BizAnalyticsView({ user, company, onNavigate }: Props) {
               key={mod.key}
               type="button"
               onClick={() => onNavigate(mod.key)}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-white/80 bg-white/70 hover:bg-gradient-to-r hover:from-pink-50 hover:via-purple-50 hover:to-sky-50 hover:border-purple-300 text-xs font-bold text-slate-800 transition-all cursor-pointer shadow-2xs"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[#DDE4ED] bg-white hover:bg-[#EAF4FB] hover:border-[#B3DBF5] text-xs font-bold text-[#0B1F3A] transition-all cursor-pointer shadow-2xs"
             >
               <span>{mod.shortLabel}</span>
-              <ArrowRight className="w-3.5 h-3.5 text-purple-500" />
+              <ArrowRight className="w-3.5 h-3.5 text-[#0B5CAB]" />
             </button>
           ))}
         </div>

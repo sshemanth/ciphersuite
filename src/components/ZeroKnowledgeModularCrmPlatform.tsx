@@ -53,7 +53,7 @@ export function ZeroKnowledgeModularCrmPlatform() {
               <CipherLogo className="w-7 h-7" showText={false} />
               <div>
                 <span className="font-bold text-sm tracking-tight text-slate-900 block leading-tight">
-                  CipherSuite
+                  DealX
                 </span>
                 <span className="text-xs font-medium text-slate-500 truncate block max-w-[130px]">
                   Northwind Logistics
@@ -91,20 +91,20 @@ export function ZeroKnowledgeModularCrmPlatform() {
                       }}
                       className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                         isActive
-                          ? 'bg-[#FFF8EB] text-[#B45309] shadow-2xs'
+                          ? 'bg-[#EAF4FB] text-[#0B5CAB] shadow-2xs'
                           : 'text-slate-700 hover:text-slate-900 hover:bg-slate-50'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 truncate">
                         <Icon
                           className={`w-4 h-4 shrink-0 ${
-                            isActive ? 'text-[#B45309]' : 'text-slate-400'
+                            isActive ? 'text-[#0B5CAB]' : 'text-slate-400'
                           }`}
                         />
                         <span className="truncate">{dept.label}</span>
                       </div>
                       {isActive && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#B45309]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#0B5CAB]" />
                       )}
                     </button>
                   );
@@ -139,7 +139,7 @@ export function ZeroKnowledgeModularCrmPlatform() {
                         <button
                           type="button"
                           onClick={() => enableDepartment(deptId)}
-                          className="text-xs font-semibold text-[#B45309] hover:underline cursor-pointer"
+                          className="text-xs font-semibold text-[#0B5CAB] hover:underline cursor-pointer"
                         >
                           Enable
                         </button>
@@ -213,7 +213,7 @@ export function ZeroKnowledgeModularCrmPlatform() {
               <input
                 type="text"
                 placeholder="Search deals, invoices, tickets... ⌘K"
-                className="w-full h-9 pl-9 pr-4 rounded-xl border border-slate-200 bg-slate-50/60 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#B45309] transition-colors"
+                className="w-full h-9 pl-9 pr-4 rounded-xl border border-slate-200 bg-slate-50/60 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#0B5CAB] transition-colors"
               />
             </div>
           </div>
@@ -236,12 +236,12 @@ export function ZeroKnowledgeModularCrmPlatform() {
               aria-label="Notifications"
             >
               <Bell className="w-4 h-4" />
-              <span className="w-1.5 h-1.5 rounded-full bg-[#B45309] absolute top-2 right-2" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#0B5CAB] absolute top-2 right-2" />
             </button>
 
             {/* User Avatar */}
             <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
-              <div className="w-8 h-8 rounded-full bg-[#FFF8EB] border border-[#B45309]/20 text-[#B45309] font-bold text-xs flex items-center justify-center">
+              <div className="w-8 h-8 rounded-full bg-[#EAF4FB] border border-[#0B5CAB]/20 text-[#0B5CAB] font-bold text-xs flex items-center justify-center">
                 PR
               </div>
               <div className="hidden xl:block text-left text-xs leading-tight">

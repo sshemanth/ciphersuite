@@ -592,7 +592,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false,
                   <button
                     type="button"
                     onClick={() => openConnectModal(item.provider)}
-                    className="h-8 px-3 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-sm font-semibold cursor-pointer inline-flex items-center gap-1.5 shadow-2xs"
+                    className="h-8 px-3 rounded-[10px] bg-[#0B5CAB] hover:bg-[#0A2857] text-white text-sm font-semibold cursor-pointer inline-flex items-center gap-1.5 shadow-2xs"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>{conn ? 'Update Credentials' : 'Connect Channel'}</span>
@@ -731,7 +731,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false,
                 <button
                   type="submit"
                   disabled={submittingChannel}
-                  className="h-9 px-4 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-sm font-semibold shadow-xs cursor-pointer"
+                  className="h-9 px-4 rounded-[10px] bg-[#0B5CAB] hover:bg-[#0A2857] text-white text-sm font-semibold shadow-xs cursor-pointer"
                 >
                   {submittingChannel ? 'Encrypting & Connecting…' : 'Save & Seal Connection'}
                 </button>
@@ -915,7 +915,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false,
               <button
                 type="submit"
                 disabled={testingEmail}
-                className="h-10 px-4 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-sm font-semibold cursor-pointer shrink-0"
+                className="h-10 px-4 rounded-[10px] bg-[#0B5CAB] hover:bg-[#0A2857] text-white text-sm font-semibold cursor-pointer shrink-0"
               >
                 {testingEmail ? 'Checking…' : 'Verify Email'}
               </button>
@@ -997,7 +997,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false,
               <button
                 type="submit"
                 disabled={registeringPasskey}
-                className="h-9 px-3.5 rounded-lg bg-[#0B1220] hover:bg-[#92400E] text-white text-sm font-semibold cursor-pointer inline-flex items-center gap-1.5 shrink-0"
+                className="h-9 px-3.5 rounded-[10px] bg-[#0B5CAB] hover:bg-[#0A2857] text-white text-sm font-semibold cursor-pointer inline-flex items-center gap-1.5 shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{registeringPasskey ? 'Registering…' : 'Register New Passkey'}</span>
@@ -1166,7 +1166,7 @@ export function BizIntegrationsView({ initialTab = 'channels', embedded = false,
                         setNotice('Proof key pinned in browser local storage.');
                       }
                     }}
-                    className="h-9 px-3.5 rounded-lg bg-[#0B1220] hover:bg-[#92400E] disabled:opacity-50 text-white text-sm font-semibold cursor-pointer"
+                    className="h-9 px-3.5 rounded-[10px] bg-[#0B5CAB] hover:bg-[#0A2857] disabled:opacity-50 text-white text-sm font-semibold cursor-pointer"
                   >
                     Pin this key
                   </button>

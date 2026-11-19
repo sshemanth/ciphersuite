@@ -220,8 +220,8 @@ export function ClientInvoicePortal({ token }: ClientInvoicePortalProps) {
           <div className="flex items-center gap-3">
             <CipherLogo className="w-8 h-8" />
             <div>
-              <div className="text-xs uppercase font-extrabold tracking-wider text-indigo-600">Client Portal</div>
-              <div className="text-sm font-bold text-slate-900">{supplier?.name || 'CipherSuite'}</div>
+              <div className="text-xs uppercase font-extrabold tracking-wider text-[#0B5CAB]">Client Portal</div>
+              <div className="text-sm font-bold text-slate-900">{supplier?.name || 'DealX'}</div>
             </div>
             <div className="hidden sm:flex items-center gap-1.5 ml-2 px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[11px] font-semibold">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
@@ -339,7 +339,7 @@ export function ClientInvoicePortal({ token }: ClientInvoicePortalProps) {
               <CipherLogo className="w-11 h-11 shrink-0" />
               <div>
                 <h1 className="text-xl font-extrabold tracking-tight text-slate-950 font-display">
-                  {supplier?.name || 'CipherSuite Corporation'}
+                  {supplier?.name || 'DealX Corporation'}
                 </h1>
                 <p className="text-xs text-slate-500 font-medium mt-0.5">Enterprise Cloud Architecture & Logistics</p>
                 <div className="text-[11px] text-slate-400 mt-1 space-y-0.5">
@@ -516,7 +516,7 @@ export function ClientInvoicePortal({ token }: ClientInvoicePortalProps) {
 
         {/* Outer Legal Notice (Web Only) */}
         <div className="text-center text-[11px] text-slate-400 py-4 print:hidden">
-          Powered by CipherSuite Satellite-Grade Financial Engine · Cryptographically Sealed & Tamper-Proof
+          Powered by DealX · A Cipher Suite Solutions Product · Cryptographically Sealed &amp; Tamper-Evident
         </div>
       </div>
 

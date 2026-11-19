@@ -15,7 +15,8 @@ import {Selector} from '@astryxdesign/core/Selector';
 import {Heading, Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {VStack} from '@astryxdesign/core/VStack';
-import {CipherLogo} from './CipherLogo';
+import {Link} from '@astryxdesign/core/Link';
+import {DealXLogo} from './DealXLogo';
 import type {Company, UserProfile} from '../types/bizsuite';
 import {ApiClientError, apiRequest} from '../utils/apiClient';
 import {storeProofPin} from '../utils/proofPin';
@@ -299,8 +300,8 @@ export function IndustrialAuthScreen({
             <Text type="body">
               Every customer commitment, approval, and AI receipt for{' '}
               <strong>{pendingProofKeyStep.company.name}</strong> is sealed with this Ed25519
-              signing key. Save the fingerprint outside CipherSuite before pinning it in this
-              browser so offline verification can detect key substitution.
+              signing key. Save the fingerprint outside DealX before pinning it in this browser so
+              offline verification can detect key substitution.
             </Text>
             <CodeBlock
               title="Tenant Ed25519 key fingerprint (SHA-256)"
@@ -346,7 +347,7 @@ export function IndustrialAuthScreen({
             </HStack>
             {keyCopyNotice && <Text type="supporting">{keyCopyNotice}</Text>}
             <CheckboxInput
-              label="I have stored this fingerprint outside CipherSuite"
+              label="I have stored this fingerprint outside DealX"
               value={confirmedKeySaved}
               onChange={setConfirmedKeySaved}
             />
@@ -404,30 +405,28 @@ export function IndustrialAuthScreen({
   }
 
   return (
-    <Grid columns={{minWidth: 560, max: 2}} gap={0} minHeight="100vh">
+    <Grid columns={{minWidth: 320, max: 2}} gap={0} minHeight="100vh">
       <Section variant="muted" padding={6} height="100%">
         <VStack gap={4} height="100%" justify="center">
           <VStack gap={4}>
-            <CipherLogo
-              className="h-8 w-8"
-              showText
-              textClassName="text-lg font-extrabold tracking-tight text-slate-900"
-            />
+            <Link href="/" label="DealX — A Cipher Suite Solutions Product">
+              <DealXLogo variant="nav-desktop" />
+            </Link>
             <HStack gap={2} wrap="wrap">
-              <Badge label="Private design-partner beta" variant="warning" />
+              <Badge label="Private design-partner beta" variant="blue" />
             </HStack>
-            <Heading level={1}>One unified platform to run your entire business.</Heading>
-            <Text type="body">
-              Replace disconnected SaaS subscriptions with one secure, high-integrity CRM and
-              operations platform. Connect pipeline, ledgers, quote-to-cash, and client
-              portals on one verified architecture.
+            <Heading level={1}>Your CRM remembers the promise. DealX proves it.</Heading>
+            <Text type="body" color="secondary">
+              Every account promise, scope change, and piece of evidence becomes one tamper-evident
+              record your client or auditor can verify without trusting your database or buying a
+              seat.
             </Text>
             <Divider />
             <VStack gap={2}>
               {[
-                'Row-level company isolation',
-                'Cryptographic audit ledger',
-                'AES-256-GCM protected credentials',
+                'Company-scoped tenant isolation',
+                'Hash-chained commitment ledger with Ed25519 checkpoints',
+                'Customer-held keys (BYOK) for selected fields',
               ].map((point) => (
                 <HStack key={point} gap={1.5} align="center">
                   <LockKeyhole size={15} aria-hidden="true" />
@@ -447,7 +446,7 @@ export function IndustrialAuthScreen({
             )}
           </VStack>
           <Text type="supporting">
-            Run every customer relationship on one verified core.
+            DealX — A Cipher Suite Solutions Product
           </Text>
         </VStack>
       </Section>

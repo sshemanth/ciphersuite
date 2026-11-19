@@ -132,15 +132,15 @@ export function BizSidebar({
           title={isCompact ? label : undefined}
           className={`w-full group relative flex items-center gap-3 px-3 py-2.5 min-h-11 rounded-xl text-base font-semibold transition-all cursor-pointer ${
             isActive
-              ? 'bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white font-bold shadow-xs'
-              : 'text-slate-600 hover:text-purple-900 hover:bg-purple-50/60'
+              ? 'bg-[#0B5CAB] text-white font-semibold shadow-xs'
+              : 'text-[#5B6B82] hover:text-[#0A2857] hover:bg-[#EAF4FB]'
           }`}
         >
           <Icon
             className={`w-5 h-5 shrink-0 transition-colors ${
               isActive
                 ? 'text-white'
-                : 'text-slate-400 group-hover:text-purple-600'
+                : 'text-[#5B6B82] group-hover:text-[#0B5CAB]'
             }`}
           />
           {!isCompact && (
@@ -150,7 +150,7 @@ export function BizSidebar({
             <span className={`text-xs font-mono font-semibold px-2 py-0.5 rounded ${
               isActive
                 ? 'bg-white/20 text-white'
-                : 'bg-purple-50 text-purple-700 border border-purple-200/50'
+                : 'bg-[#EAF4FB] text-[#0B5CAB] border border-[#B3DBF5]'
             }`}>
               {badgeText}
             </span>
@@ -167,18 +167,10 @@ export function BizSidebar({
             isCompact ? 'h-20 flex-col justify-center items-center gap-1.5 px-2 py-2' : 'h-16'
           }`}>
             <div className={`flex items-center gap-2.5 min-w-0 ${isCompact ? 'justify-center' : ''}`}>
-              <CipherLogo className="w-8 h-8 shrink-0" />
-              {!isCompact && (
-                <div className="flex flex-col min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-extrabold text-sm tracking-tight text-slate-900 font-display">
-                      Cipher<span className="rainbow-text">Suite</span>
-                    </span>
-                    <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded-full bg-gradient-to-r from-pink-100 via-purple-100 to-sky-100 text-purple-700 border border-purple-200/50 shadow-2xs">
-                      AURA
-                    </span>
-                  </div>
-                </div>
+              {isCompact ? (
+                <CipherLogo className="w-8 h-8 shrink-0" />
+              ) : (
+                <CipherLogo showText />
               )}
             </div>
 

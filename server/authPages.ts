@@ -6,7 +6,7 @@ function shell(
   options: {kind?: 'doc' | 'form'; eyebrow?: string; lead?: string} = {}
 ): string {
   const kind = options.kind ?? 'form';
-  const eyebrow = options.eyebrow ?? 'CipherSuite';
+  const eyebrow = options.eyebrow ?? 'DealX';
   const lead = options.lead ? `<p class="lead">${options.lead}</p>` : '';
   const hero =
     kind === 'doc'
@@ -18,6 +18,9 @@ function shell(
 <aside class="page-nav" aria-label="Documents">
 <span>Documents</span>
 <a href="/security">Security</a>
+<a href="/status">System status</a>
+<a href="/security-disclosure">Security disclosure</a>
+<a href="/company">Cipher Suite Solutions</a>
 <a href="/terms">Terms</a>
 <a href="/privacy">Privacy</a>
 <a href="/dpa">DPA</a>
@@ -33,25 +36,30 @@ function shell(
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex,nofollow" />
-<title>${escapeHtml(title)} · CipherSuite</title>
+<title>${escapeHtml(title)} · DealX by Cipher Suite Solutions</title>
+<link rel="shortcut icon" href="/favicon.ico?v=3" />
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon.png?v=3" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
+<link rel="apple-touch-icon" sizes="192x192" href="/assets/dealx-mark.png?v=3" />
 <link rel="stylesheet" href="/legal.css" />
 </head>
 <body>
 <header class="site-header"><div class="site-header-inner">
-<a class="site-brand" href="/"><img src="/favicon.svg?v=2" alt="" width="32" height="32" /><span>CipherSuite</span></a>
+<a class="site-brand" href="/"><img src="/assets/dealx-logo.png" alt="DealX — A Cipher Suite Solutions Product" height="40" /></a>
 <nav class="site-nav" aria-label="Site">
 <a href="/">Platform</a>
+<a href="/verify">Proof verifier</a>
 <a href="/security">Security</a>
-<a href="/terms">Terms</a>
-<a href="/privacy">Privacy</a>
+<a href="/status">Status</a>
+<a href="/company">Company</a>
 </nav>
-<a class="site-cta" href="/">Open app</a>
+<a class="site-cta" href="/">Open DealX</a>
 </div></header>
 ${hero}
 ${main}
 <footer class="site-footer"><div class="site-footer-inner">
-<span>CipherSuite</span>
-<span><a href="/security">Security</a> · <a href="/subprocessors">Subprocessors</a></span>
+<span>DealX — A Cipher Suite Solutions Product</span>
+<span><a href="/security">Security</a> · <a href="/status">System status</a> · <a href="/security-disclosure">Security disclosure</a> · <a href="/subprocessors">Subprocessors</a></span>
 </div></footer>
 </body>
 </html>`;
@@ -60,7 +68,7 @@ ${main}
 export function renderVerifyEmailPage(token: string): string {
   return shell(
     'Verify your email',
-    `<p>Confirm this address to activate your CipherSuite workspace.</p>
+    `<p>Confirm this address to activate your DealX workspace.</p>
 <form method="POST" action="/api/auth/verify-email">
 <input type="hidden" name="token" value="${escapeHtml(token)}" />
 <button type="submit">Verify email address</button>
@@ -108,10 +116,10 @@ export function renderSecurityPage(): string {
 <div><strong>Authentication &amp; sessions</strong><p>Passwords use scrypt; sessions are opaque, hashed, and revocable; WebAuthn passkeys and RFC 6238 admin TOTP are supported.</p></div>
 </div>
 <h2>Report a vulnerability</h2>
-<p>Email <a href="mailto:contact@ciphersuite.software">contact@ciphersuite.software</a> with a subject beginning <strong>CipherSuite security disclosure</strong>. Use your own test accounts and synthetic data. Do not access other customers' records, run denial-of-service tests, or publish exploit details before a fix is available.</p>
+<p>Email <a href="mailto:contact@ciphersuite.software">contact@ciphersuite.software</a> with a subject beginning <strong>DealX security disclosure</strong>. Use your own test accounts and synthetic data. Do not access other customers' records, run denial-of-service tests, or publish exploit details before a fix is available. See our <a href="/security-disclosure">Security disclosure policy</a>.</p>
 <h2>Our commitment</h2>
-<p>Security decisions are documented, tested, and reviewed with every release. CipherSuite does not claim ISO 27001, SOC 2, or full zero-knowledge encryption today; independent penetration testing is planned as the next assurance milestone.</p>
+<p>Security decisions are documented, tested, and reviewed with every release. DealX does not claim ISO 27001, SOC 2, or full zero-knowledge encryption today; independent penetration testing is planned as the next assurance milestone.</p>
 <p>See <a href="/terms">Terms</a>, <a href="/privacy">Privacy</a>, <a href="/dpa">DPA</a>, <a href="/subprocessors">Subprocessors</a>, and <a href="/data-retention">Retention</a>.</p>`,
-    {kind: 'doc', eyebrow: 'Trust & security', lead: 'CipherSuite is a commitment CRM. Every account promise becomes a hash-chained record with attached evidence and signed checkpoints your client or auditor can verify offline. This page lists the controls and checks implemented and tested today.'}
+    {kind: 'doc', eyebrow: 'Trust & security', lead: 'DealX is a commitment CRM by Cipher Suite Solutions. Every account promise becomes a hash-chained record with attached evidence and signed checkpoints your client or auditor can verify offline.'}
   );
 }

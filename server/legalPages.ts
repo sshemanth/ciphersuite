@@ -1,39 +1,59 @@
+import { escapeHtml } from './emailService';
+
 /**
- * Customer-facing legal text. Have counsel review before a paid launch.
+ * Customer-facing legal, status, security disclosure, and company pages.
  */
 
 const CONTACT = 'contact@ciphersuite.software';
 const UPDATED = '18 November 2026';
 
-function shell(title: string, body: string, lead = 'Legal and security documentation for CipherSuite.'): string {
+interface ShellOptions {
+  eyebrow?: string;
+  lead?: string;
+}
+
+function shell(title: string, body: string, options: ShellOptions = {}): string {
+  const eyebrow = escapeHtml(options.eyebrow ?? 'Legal');
+  const lead = escapeHtml(
+    options.lead ?? 'Legal and security documentation for DealX, a Cipher Suite Solutions product.'
+  );
+  const safeTitle = escapeHtml(title);
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>${title} · CipherSuite</title>
+<title>${safeTitle} · DealX by Cipher Suite Solutions</title>
+<link rel="shortcut icon" href="/favicon.ico?v=3" />
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon.png?v=3" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
+<link rel="apple-touch-icon" sizes="192x192" href="/assets/dealx-mark.png?v=3" />
 <link rel="stylesheet" href="/legal.css" />
 </head>
 <body>
 <header class="site-header"><div class="site-header-inner">
-<a class="site-brand" href="/"><img src="/favicon.svg?v=2" alt="" width="32" height="32" /><span>CipherSuite</span></a>
+<a class="site-brand" href="/"><img src="/assets/dealx-logo.png" alt="DealX — A Cipher Suite Solutions Product" height="40" /></a>
 <nav class="site-nav" aria-label="Site">
 <a href="/">Platform</a>
+<a href="/verify">Proof verifier</a>
 <a href="/security">Security</a>
-<a href="/terms">Terms</a>
-<a href="/privacy">Privacy</a>
+<a href="/status">Status</a>
+<a href="/company">Company</a>
 </nav>
-<a class="site-cta" href="/">Open app</a>
+<a class="site-cta" href="/">Open DealX</a>
 </div></header>
 <section class="page-hero"><div class="page-hero-inner">
-<p class="eyebrow">Legal</p>
-<h1>${title}</h1>
+<p class="eyebrow">${eyebrow}</p>
+<h1>${safeTitle}</h1>
 <p class="lead">${lead}</p>
 </div></section>
 <main class="doc-main">
 <aside class="page-nav" aria-label="Documents">
 <span>Documents</span>
 <a href="/security">Security</a>
+<a href="/status">System status</a>
+<a href="/security-disclosure">Security disclosure</a>
+<a href="/company">Cipher Suite Solutions</a>
 <a href="/terms">Terms</a>
 <a href="/privacy">Privacy</a>
 <a href="/dpa">DPA</a>
@@ -46,18 +66,97 @@ ${body}
 </article>
 </main>
 <footer class="site-footer"><div class="site-footer-inner">
-<span>CipherSuite</span>
-<span><a href="/security">Security</a> · <a href="/subprocessors">Subprocessors</a></span>
+<span>DealX — A Cipher Suite Solutions Product</span>
+<span><a href="/security">Security</a> · <a href="/status">System status</a> · <a href="/security-disclosure">Security disclosure</a> · <a href="/subprocessors">Subprocessors</a> · <a href="https://tallyx.ciphersuite.software" target="_blank" rel="noopener noreferrer">Tallyx</a></span>
 </div></footer>
 </body>
 </html>`;
 }
 
+export function renderStatusPage(status: {
+  ok: boolean;
+  db: string;
+  timestamp: string;
+  error?: string;
+}): string {
+  const badgeClass = status.ok ? 'status-badge' : 'status-badge-warn';
+  const badgeLabel = status.ok ? 'Operational' : 'Degraded';
+  return shell(
+    'System Status',
+    `<div class="commitment"><p><strong>Overall status: ${badgeLabel}.</strong> Checked at <code>${escapeHtml(status.timestamp)}</code>. Automated health probes can query <a href="/healthz"><code>/healthz</code></a> directly as JSON.</p></div>
+<div class="status-grid">
+<div class="status-card"><span class="${badgeClass}">${badgeLabel}</span><strong>Application &amp; API server</strong><p>Express API, authentication gateway, and tenant-scoped CRM routes.</p></div>
+<div class="status-card"><span class="${badgeClass}">${escapeHtml(status.db)}</span><strong>Database engine</strong><p>${status.ok ? 'Primary SQLite datastore responded to integrity probe.' : escapeHtml(status.error || 'Database check returned an error.')}</p></div>
+<div class="status-card"><span class="status-badge">Available</span><strong>Commitment proof &amp; offline verifier</strong><p>Browser WebCrypto bundle inspection at <a href="/verify">/verify</a> and Ed25519 checkpoint verification.</p></div>
+<div class="status-card"><span class="status-badge">Available</span><strong>Client &amp; auditor portal</strong><p>Scoped read-only commitment grants and invoice portals.</p></div>
+</div>
+<h2>Machine-readable endpoint</h2>
+<p>For uptime checks and monitoring agents, the raw JSON probe remains available at <a href="/healthz"><code>GET /healthz</code></a>.</p>`,
+    {
+      eyebrow: 'Status',
+      lead: 'Live operational check for DealX core services, proof verification, and database connectivity.',
+    }
+  );
+}
+
+export function renderSecurityDisclosurePage(): string {
+  return shell(
+    'Security Disclosure',
+    `<div class="commitment"><p><strong>Vulnerability reports:</strong> Email <a href="mailto:${CONTACT}?subject=DealX%20security%20disclosure">${CONTACT}</a> with a subject beginning <strong>DealX security disclosure</strong>.</p></div>
+<h2>Coordinated disclosure guidelines</h2>
+<ul>
+<li>Include clear reproduction steps, affected URLs or routes, and expected vs. observed impact.</li>
+<li>Use only your own test accounts and synthetic data; do not read, modify, or delete another customer's records.</li>
+<li>Do not run denial-of-service scans, volumetric floods, or automated exploit traffic against production hosts.</li>
+<li>Give us reasonable time to investigate and deploy a fix before publishing vulnerability details.</li>
+</ul>
+<h2>Related documentation</h2>
+<div class="status-grid">
+<div class="status-card"><span class="status-badge-blue">Architecture</span><strong>Security overview</strong><p>Review tenant isolation, SHA-256 event chains, Ed25519 checkpoints, and optional BYOK boundaries on the <a href="/security">Security page</a>.</p></div>
+<div class="status-card"><span class="status-badge-blue">RFC 9116</span><strong>Machine-readable metadata</strong><p>Automated security scanners can read <a href="/.well-known/security.txt"><code>/.well-known/security.txt</code></a> in plain text.</p></div>
+</div>`,
+    {
+      eyebrow: 'Security',
+      lead: 'How to report a security issue affecting DealX or Cipher Suite Solutions infrastructure.',
+    }
+  );
+}
+
+export function renderCompanyPage(): string {
+  return shell(
+    'Cipher Suite Solutions',
+    `<p><strong>Cipher Suite Solutions</strong> builds focused B2B business software with clear data boundaries and verifiable workflows.</p>
+<h2>Product family</h2>
+<div class="product-grid">
+<div class="product-card product-card-featured">
+<span class="status-badge">Active</span>
+<h3>DealX</h3>
+<p>Commitment CRM with verifiable promises and an external proof portal for 20–200 person B2B service firms.</p>
+<p><code>dealx.ciphersuite.software</code></p>
+<a class="product-link" href="/">Explore DealX</a>
+</div>
+<div class="product-card">
+<span class="status-badge-blue">Available</span>
+<h3>Tallyx</h3>
+<p>Cloud accounting, GST, inventory, payroll, and modular business operations for Indian SMBs and Chartered Accountants.</p>
+<p><code>tallyx.ciphersuite.software</code></p>
+<a class="product-link" href="https://tallyx.ciphersuite.software" target="_blank" rel="noopener noreferrer">Visit Tallyx</a>
+</div>
+</div>
+<h2>Contact &amp; governance</h2>
+<p>For pilot inquiries, legal notices, or security disclosures, contact <a href="mailto:${CONTACT}">${CONTACT}</a> or review our <a href="/security">Security</a>, <a href="/privacy">Privacy</a>, <a href="/terms">Terms</a>, <a href="/dpa">DPA</a>, and <a href="/subprocessors">Subprocessors</a> pages.</p>`,
+    {
+      eyebrow: 'Product family',
+      lead: 'Both DealX and Tallyx are built by Cipher Suite Solutions.',
+    }
+  );
+}
+
 export function renderTermsPage(): string {
   return shell(
     'Terms of Service',
-    `<p>These Terms govern access to CipherSuite, operated by <strong>CipherSuite</strong> ("we", "us"). By creating a workspace or using the service you agree to these Terms.</p>
-<h2>1. The service</h2><p>CipherSuite provides an enterprise CRM for accounts, pipeline, service, operations, approvals, and industry solutions for construction and real estate, including records, documents, invoicing, portals, and optional AI assistance. Features may change; we will give reasonable notice of material removals.</p>
+    `<p>These Terms govern access to DealX, operated by <strong>Cipher Suite Solutions</strong> ("we", "us"). By creating a workspace or using the service you agree to these Terms.</p>
+<h2>1. The service</h2><p>DealX provides a commitment CRM for accounts, pipeline, service, operations, approvals, and evidence-linked commitments, including records, documents, invoicing, scoped client/auditor portals, and optional AI assistance. Features may change; we will give reasonable notice of material removals.</p>
 <h2>2. Accounts and authority</h2><p>You must be authorised to bind the company you register. You are responsible for users you invite, for keeping credentials secure, and for activity under your workspace. Notify us promptly of suspected compromise.</p>
 <h2>3. Acceptable use</h2><p>Do not use the service to break the law, infringe rights, upload malware, probe other tenants, evade rate limits, send spam, or process data you are not authorised to process. We may suspend access to prevent harm or comply with law.</p>
 <h2>4. Customer data</h2><p>You retain ownership of data you submit. You grant us a limited licence to host, process, back up, and display it to provide the service. Our <a href="/dpa">Data Processing Addendum</a> applies where we process personal data on your behalf.</p>
@@ -76,10 +175,10 @@ export function renderTermsPage(): string {
 export function renderPrivacyPage(): string {
   return shell(
     'Privacy Policy',
-    `<p><strong>CipherSuite</strong> ("we") provides the CipherSuite service. This policy explains how we handle personal data. For customer workspace data, the customer is normally the controller and we are the processor under the <a href="/dpa">DPA</a>.</p>
+    `<p><strong>Cipher Suite Solutions</strong> ("we") provides the DealX service. This policy explains how we handle personal data. For customer workspace data, the customer is normally the controller and we are the processor under the <a href="/dpa">DPA</a>.</p>
 <h2>1. Data we collect</h2><ul>
 <li>Account and company details: name, work email, role, company, authentication metadata.</li>
-<li>Workspace content: records, documents, messages, invoices, approvals, and audit events you submit.</li>
+<li>Workspace content: commitments, evidence records, documents, messages, invoices, approvals, and audit events you submit.</li>
 <li>Technical data: IP address, device/browser metadata, request logs, security events.</li>
 <li>Billing and integration data where enabled.</li>
 <li>AI prompts and outputs where you use AI features, subject to your configuration.</li>
@@ -100,7 +199,7 @@ export function renderPrivacyPage(): string {
 export function renderDpaPage(): string {
   return shell(
     'Data Processing Addendum',
-    `<p>This DPA forms part of the agreement between <strong>CipherSuite</strong> ("Processor") and the customer ("Controller") for CipherSuite.</p>
+    `<p>This DPA forms part of the agreement between <strong>Cipher Suite Solutions</strong> ("Processor") and the customer ("Controller") for DealX.</p>
 <h2>1. Scope and roles</h2><p>Processor processes personal data only to provide the service, on documented instructions, and as required by law. The customer determines the purposes and means.</p>
 <h2>2. Processor obligations</h2><p>Processor will: implement appropriate technical and organisational measures; ensure personnel are bound by confidentiality; assist with data-subject requests and impact assessments where required; notify the customer without undue delay after becoming aware of a personal-data breach; and delete or return data at the end of the agreement subject to law.</p>
 <h2>3. Subprocessors</h2><p>The customer authorises the subprocessors at <a href="/subprocessors">/subprocessors</a>. Processor will give notice of changes and impose equivalent obligations.</p>
@@ -117,13 +216,13 @@ export function renderDpaPage(): string {
 export function renderSubprocessorsPage(): string {
   return shell(
     'Subprocessors',
-    `<p>We use the following providers to operate CipherSuite. Confirm which optional integrations are enabled for your workspace.</p>
+    `<p>Cipher Suite Solutions uses the following providers to operate DealX. Confirm which optional integrations are enabled for your workspace.</p>
 <table border="1" cellpadding="6" cellspacing="0">
 <tr><th>Provider</th><th>Purpose</th><th>Data</th><th>Location</th></tr>
 <tr><td>Google Cloud</td><td>Hosting, disk, backups</td><td>All workspace data and backups</td><td>Australia (<code>australia-southeast1</code>)</td></tr>
 <tr><td>Cloudflare</td><td>DNS, CDN, WAF, TLS edge</td><td>Request metadata, IP addresses</td><td>Global edge</td></tr>
 <tr><td>Brevo (France)</td><td>Transactional email</td><td>Email address, message content</td><td>European Union</td></tr>
-<tr><td>Hyperswitch (self-hosted)</td><td>Payment routing</td><td>Payment metadata; no card data in CipherSuite</td><td>Australia</td></tr>
+<tr><td>Hyperswitch (self-hosted)</td><td>Payment routing</td><td>Payment metadata; no card data in DealX</td><td>Australia</td></tr>
 <tr><td>Google / Microsoft (optional)</td><td>OAuth sign-in</td><td>Identity claims, email</td><td>Provider infrastructure</td></tr>
 </table>
 <p>We will update this list before adding a new subprocessor that processes customer personal data. Contact <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>`
@@ -133,7 +232,7 @@ export function renderSubprocessorsPage(): string {
 export function renderRetentionPage(): string {
   return shell(
     'Data Retention and Deletion',
-    `<p>Retention depends on the data type, the customer's instructions, and legal requirements. The periods below are defaults for the hosted service.</p>
+    `<p>Retention depends on the data type, the customer's instructions, and legal requirements. The periods below are defaults for the hosted DealX service.</p>
 <table border="1" cellpadding="6" cellspacing="0">
 <tr><th>Data</th><th>Default retention</th></tr>
 <tr><td>Active workspace data</td><td>Until the customer deletes it or the workspace is terminated</td></tr>

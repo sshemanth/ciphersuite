@@ -176,10 +176,10 @@ export function BizTopBar({
         </button>
 
         <nav aria-label="Breadcrumb" className="flex items-center gap-2.5 text-xs sm:text-sm min-w-0">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-white/80 border border-purple-200/50 text-xs font-semibold text-slate-800 shadow-2xs">
-            <span className="w-2 h-2 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 shrink-0" title="Live Tenant Partition" />
-            <span className="truncate font-bold text-slate-900">{company.name}</span>
-            <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded-full bg-gradient-to-r from-pink-100 via-purple-100 to-sky-100 text-purple-700 border border-purple-200/50 shrink-0">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-white border border-[#DDE4ED] text-xs font-semibold text-[#0B1F3A] shadow-2xs">
+            <span className="w-2 h-2 rounded-full bg-[#0B5CAB] shrink-0" title="Live Tenant Partition" />
+            <span className="truncate font-bold text-[#0B1F3A]">{company.name}</span>
+            <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded-full bg-[#EAF4FB] text-[#0A2857] border border-[#B3DBF5] shrink-0">
               {company.currency || 'USD'}
             </span>
           </div>
@@ -283,8 +283,8 @@ export function BizTopBar({
         </div>
 
         {/* Encrypted Vault Status Pill */}
-        <div className="hidden lg:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/80 border border-purple-200/50 text-xs font-semibold text-purple-900 shadow-2xs">
-          <ShieldCheck className="w-3.5 h-3.5 text-purple-600" />
+        <div className="hidden lg:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-[#B3DBF5] text-xs font-semibold text-[#0A2857] shadow-2xs">
+          <ShieldCheck className="w-3.5 h-3.5 text-[#0B5CAB]" />
           <span className="text-xs">Encrypted Vault</span>
         </div>
 
@@ -298,7 +298,7 @@ export function BizTopBar({
           >
             <Bell className="w-4 h-4 text-slate-600" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 text-white font-mono text-xs font-bold flex items-center justify-center ring-2 ring-white shadow-xs">
+              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#0B5CAB] text-white font-mono text-xs font-bold flex items-center justify-center ring-2 ring-white shadow-xs">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
