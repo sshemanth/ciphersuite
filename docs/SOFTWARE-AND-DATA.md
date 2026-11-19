@@ -49,7 +49,7 @@ There is no separate database server exposed to the internet. The production dat
 
 ## 3. What happens when someone uses the product
 
-1. The person opens `https://ciphersuite.software`.
+1. The person opens `https://dealx.ciphersuite.software`.
 2. Cloudflare terminates the public TLS connection and forwards the request to the origin server.
 3. The CipherSuite server checks the session cookie or bearer token.
 4. The server loads the user, their company, their role, and their allowed modules.

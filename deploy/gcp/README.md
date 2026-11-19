@@ -22,7 +22,7 @@ Terraform creates: a shielded VM, static IP, VPC/subnet, firewall allowing 80/44
 
 In Cloudflare:
 
-1. Create **proxied** `A` records for `ciphersuite.software` and `www.ciphersuite.software` pointing at the Terraform `external_ip`.
+1. Create **proxied** `A` records for `dealx.ciphersuite.software`, plus the legacy `ciphersuite.software` and `www.ciphersuite.software`, pointing at the Terraform `external_ip`.
 2. SSL/TLS mode: **Full (strict)**; enable **Always Use HTTPS**, minimum TLS 1.2.
 3. Free WAF managed rules and Bot Fight Mode on.
 4. Keep the origin IP private; do not create grey-cloud DNS records for it.
@@ -103,7 +103,7 @@ bash scripts/deploy.sh
 Verify:
 
 ```bash
-curl -fsS https://ciphersuite.software/healthz
+curl -fsS https://dealx.ciphersuite.software/healthz
 ```
 
 ## 4b. Existing users before enabling verification
@@ -138,7 +138,7 @@ If you must reuse the existing VM instead, skip Terraform and manually grant its
 - **Logs:** `docker compose -f docker-compose.prod.yml logs -f app`.
 - **Disk snapshots:** daily at 03:00 UTC, retained 14 days.
 - **Host intrusion protection:** `scripts/harden-host.sh` configures `ufw`, `DOCKER-USER` iptables rules, `fail2ban` (`[sshd]` and `[ciphersuite-caddy-auth]`), `auditd`, and CrowdSec when available in apt.
-- **Uptime monitoring:** Use Google Cloud Uptime Checks or self-hosted open-source Uptime Kuma polling `https://ciphersuite.software/healthz` every 60 seconds and alerting on non-200 status or TLS expiry.
+- **Uptime monitoring:** Use Google Cloud Uptime Checks or self-hosted open-source Uptime Kuma polling `https://dealx.ciphersuite.software/healthz` every 60 seconds and alerting on non-200 status or TLS expiry.
 - **Break-glass access:** Follow [docs/operations/BREAK-GLASS.md](../../docs/operations/BREAK-GLASS.md) for time-bounded emergency operations and post-incident rotation.
 - **Host changes:** re-run `scripts/harden-host.sh`.
 

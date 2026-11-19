@@ -525,8 +525,8 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
       'Contact: mailto:contact@ciphersuite.software',
       'Expires: 2027-02-15T00:00:00Z',
       'Preferred-Languages: en',
-      'Canonical: https://ciphersuite.software/.well-known/security.txt',
-      'Policy: https://ciphersuite.software/security',
+      'Canonical: https://dealx.ciphersuite.software/.well-known/security.txt',
+      'Policy: https://dealx.ciphersuite.software/security',
       '',
     ].join('\n'));
   });
@@ -538,7 +538,7 @@ export function createApp(db: DatabaseSync, options: CreateAppOptions = {}): exp
 
   app.get('/sitemap.xml', (_req, res) => {
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-    res.type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://ciphersuite.software/</loc></url><url><loc>https://ciphersuite.software/security</loc></url></urlset>');
+    res.type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://dealx.ciphersuite.software/</loc></url><url><loc>https://dealx.ciphersuite.software/security</loc></url></urlset>');
   });
 
   app.get('/security', (req, res, next) => {
