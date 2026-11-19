@@ -1,35 +1,46 @@
-import { useState } from 'react';
+import {type ReactNode, useState} from 'react';
 import {
   ArrowRight,
   CheckCircle2,
+  Database,
+  ExternalLink,
   Eye,
   FileCheck2,
   GitCommitHorizontal,
   KeyRound,
+  Layers,
+  Link2Off,
   Lock,
-  ShieldAlert,
+  SearchX,
   ShieldCheck,
+  ShieldOff,
   UserCheck,
 } from 'lucide-react';
-import { AppShell } from '@astryxdesign/core/AppShell';
-import { Badge } from '@astryxdesign/core/Badge';
-import { Banner } from '@astryxdesign/core/Banner';
-import { Button } from '@astryxdesign/core/Button';
-import { Card } from '@astryxdesign/core/Card';
-import { CodeBlock } from '@astryxdesign/core/CodeBlock';
-import { Divider } from '@astryxdesign/core/Divider';
-import { Grid } from '@astryxdesign/core/Grid';
-import { HStack } from '@astryxdesign/core/HStack';
-import { Icon } from '@astryxdesign/core/Icon';
-import { Layout } from '@astryxdesign/core/Layout';
-import { List, ListItem } from '@astryxdesign/core/List';
-import { Section } from '@astryxdesign/core/Section';
-import { Heading, Text } from '@astryxdesign/core/Text';
-import { TopNav, TopNavHeading, TopNavItem } from '@astryxdesign/core/TopNav';
-import { VStack } from '@astryxdesign/core/VStack';
-import type { BundleVerificationResult, ProofBundle } from '../types/evidence';
-import { verifyProofBundleInBrowser } from '../utils/proofVerifier';
-import { CipherLogo } from './CipherLogo';
+import {AppShell} from '@astryxdesign/core/AppShell';
+import {Badge} from '@astryxdesign/core/Badge';
+import {Banner} from '@astryxdesign/core/Banner';
+import {Button} from '@astryxdesign/core/Button';
+import {Card} from '@astryxdesign/core/Card';
+import {Center} from '@astryxdesign/core/Center';
+import {Code} from '@astryxdesign/core/Code';
+import {CodeBlock} from '@astryxdesign/core/CodeBlock';
+import {Collapsible, CollapsibleGroup} from '@astryxdesign/core/Collapsible';
+import {Divider} from '@astryxdesign/core/Divider';
+import {Grid} from '@astryxdesign/core/Grid';
+import {HStack} from '@astryxdesign/core/HStack';
+import {Icon} from '@astryxdesign/core/Icon';
+import {Link} from '@astryxdesign/core/Link';
+import {List, ListItem} from '@astryxdesign/core/List';
+import {Section} from '@astryxdesign/core/Section';
+import {StatusDot} from '@astryxdesign/core/StatusDot';
+import {Table, type TableColumn, proportional} from '@astryxdesign/core/Table';
+import {Heading, Text} from '@astryxdesign/core/Text';
+import {TopNav, TopNavItem} from '@astryxdesign/core/TopNav';
+import {VStack} from '@astryxdesign/core/VStack';
+import {useMediaQuery} from '@astryxdesign/core/hooks';
+import type {BundleVerificationResult, ProofBundle} from '../types/evidence';
+import {verifyProofBundleInBrowser} from '../utils/proofVerifier';
+import {DealXLogo} from './DealXLogo';
 
 export interface LandingPageProps {
   isAuthenticated: boolean;
@@ -46,148 +57,286 @@ export interface LandingPageProps {
   onOpenContact?: () => void;
 }
 
-interface IndustryPackRow {
+interface ComparisonRow extends Record<string, unknown> {
   id: string;
-  name: string;
-  workflow: string;
-  status: string;
+  capability: string;
+  activityCrm: string;
+  dealX: string;
 }
 
-const SAMPLE_RECORD_PARTS = [
-  {
-    part: 'Who',
-    detail: 'Demo Contractor → Helios Owner · Due 2026-11-15 · Status: kept',
-  },
-  {
-    part: 'What',
-    detail: 'The owner approved CO-014 before the November pay application closed.',
-  },
-  {
-    part: 'What changed',
-    detail: 'Change order CO-014 linked to project prj-demo-1.',
-  },
-  {
-    part: 'The evidence',
-    detail: 'Signed change order CO-014 (approval) · SHA-256 06c7f5fab7845ee5…',
-  },
-  {
-    part: 'The proof',
-    detail: 'Hash-chained record (event #1 · 232ba99708b8677f…), sealed by a signed checkpoint (chk-demo-1).',
-  },
-];
+type BandVariant =
+  | 'band-hero'
+  | 'band-page'
+  | 'band-surface'
+  | 'band-pale'
+  | 'band-footer';
 
-const PROMISE_STEPS = [
-  {
-    step: '1. Promise',
-    title: 'Record what was committed',
-    body: 'Capture who promised it, to whom, what was agreed in plain language, and link it to the account, deal, project, ticket, or invoice.',
-  },
-  {
-    step: '2. Evidence',
-    title: 'Attach hashed source artifacts',
-    body: 'Link the document, message, approval, delivery note, or payment directly to the promise. Each artifact is SHA-256 hashed with its source record.',
-  },
-  {
-    step: '3. Proof',
-    title: 'Verify outside CipherSuite',
-    body: 'Daily checkpoints cover event sequences with a Merkle tree and an Ed25519 signature, exported as a portable bundle a client or auditor can verify offline.',
-  },
-];
+function PageBand({
+  id,
+  variant,
+  dividers,
+  children,
+}: {
+  id?: string;
+  variant: BandVariant;
+  dividers?: Array<'top' | 'bottom' | 'start' | 'end'>;
+  children: ReactNode;
+}) {
+  return (
+    <Section id={id} variant={variant} dividers={dividers}>
+      <Center axis="horizontal" width="100%">
+        <VStack width="100%" maxWidth={1240} paddingInline={5}>
+          {children}
+        </VStack>
+      </Center>
+    </Section>
+  );
+}
 
-const FIVE_PARTS = [
+const PROBLEM_CARDS = [
   {
-    label: 'Who',
-    detail: 'Who promised it, to whom, and when.',
+    icon: SearchX,
+    step: '01',
+    title: 'The promise is scattered',
+    body: 'Email, chat, shared drive, and invoice notes each hold fragments of what was promised.',
   },
   {
-    label: 'What',
-    detail: 'What was promised, in plain language.',
+    icon: Link2Off,
+    step: '02',
+    title: 'The evidence is disconnected',
+    body: 'Documents and approvals live in different tools, away from the account agreement.',
   },
   {
-    label: 'What changed',
-    detail: 'What changed, linked to the deal, project, ticket, or invoice.',
+    icon: ShieldOff,
+    step: '03',
+    title: 'The record is not portable',
+    body: 'The client or auditor must trust an internal export instead of checking an independent proof.',
   },
-  {
-    label: 'The evidence',
-    detail: 'The evidence, attached as a hash and source record.',
-  },
-  {
-    label: 'The proof',
-    detail: 'A hash-chained record, sealed by a signed checkpoint, and an offline bundle an outside party can verify.',
-  },
-];
+] as const;
 
-const CORE_FEATURES = [
+const CAPABILITY_CARDS = [
   {
     icon: FileCheck2,
     title: 'Promise ledger',
-    body: 'Every commitment in one place, tied to the account, deal, project, or invoice. Not a task list. A record of what you promised.',
+    tag: 'Hash-chained',
+    tagVariant: 'blue' as const,
+    body: 'Record who promised what, to whom, and when — linked directly to accounts, deals, projects, invoices, and tickets.',
   },
   {
     icon: GitCommitHorizontal,
     title: 'Evidence chain',
-    body: 'Attach the document, message, approval, delivery note, or payment to the promise. Each item is hashed and linked to the record it supports.',
+    tag: 'SHA-256',
+    tagVariant: 'cyan' as const,
+    body: 'Attach the signed document, approval, message, delivery note, or payment with its SHA-256 hash.',
   },
   {
     icon: ShieldCheck,
     title: 'Signed proof checkpoints',
-    body: 'Silent edits break the chain. Daily checkpoints are signed with Ed25519, so the record can be checked later without trusting an admin console.',
+    tag: 'Ed25519',
+    tagVariant: 'orange' as const,
+    body: 'Seal the commitment chain with Ed25519-signed checkpoints so silent record edits fail verification.',
   },
   {
     icon: CheckCircle2,
     title: 'Offline verifier',
-    body: 'Your client or auditor downloads a proof bundle and verifies it in the browser against a key you hold. No account, no seat, no vendor trust.',
+    tag: 'No login',
+    tagVariant: 'teal' as const,
+    body: 'Clients and auditors inspect an exported proof bundle locally in browser WebCrypto or Node.js CLI.',
   },
   {
     icon: UserCheck,
     title: 'Client and auditor portal',
-    body: 'Give a client, procurement team, or auditor scoped, read-only, time-bound access to exactly one account or promise. Revoke it when the review ends.',
+    tag: 'No seat',
+    tagVariant: 'blue' as const,
+    body: 'Grant scoped, read-only, time-bound access to a specific commitment or account without buying recipient seats.',
   },
   {
     icon: KeyRound,
     title: 'Customer-held keys',
-    body: 'Encrypt selected promise and evidence fields with a key your team holds. The server stores the public key and wrapped data key, not your private key.',
+    tag: 'BYOK',
+    tagVariant: 'neutral' as const,
+    body: 'Encrypt selected promise and evidence fields with a customer-held key; the server stores wrapped data keys, never private keys.',
+  },
+] as const;
+
+const DEEP_DIVE_PARTS = [
+  {
+    part: 'Who',
+    detail: 'Demo Contractor → Helios Owner · Due 2026-11-15 · Status: kept',
+    code: 'comp-demo',
+  },
+  {
+    part: 'What',
+    detail: '“CO-014 approved before billing” — signed before the November pay application closed.',
+    code: 'cmt-demo-1',
+  },
+  {
+    part: 'What changed',
+    detail: 'Change order CO-014 linked directly to the active project commitment.',
+    code: 'prj-demo-1',
+  },
+  {
+    part: 'The evidence',
+    detail: 'Signed change order CO-014 (approval) hashed and attached to the commitment.',
+    code: 'sha256:06c7f5fab7845ee5…',
+  },
+  {
+    part: 'The proof',
+    detail: 'Hash-chained event record sealed by a signed Ed25519 checkpoint.',
+    code: 'evt-demo-1 · chk-demo-1',
+  },
+] as const;
+
+const HOW_IT_WORKS_STAGES = [
+  {
+    number: '01',
+    badgeVariant: 'blue' as const,
+    icon: FileCheck2,
+    title: 'Promise',
+    body: 'Who promised what, to whom, and when.',
+  },
+  {
+    number: '02',
+    badgeVariant: 'cyan' as const,
+    icon: Layers,
+    title: 'Evidence',
+    body: 'The document, message, approval, delivery note, or payment, hashed and linked.',
+  },
+  {
+    number: '03',
+    badgeVariant: 'orange' as const,
+    icon: ShieldCheck,
+    title: 'Proof',
+    body: 'A hash-chained record, a signed checkpoint, and an offline bundle.',
+  },
+] as const;
+
+const TRUST_CONTROLS = [
+  {
+    icon: UserCheck,
+    title: 'Scoped auditor access',
+    body: 'Read-only portal tokens bound to a single grant, scope, and expiration window — revocable on demand.',
+  },
+  {
+    icon: KeyRound,
+    title: 'Customer-held keys for selected fields',
+    body: 'Optional browser-side encryption for selected promise and evidence fields using customer-managed keys.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Ed25519 checkpoints',
+    body: 'Checkpoints sign the canonical Merkle root and sequence range so downstream offline checks fail on tampering.',
+  },
+  {
+    icon: Database,
+    title: 'Tenant-isolated records',
+    body: 'Every business table carries a company_id boundary and every API query filters by the signed-in company.',
+  },
+] as const;
+
+const COMPARISON_ROWS: ComparisonRow[] = [
+  {
+    id: 'activity',
+    capability: 'Records activity',
+    activityCrm: 'Calls, emails, notes, and pipeline updates inside workspace logs',
+    dealX: 'Links deals, projects, invoices, and tickets to commitments',
+  },
+  {
+    id: 'promise',
+    capability: 'Records the promise',
+    activityCrm: 'Stored as unstructured notes, email text, or attachments',
+    dealX: 'First-class commitment record with Who, What, and due date',
+  },
+  {
+    id: 'evidence',
+    capability: 'Evidence attached to the promise',
+    activityCrm: 'Files live separately across drive folders and threads',
+    dealX: 'SHA-256 hashed evidence linked directly to the commitment',
+  },
+  {
+    id: 'access',
+    capability: 'Client/auditor access without a seat',
+    activityCrm: 'Requires a workspace license or manual file export',
+    dealX: 'Scoped, read-only portal grant with no recipient seat',
+  },
+  {
+    id: 'offline',
+    capability: 'Offline verification against a pinned key',
+    activityCrm: 'Relies on trusting the exported spreadsheet or PDF',
+    dealX: 'Browser WebCrypto and CLI check against a pinned Ed25519 key',
+  },
+  {
+    id: 'scoped',
+    capability: 'Company-scoped records',
+    activityCrm: 'Workspace account segmentation',
+    dealX: 'Every business record and query isolated by company_id',
   },
 ];
 
-const INDUSTRY_PACKS: IndustryPackRow[] = [
+const COMPARISON_COLUMNS: TableColumn<ComparisonRow>[] = [
   {
-    id: 'core',
-    name: 'Commitment CRM core',
-    workflow: 'Promise ledger → hashed evidence → checkpoint-sealed proof',
-    status: 'Available',
+    key: 'capability',
+    header: 'Capability',
+    width: proportional(1.1, {minWidth: 180}),
+    renderCell: (row) => (
+      <Text type="label" weight="semibold" color="primary">
+        {row.capability}
+      </Text>
+    ),
   },
   {
-    id: 'agencies',
-    name: 'Agencies and consultancies',
-    workflow: 'Scope change → deliverable evidence → client proof',
-    status: 'Core CRM available; workflow configurable',
+    key: 'activityCrm',
+    header: 'Standard activity CRM',
+    width: proportional(1.2, {minWidth: 200}),
+    renderCell: (row) => (
+      <Text type="body" color="secondary">
+        {row.activityCrm}
+      </Text>
+    ),
   },
   {
-    id: 'it-msp',
-    name: 'IT and managed services',
-    workflow: 'SLA commitment → incident evidence → client audit',
-    status: 'Core CRM available; workflow configurable',
-  },
-  {
-    id: 'professional-services',
-    name: 'Professional services',
-    workflow: 'Engagement promise → milestone evidence → procurement review',
-    status: 'Core CRM available; workflow configurable',
-  },
-  {
-    id: 'construction',
-    name: 'Construction',
-    workflow: 'Change order → pay application → auditor proof (BOQ, RA bills, DPRs, and RFIs included)',
-    status: 'Available as a secondary pack',
-  },
-  {
-    id: 'real-estate',
-    name: 'Real estate',
-    workflow: 'Booking → milestone payment → demand letter → proof',
-    status: 'Available as a secondary pack',
+    key: 'dealX',
+    header: 'DealX',
+    width: proportional(1.3, {minWidth: 210}),
+    renderCell: (row) => (
+      <HStack gap={2} align="start">
+        <Icon icon={CheckCircle2} size="sm" color="success" />
+        <Text type="body" color="primary" weight="medium">
+          {row.dealX}
+        </Text>
+      </HStack>
+    ),
   },
 ];
+
+const FAQ_ITEMS = [
+  {
+    id: 'faq-1',
+    question: 'Is DealX a replacement for Salesforce or HubSpot?',
+    answer: 'DealX can sit beside the existing CRM.',
+  },
+  {
+    id: 'faq-2',
+    question: 'What can a client or auditor see?',
+    answer: 'Access is scoped and read-only.',
+  },
+  {
+    id: 'faq-3',
+    question: 'Do auditors need a paid seat?',
+    answer: 'Auditor access is included in the grant.',
+  },
+  {
+    id: 'faq-4',
+    question: 'What happens if someone edits a record?',
+    answer: 'Edits break the hash chain and fail verification.',
+  },
+  {
+    id: 'faq-5',
+    question: 'Is DealX full zero-knowledge encryption?',
+    answer:
+      'No. Customer-held keys protect selected fields; metadata and other fields remain readable.',
+  },
+] as const;
 
 export function IndustrialLandingPage({
   isAuthenticated,
@@ -199,6 +348,8 @@ export function IndustrialLandingPage({
   onLaunchDemo,
   onOpenContact,
 }: LandingPageProps) {
+  const isDesktopNav = useMediaQuery('(min-width: 1024px)');
+  const isTabletOrDesktop = useMediaQuery('(min-width: 768px)');
   const [sampleBundle, setSampleBundle] = useState<ProofBundle | null>(null);
   const [sampleResult, setSampleResult] = useState<BundleVerificationResult | null>(null);
   const [sampleLoading, setSampleLoading] = useState(false);
@@ -213,7 +364,7 @@ export function IndustrialLandingPage({
     setSampleLoading(true);
     setSampleError('');
     try {
-      const res = await fetch('/demo-proof-bundle.json', { cache: 'no-store' });
+      const res = await fetch('/demo-proof-bundle.json', {cache: 'no-store'});
       if (!res.ok) throw new Error(`Sample bundle request failed (${res.status}).`);
       const parsed = (await res.json()) as ProofBundle;
       const verified = await verifyProofBundleInBrowser(parsed, {
@@ -235,17 +386,28 @@ export function IndustrialLandingPage({
       height="auto"
       variant="surface"
       contentPadding={0}
+      mobileNav={{breakpoint: 'lg'}}
       topNav={
         <TopNav
-          label="CipherSuite"
-          heading={<TopNavHeading heading="CipherSuite" logo={<CipherLogo />} />}
-          startContent={
+          label="DealX primary navigation"
+          heading={
+            <HStack paddingInlineEnd={4} align="center">
+              <Link href="#top" label="DealX — A Cipher Suite Solutions Product">
+                <DealXLogo variant={isDesktopNav ? 'nav-desktop' : 'nav-mobile'} />
+              </Link>
+            </HStack>
+          }
+          centerContent={
             <>
-              <TopNavItem label="How it works" href="#how-it-works" />
-              <TopNavItem label="Features" href="#features" />
-              <TopNavItem label="Verify proof" href="/verify" />
+              <TopNavItem label="DealX" href="#top" isSelected />
+              <TopNavItem label="Platform" href="#capabilities" />
+              <TopNavItem label="Proof verifier" href="/verify" />
               <TopNavItem label="Security" href="#security" />
-              {!isAuthenticated && <TopNavItem label="Sign in" href="/?view=login" />}
+              <TopNavItem label="Product family" href="#product-family" />
+              <TopNavItem label="Company" href="#footer" />
+              {!isDesktopNav && !isAuthenticated && (
+                <TopNavItem label="Sign in" href="/?view=login" />
+              )}
             </>
           }
           endContent={
@@ -256,9 +418,19 @@ export function IndustrialLandingPage({
                 size="sm"
                 onClick={onOpenWorkspace}
               />
+            ) : isDesktopNav ? (
+              <HStack gap={2} align="center">
+                <Button label="Sign in" variant="ghost" size="sm" onClick={onEnterLogin} />
+                <Button
+                  label="Request a DealX pilot"
+                  variant="primary"
+                  size="sm"
+                  onClick={requestAccess}
+                />
+              </HStack>
             ) : (
               <Button
-                label="Request access"
+                label="Request pilot"
                 variant="primary"
                 size="sm"
                 onClick={requestAccess}
@@ -268,14 +440,28 @@ export function IndustrialLandingPage({
         />
       }
     >
-      <Layout contentWidth={1280} height="auto" padding={4}>
-        <VStack gap={8} paddingBlockEnd={8}>
-          {/* 1. Hero */}
-          <Grid columns={{ minWidth: 280, max: 2 }} gap={6} align="center">
-            <VStack gap={4}>
-              <Text type="label">Commitment CRM · Private design-partner beta</Text>
-              <Heading level={1}>Your CRM remembers the promise. CipherSuite proves it.</Heading>
-              <Text type="body">
+      <VStack gap={0}>
+        {/* Hero */}
+        <PageBand id="top" variant="band-hero">
+          <Grid columns={{minWidth: 300, max: 2}} gap={8} align="center">
+            <VStack gap={5} align="start">
+              {isTabletOrDesktop ? (
+                <Badge
+                  variant="blue"
+                  label="DealX · Commitment CRM by Cipher Suite Solutions"
+                />
+              ) : (
+                <Text type="label" color="accent" weight="semibold">
+                  DealX · Commitment CRM by Cipher Suite Solutions
+                </Text>
+              )}
+              <Heading level={1}>
+                Your CRM remembers the promise.{' '}
+                <Text type="inherit" color="accent" display="inline">
+                  DealX proves it.
+                </Text>
+              </Heading>
+              <Text type="large" color="secondary" weight="normal">
                 Every account promise, scope change, and piece of evidence becomes one
                 tamper-evident record your client or auditor can verify — without trusting your
                 database or buying a seat.
@@ -289,246 +475,309 @@ export function IndustrialLandingPage({
                   icon={<Icon icon={ArrowRight} size="sm" />}
                 />
                 <Button
-                  label="Request a design-partner place"
+                  label="Request a DealX pilot"
                   variant="secondary"
                   size="lg"
                   onClick={requestAccess}
                 />
               </HStack>
-              <Text type="supporting">
+              <Text type="supporting" color="secondary">
                 Built for 20–200 person B2B service firms: agencies, consultancies, IT and
                 managed-service providers, and professional-services teams facing a scope dispute,
                 unpaid invoice, missed SLA, client audit, or procurement review.
               </Text>
             </VStack>
 
+            <Card variant="featured" padding={5} elevation="med">
+              <VStack gap={4}>
+                <HStack justify="between" align="center" wrap="wrap" gap={2}>
+                  <HStack gap={2} align="center">
+                    <Icon icon={ShieldCheck} size="sm" color="accent" />
+                    <Text type="label" weight="semibold" color="primary">
+                      Commitment ledger
+                    </Text>
+                  </HStack>
+                  <Badge variant="blue" label="Sample record" />
+                </HStack>
+
+                <Section variant="muted" padding={4}>
+                  <VStack gap={1.5}>
+                    <HStack justify="between" align="center" wrap="wrap" gap={2}>
+                      <Text type="supporting" color="secondary">
+                        Promise
+                      </Text>
+                      <Code color="primary">cmt-demo-1</Code>
+                    </HStack>
+                    <Heading level={3}>“CO-014 approved before billing”</Heading>
+                    <HStack gap={2} wrap="wrap" align="center">
+                      <Text type="supporting" color="secondary">
+                        Helios Owner
+                      </Text>
+                      <Text type="supporting" color="secondary">
+                        ·
+                      </Text>
+                      <Code color="secondary">prj-demo-1</Code>
+                      <Text type="supporting" color="secondary">
+                        ·
+                      </Text>
+                      <Text type="supporting" color="secondary" hasTabularNumbers>
+                        Due 2026-11-15
+                      </Text>
+                    </HStack>
+                  </VStack>
+                </Section>
+
+                <Grid columns={{minWidth: 135, max: 3}} gap={3}>
+                  <Card padding={3}>
+                    <VStack gap={1}>
+                      <Text type="supporting" color="secondary">
+                        Evidence attached
+                      </Text>
+                      <HStack gap={1.5} align="center">
+                        <Icon icon={FileCheck2} size="sm" color="success" />
+                        <Text type="label" weight="semibold" color="primary">
+                          1 SHA-256
+                        </Text>
+                      </HStack>
+                      <Code color="secondary">06c7f5fa…</Code>
+                    </VStack>
+                  </Card>
+
+                  <Card padding={3}>
+                    <VStack gap={1}>
+                      <Text type="supporting" color="secondary">
+                        Proof checkpoint
+                      </Text>
+                      <HStack gap={1.5} align="center">
+                        <Icon icon={ShieldCheck} size="sm" color="warning" />
+                        <Text type="label" weight="semibold" color="primary">
+                          Verified
+                        </Text>
+                      </HStack>
+                      <Code color="secondary">chk-demo-1</Code>
+                    </VStack>
+                  </Card>
+
+                  <Card padding={3}>
+                    <VStack gap={1}>
+                      <Text type="supporting" color="secondary">
+                        Auditor access
+                      </Text>
+                      <HStack gap={1.5} align="center">
+                        <Icon icon={UserCheck} size="sm" color="accent" />
+                        <Text type="label" weight="semibold" color="primary">
+                          Scoped
+                        </Text>
+                      </HStack>
+                      <Text type="supporting" color="secondary">
+                        Read-only · No seat
+                      </Text>
+                    </VStack>
+                  </Card>
+                </Grid>
+
+                <Divider />
+
+                <HStack justify="between" align="center" wrap="wrap" gap={2}>
+                  <HStack gap={2} align="center">
+                    <StatusDot variant="success" label="Pinned key confirmed" />
+                    <Text type="label" weight="semibold" color="primary">
+                      Pinned key: Confirmed
+                    </Text>
+                  </HStack>
+                  <Code color="secondary">ed25519 · 285f0076…9ed508</Code>
+                </HStack>
+
+                <HStack gap={2} wrap="wrap">
+                  <Badge variant="teal" label="Evidence attached" />
+                  <Badge variant="orange" label="Checkpoint sealed" />
+                  <Badge variant="blue" label="Offline verifiable" />
+                  <Badge variant="neutral" label="Sample key · Not a live customer" />
+                </HStack>
+              </VStack>
+            </Card>
+          </Grid>
+        </PageBand>
+
+        {/* 1. The problem */}
+        <PageBand id="problem" variant="band-surface">
+          <VStack gap={6}>
+            <Center axis="horizontal" width="100%">
+              <VStack gap={2} align="center" maxWidth={760}>
+                <Text type="label" color="accent" weight="semibold" justify="center">
+                  The gap
+                </Text>
+                <Heading level={2} justify="center">
+                  Activity is not evidence. A call log cannot survive a dispute.
+                </Heading>
+                <Text type="body" color="secondary" justify="center">
+                  When a client questions a scope change, challenges an invoice, or starts a
+                  procurement review, activity timelines leave teams reconstructing context from
+                  disconnected tools.
+                </Text>
+              </VStack>
+            </Center>
+
+            <Grid columns={{minWidth: 260, max: 3}} gap={5}>
+              {PROBLEM_CARDS.map((card) => (
+                <Card key={card.step} padding={5}>
+                  <VStack gap={3}>
+                    <HStack justify="between" align="center">
+                      <Icon icon={card.icon} size="md" color="accent" />
+                      <Code color="secondary">{card.step}</Code>
+                    </HStack>
+                    <Heading level={3}>{card.title}</Heading>
+                    <Text type="body" color="secondary">
+                      {card.body}
+                    </Text>
+                  </VStack>
+                </Card>
+              ))}
+            </Grid>
+          </VStack>
+        </PageBand>
+
+        {/* 2. DealX capabilities */}
+        <PageBand id="capabilities" variant="band-page">
+          <VStack gap={6}>
+            <Center axis="horizontal" width="100%">
+              <VStack gap={2} align="center" maxWidth={820}>
+                <Text type="label" color="accent" weight="semibold" justify="center">
+                  Built for the moment a client asks, “Show me where we agreed to that.”
+                </Text>
+                <Heading level={2} justify="center">
+                  Six primitives built around verifiable promises.
+                </Heading>
+              </VStack>
+            </Center>
+
+            <Grid columns={{minWidth: 280, max: 3}} gap={5}>
+              {CAPABILITY_CARDS.map((item) => (
+                <Card key={item.title} padding={5}>
+                  <VStack gap={3}>
+                    <HStack justify="between" align="center" gap={2}>
+                      <Icon
+                        icon={item.icon}
+                        size="md"
+                        color={item.tagVariant === 'orange' ? 'warning' : 'accent'}
+                      />
+                      <Badge variant={item.tagVariant} label={item.tag} />
+                    </HStack>
+                    <Heading level={3}>{item.title}</Heading>
+                    <Text type="body" color="secondary">
+                      {item.body}
+                    </Text>
+                  </VStack>
+                </Card>
+              ))}
+            </Grid>
+          </VStack>
+        </PageBand>
+
+        {/* 3. Product deep dive */}
+        <PageBand id="deep-dive" variant="band-surface">
+          <Grid columns={{minWidth: 320, max: 2}} gap={8} align="start">
             <Card padding={5} elevation="low">
               <VStack gap={3}>
                 <HStack justify="between" align="center" wrap="wrap" gap={2}>
                   <VStack gap={0.5}>
-                    <Text type="label">Sample commitment record</Text>
-                    <Text type="supporting">
-                      Illustration from public/demo-proof-bundle.json (not a live customer)
+                    <Text type="label" weight="semibold" color="primary">
+                      DealX commitment record
+                    </Text>
+                    <Text type="supporting" color="secondary">
+                      Published sample bundle · public/demo-proof-bundle.json
                     </Text>
                   </VStack>
-                  <Badge label="Sample" variant="neutral" />
+                  <Badge variant="blue" label="Sample record" />
                 </HStack>
+
                 <Divider />
-                <List density="compact" listStyle="none">
-                  {SAMPLE_RECORD_PARTS.map((item) => (
+
+                <List density="balanced" edge="flush" listStyle="none">
+                  {DEEP_DIVE_PARTS.map((item) => (
                     <ListItem
                       key={item.part}
                       itemKey={item.part}
-                      label={<Text type="label">{item.part}</Text>}
-                      description={<Text type="supporting">{item.detail}</Text>}
-                      startContent={<Icon icon={FileCheck2} size="sm" />}
+                      startContent={<Icon icon={FileCheck2} size="sm" color="accent" />}
+                      label={
+                        <HStack justify="between" align="center" wrap="wrap" gap={2}>
+                          <Text type="label" weight="semibold" color="primary">
+                            {item.part}
+                          </Text>
+                          <Code color="secondary">{item.code}</Code>
+                        </HStack>
+                      }
+                      description={
+                        <Text type="supporting" color="secondary">
+                          {item.detail}
+                        </Text>
+                      }
                     />
                   ))}
                 </List>
-                <Divider />
-                <Text type="supporting">
-                  The sample bundle uses a published demo key so anyone can inspect the verification
-                  loop. That sample key is not a customer trust anchor.
-                </Text>
               </VStack>
             </Card>
-          </Grid>
 
-          <Divider />
+            <VStack gap={5}>
+              <VStack gap={2} align="start">
+                <Text type="label" color="accent" weight="semibold">
+                  Product deep dive
+                </Text>
+                <Heading level={2}>One record, five parts, no file hunt.</Heading>
+                <Text type="body" color="secondary">
+                  The promise is the primary object. Deals, projects, invoices, and tickets link to
+                  it. Evidence is hashed. A checkpoint seals the chain.
+                </Text>
+              </VStack>
 
-          {/* 2. The gap */}
-          <VStack gap={4} id="gap">
-            <VStack gap={2}>
-              <Text type="label">The gap</Text>
-              <Heading level={2}>
-                Activity is not evidence. A call log cannot survive a dispute.
-              </Heading>
-              <Text type="body">
-                Salesforce, HubSpot, and Pipedrive store activity: calls logged, emails sent, and
-                deal stages moved. When a client questions a scope change, challenges an invoice, or
-                begins a procurement review, an activity feed cannot show when a promise changed or
-                which artifact backed it. CipherSuite produces a portable hash-chained record,
-                sealed by a signed checkpoint.
-              </Text>
-            </VStack>
-            <Grid columns={{ minWidth: 280, max: 2 }} gap={4}>
-              <Card padding={5}>
-                <VStack gap={2}>
-                  <Text type="label">Activity CRM</Text>
-                  <Heading level={3}>Stores what happened inside your feed</Heading>
-                  <Text type="body">
-                    CRM platforms record notes, calls, and pipeline updates inside the vendor
-                    workspace. When a disagreement arises months later, teams still hunt through
-                    email threads, shared drives, and chat exports to assemble context.
+              <Card variant="proof" padding={5}>
+                <VStack gap={3}>
+                  <HStack justify="between" align="center" wrap="wrap" gap={2}>
+                    <HStack gap={2} align="center">
+                      <StatusDot variant="success" label="Receipt verified offline" />
+                      <Text type="label" weight="semibold" color="primary">
+                        Cryptographic receipt verified offline
+                      </Text>
+                    </HStack>
+                    <Badge variant="teal" label="Verified" />
+                  </HStack>
+
+                  <Text type="body" color="secondary" hasTabularNumbers>
+                    1 commitment · 1 evidence item · 1 signed checkpoint
                   </Text>
-                </VStack>
-              </Card>
-              <Card padding={5}>
-                <VStack gap={2}>
-                  <Text type="label">Commitment CRM</Text>
-                  <Heading level={3}>Produces a portable verifiable record</Heading>
-                  <Text type="body">
-                    CipherSuite keeps accounts and deals connected while making the promise the
-                    primary record: linked to its evidence hashes in a hash-chained event record,
-                    sealed by a signed checkpoint that outside parties can inspect offline.
-                  </Text>
-                </VStack>
-              </Card>
-            </Grid>
-          </VStack>
 
-          <Divider />
+                  <Code color="secondary">
+                    Key fingerprint: 285f00763c7c2f76…6e9ed508 (sample key)
+                  </Code>
 
-          {/* 3. How it works: Promise -> Evidence -> Proof */}
-          <VStack gap={4} id="how-it-works">
-            <VStack gap={2}>
-              <Text type="label">How it works</Text>
-              <Heading level={2}>Promise → Evidence → Proof.</Heading>
-              <Text type="body">
-                Every promise becomes one hash-chained record, sealed by a signed checkpoint, with
-                five parts from agreement to external verification.
-              </Text>
-            </VStack>
-            <Grid columns={{ minWidth: 240, max: 3 }} gap={4}>
-              {PROMISE_STEPS.map((stage) => (
-                <Card key={stage.step} padding={5}>
-                  <VStack gap={2}>
-                    <Text type="label">{stage.step}</Text>
-                    <Heading level={3}>{stage.title}</Heading>
-                    <Text type="body">{stage.body}</Text>
-                  </VStack>
-                </Card>
-              ))}
-            </Grid>
-            <Section variant="muted" padding={5}>
-              <VStack gap={3}>
-                <Text type="label">Five parts in every promise record</Text>
-                <List density="compact" edge="flush" listStyle="decimal">
-                  {FIVE_PARTS.map((part) => (
-                    <ListItem
-                      key={part.label}
-                      itemKey={part.label}
-                      label={<Text type="label">{part.label}</Text>}
-                      description={<Text type="supporting">{part.detail}</Text>}
+                  <HStack gap={2} wrap="wrap">
+                    <Button
+                      label={
+                        sampleLoading ? 'Verifying sample proof…' : 'Verify sample proof here'
+                      }
+                      variant="secondary"
+                      size="sm"
+                      isDisabled={sampleLoading}
+                      icon={<Icon icon={ShieldCheck} size="sm" />}
+                      onClick={() => void handleVerifySampleHere()}
                     />
-                  ))}
-                </List>
-              </VStack>
-            </Section>
-          </VStack>
-
-          <Divider />
-
-          {/* 4. The six strong features */}
-          <VStack gap={4} id="features">
-            <VStack gap={2}>
-              <Text type="label">Capabilities</Text>
-              <Heading level={2}>
-                Built for the moment a client asks, "Show me where we agreed to that."
-              </Heading>
-            </VStack>
-            <Grid columns={{ minWidth: 260, max: 3 }} gap={4}>
-              {CORE_FEATURES.map((feature) => (
-                <Card key={feature.title} padding={5}>
-                  <VStack gap={2}>
-                    <Icon icon={feature.icon} size="md" />
-                    <Heading level={3}>{feature.title}</Heading>
-                    <Text type="body">{feature.body}</Text>
-                  </VStack>
-                </Card>
-              ))}
-            </Grid>
-            <Section variant="muted" padding={4}>
-              <Grid columns={{ minWidth: 260, max: 2 }} gap={4}>
-                <VStack gap={1}>
-                  <Text type="label">AI receipts</Text>
-                  <Text type="supporting">
-                    Signed policy snapshots and proof receipts for AI-assisted actions.
-                  </Text>
-                </VStack>
-                <VStack gap={1}>
-                  <Text type="label">Tenant isolation</Text>
-                  <Text type="supporting">
-                    Every record is scoped to the company.
-                  </Text>
-                </VStack>
-              </Grid>
-            </Section>
-          </VStack>
-
-          <Divider />
-
-          {/* 5. Dispute scenario */}
-          <VStack gap={4} id="dispute-scenario">
-            <VStack gap={2}>
-              <Text type="label">A dispute scenario</Text>
-              <Heading level={2}>When a client says the scope changed.</Heading>
-            </VStack>
-            <Grid columns={{ minWidth: 280, max: 2 }} gap={4}>
-              <Card padding={5}>
-                <VStack gap={2}>
-                  <Text type="label">Today</Text>
-                  <Text type="body">
-                    The client says the scope changed. The account manager searches email, Slack,
-                    the shared drive, and the invoice. Three days later, the team sends a folder of
-                    PDFs and a screenshot.
-                  </Text>
+                    <Button
+                      label="Open proof verifier"
+                      variant="primary"
+                      size="sm"
+                      href="/verify"
+                      icon={<Icon icon={Eye} size="sm" />}
+                    />
+                  </HStack>
                 </VStack>
               </Card>
-              <Card padding={5}>
-                <VStack gap={2}>
-                  <Text type="label">With CipherSuite</Text>
-                  <Text type="body">
-                    The promise, the approved change, the delivery evidence, and the invoice are one
-                    record. The client opens the proof link, verifies it offline, and the
-                    conversation moves to the work, not the file hunt.
-                  </Text>
-                </VStack>
-              </Card>
-            </Grid>
-          </VStack>
-
-          <Divider />
-
-          {/* 6. The five-minute proof */}
-          <Section id="five-minute-proof" variant="muted" padding={6}>
-            <VStack gap={4}>
-              <VStack gap={2}>
-                <Text type="label">The five-minute proof</Text>
-                <Heading level={2}>Load the sample bundle and verify it in the browser.</Heading>
-                <Text type="body">
-                  Two clicks to see the sample verification: click "See a verified promise" (or open
-                  /verify below) and run "Load and verify sample proof." You can also run that
-                  explicit sample check right here using browser WebCrypto.
-                </Text>
-                <Text type="supporting">
-                  The sample bundle includes its published demo signing key so first-time visitors
-                  can exercise the verifier immediately. For a real engagement, always confirm the
-                  tenant signing key fingerprint through an independent out-of-band channel.
-                </Text>
-              </VStack>
-              <HStack gap={3} wrap="wrap">
-                <Button
-                  label="See a verified promise"
-                  variant="primary"
-                  href="/verify"
-                  icon={<Icon icon={Eye} size="sm" />}
-                />
-                <Button
-                  label={
-                    sampleLoading
-                      ? 'Verifying sample proof…'
-                      : 'Load and verify sample proof here'
-                  }
-                  variant="secondary"
-                  isDisabled={sampleLoading}
-                  icon={<Icon icon={ShieldCheck} size="sm" />}
-                  onClick={() => void handleVerifySampleHere()}
-                />
-              </HStack>
 
               {sampleError && (
-                <Banner status="error" title="Sample proof load failed" description={sampleError} />
+                <Banner
+                  status="error"
+                  title="Sample proof load failed"
+                  description={sampleError}
+                />
               )}
 
               {sampleResult && sampleBundle && (
@@ -538,27 +787,11 @@ export function IndustrialLandingPage({
                       status={sampleResult.verified ? 'success' : 'error'}
                       title={
                         sampleResult.verified
-                          ? 'Sample proof verified in browser WebCrypto'
+                          ? 'Cryptographic receipt verified offline in WebCrypto'
                           : 'Sample verification failed'
                       }
-                      description={`Sample key fingerprint ${sampleBundle.signingKey.keyFingerprint} (published demo key — not a customer trust anchor). Checked ${sampleResult.summary.commitmentsChecked} commitment, ${sampleResult.summary.evidenceChecked} evidence item, ${sampleResult.summary.eventsChecked} hash-chained event, and ${sampleResult.summary.checkpointsChecked} signed checkpoint.`}
+                      description={`Pinned demo fingerprint ${sampleBundle.signingKey.keyFingerprint} (not a customer trust anchor). Checked ${sampleResult.summary.commitmentsChecked} commitment, ${sampleResult.summary.evidenceChecked} evidence item, ${sampleResult.summary.eventsChecked} hash-chained event, and ${sampleResult.summary.checkpointsChecked} signed checkpoint.`}
                     />
-                    <List density="compact" edge="flush" listStyle="none">
-                      {sampleBundle.commitments.map((c) => (
-                        <ListItem
-                          key={c.id}
-                          itemKey={c.id}
-                          label={<Text type="label">{c.title}</Text>}
-                          description={
-                            <Text type="supporting">
-                              {c.promised_by_name} → {c.promised_to_name} · Due {c.due_date} ·
-                              Status: {c.status} · Latest hash {c.latest_event_hash.slice(0, 16)}…
-                            </Text>
-                          }
-                          startContent={<Icon icon={CheckCircle2} size="sm" />}
-                        />
-                      ))}
-                    </List>
                     <CodeBlock
                       title="Verify the same sample bundle from Node.js"
                       language="bash"
@@ -571,106 +804,301 @@ export function IndustrialLandingPage({
                 </Card>
               )}
             </VStack>
-          </Section>
+          </Grid>
+        </PageBand>
 
-          {/* 7. Security & trust model + Extensibility */}
-          <VStack gap={6} id="security">
-            <Section variant="section" padding={6} dividers={['top', 'bottom']}>
-              <VStack gap={4}>
-                <VStack gap={2}>
-                  <Text type="label">Security and trust model</Text>
-                  <Heading level={2}>
-                    Verify the record without trusting CipherSuite's database.
-                  </Heading>
-                  <Text type="body">
-                    Verification confirms that an exported bundle is internally consistent, matches
-                    every hash-chained event record and Merkle inclusion path, and carries a valid
-                    Ed25519 checkpoint signature from the pinned tenant key.
-                  </Text>
-                </VStack>
-                <Grid columns={{ minWidth: 220, max: 4 }} gap={4}>
-                  <VStack gap={1}>
-                    <Icon icon={GitCommitHorizontal} size="sm" />
-                    <Text type="label">Hash-chained event record</Text>
-                    <Text type="supporting">
-                      Each commitment and evidence transition appends a SHA-256 hash-chained event
-                      record linking canonical payloads and state hashes.
-                    </Text>
-                  </VStack>
-                  <VStack gap={1}>
-                    <Icon icon={ShieldCheck} size="sm" />
-                    <Text type="label">Pinned key verification</Text>
-                    <Text type="supporting">
-                      Both browser and CLI verifiers require a customer-supplied key fingerprint or
-                      PEM out of band. Unpinned or mismatched bundles fail closed.
-                    </Text>
-                  </VStack>
-                  <VStack gap={1}>
-                    <Icon icon={Lock} size="sm" />
-                    <Text type="label">Customer-held encryption</Text>
-                    <Text type="supporting">
-                      Optional BYOK encrypts selected promise and evidence fields in the browser.
-                      The server stores public metadata and wrapped data keys, never private keys.
-                    </Text>
-                  </VStack>
-                  <VStack gap={1}>
-                    <Icon icon={ShieldAlert} size="sm" />
-                    <Text type="label">Explicit boundaries</Text>
-                    <Text type="supporting">
-                      A verified bundle proves integrity since the signed checkpoint. It does not by
-                      itself prove a claim was fair, and it is not legal advice.
-                    </Text>
-                  </VStack>
-                </Grid>
-                <HStack gap={3} wrap="wrap">
-                  <Button label="Open offline verifier" variant="secondary" href="/verify" />
-                  <Button label="Read the security page" variant="secondary" href="/security" />
-                  <Button label="See subprocessors" variant="ghost" href="/subprocessors" />
-                </HStack>
+        {/* 4. How it works */}
+        <PageBand id="how-it-works" variant="band-page">
+          <VStack gap={6}>
+            <Center axis="horizontal" width="100%">
+              <VStack gap={2} align="center" maxWidth={760}>
+                <Text type="label" color="accent" weight="semibold" justify="center">
+                  Promise → Evidence → Proof
+                </Text>
+                <Heading level={2} justify="center">
+                  Three stages from agreement to verifiable bundle.
+                </Heading>
               </VStack>
-            </Section>
+            </Center>
 
-            <VStack gap={3} id="industries">
-              <VStack gap={1}>
-                <Text type="label">Extensibility</Text>
-                <Heading level={3}>Industry packs</Heading>
-                <Text type="supporting">
-                  CipherSuite starts as a Commitment CRM for B2B service firms. Additional industry
-                  packs use the same commitment and proof ledger.
+            <Grid columns={{minWidth: 260, max: 3}} gap={5}>
+              {HOW_IT_WORKS_STAGES.map((stage) => (
+                <Card key={stage.number} padding={5}>
+                  <VStack gap={3}>
+                    <HStack justify="between" align="center">
+                      <Badge variant={stage.badgeVariant} label={stage.number} />
+                      <Icon
+                        icon={stage.icon}
+                        size="md"
+                        color={stage.badgeVariant === 'orange' ? 'warning' : 'accent'}
+                      />
+                    </HStack>
+                    <Heading level={3}>{stage.title}</Heading>
+                    <Text type="body" color="secondary">
+                      {stage.body}
+                    </Text>
+                  </VStack>
+                </Card>
+              ))}
+            </Grid>
+          </VStack>
+        </PageBand>
+
+        {/* 5. Security and trust */}
+        <PageBand id="security" variant="band-pale">
+          <VStack gap={6}>
+            <VStack gap={2} align="start" maxWidth={780}>
+              <Text type="label" color="accent" weight="semibold">
+                Security and trust
+              </Text>
+              <Heading level={2}>
+                Verify the record without trusting our database.
+              </Heading>
+              <Text type="body" color="secondary">
+                Verification checks canonical JSON payloads, SHA-256 hash-chained events, Merkle
+                inclusion paths, and Ed25519 checkpoint signatures against an out-of-band pinned key.
+              </Text>
+            </VStack>
+
+            <Grid columns={{minWidth: 230, max: 4}} gap={4}>
+              {TRUST_CONTROLS.map((item) => (
+                <Card key={item.title} padding={5}>
+                  <VStack gap={3}>
+                    <Icon
+                      icon={item.icon}
+                      size="md"
+                      color={item.title === 'Ed25519 checkpoints' ? 'warning' : 'accent'}
+                    />
+                    <Heading level={3}>{item.title}</Heading>
+                    <Text type="body" color="secondary">
+                      {item.body}
+                    </Text>
+                  </VStack>
+                </Card>
+              ))}
+            </Grid>
+
+            <HStack gap={3} wrap="wrap">
+              <Button
+                label="Open the proof verifier"
+                variant="primary"
+                href="/verify"
+                icon={<Icon icon={ShieldCheck} size="sm" />}
+              />
+              <Button
+                label="Read the security page"
+                variant="secondary"
+                href="/security"
+                icon={<Icon icon={Lock} size="sm" />}
+              />
+            </HStack>
+          </VStack>
+        </PageBand>
+
+        {/* 6. Comparison table */}
+        <PageBand id="comparison" variant="band-surface">
+          <VStack gap={6}>
+            <Center axis="horizontal" width="100%">
+              <VStack gap={2} align="center" maxWidth={760}>
+                <Text type="label" color="accent" weight="semibold" justify="center">
+                  Comparison
+                </Text>
+                <Heading level={2} justify="center">
+                  Standard activity CRM vs. DealX
+                </Heading>
+                <Text type="body" color="secondary" justify="center">
+                  Activity CRMs track sales touchpoints. DealX keeps deals linked while making the
+                  commitment, its evidence, and its offline proof portable.
                 </Text>
               </VStack>
-              <List density="balanced" listStyle="none">
-                {INDUSTRY_PACKS.map((pack) => (
-                  <ListItem
-                    key={pack.id}
-                    itemKey={pack.id}
-                    label={<Text type="label">{pack.name}</Text>}
-                    description={
-                      <VStack gap={0.5}>
-                        <Text type="supporting">{pack.workflow}</Text>
-                        <Text type="label">{pack.status}</Text>
-                      </VStack>
-                    }
-                    startContent={<Icon icon={FileCheck2} size="sm" />}
-                  />
-                ))}
-              </List>
-            </VStack>
-          </VStack>
+            </Center>
 
-          {/* 8. Design-partner CTA */}
-          <Card padding={6}>
-            <VStack gap={3}>
-              <Text type="label">Design-partner pilot</Text>
-              <Heading level={2}>Start with one team and one client account for 30 days.</Heading>
-              <Text type="body">
-                We set up the commitment record, attach the evidence, and walk your client or
-                auditor through a real proof. No migration of finance, HR, or inventory required to
-                start.
+            {isTabletOrDesktop ? (
+              <Card padding={0} elevation="low">
+                <Table
+                  data={COMPARISON_ROWS}
+                  columns={COMPARISON_COLUMNS}
+                  idKey="id"
+                  density="spacious"
+                  dividers="rows"
+                  isStriped
+                />
+              </Card>
+            ) : (
+              <VStack gap={3}>
+                {COMPARISON_ROWS.map((row) => (
+                  <Card key={row.id} padding={4}>
+                    <VStack gap={3}>
+                      <Heading level={3}>{row.capability}</Heading>
+                      <VStack gap={1}>
+                        <Text type="supporting" color="secondary" weight="semibold">
+                          Standard activity CRM
+                        </Text>
+                        <Text type="body" color="secondary">
+                          {row.activityCrm}
+                        </Text>
+                      </VStack>
+                      <Divider />
+                      <VStack gap={1}>
+                        <Text type="supporting" color="accent" weight="semibold">
+                          DealX
+                        </Text>
+                        <HStack gap={2} align="start">
+                          <Icon icon={CheckCircle2} size="sm" color="success" />
+                          <Text type="body" color="primary" weight="medium">
+                            {row.dealX}
+                          </Text>
+                        </HStack>
+                      </VStack>
+                    </VStack>
+                  </Card>
+                ))}
+              </VStack>
+            )}
+          </VStack>
+        </PageBand>
+
+        {/* 7. Product family */}
+        <PageBand id="product-family" variant="band-page">
+          <VStack gap={6}>
+            <Center axis="horizontal" width="100%">
+              <VStack gap={2} align="center" maxWidth={760}>
+                <Text type="label" color="accent" weight="semibold" justify="center">
+                  The Cipher Suite Solutions family
+                </Text>
+                <Heading level={2} justify="center">
+                  More than one product for serious businesses.
+                </Heading>
+              </VStack>
+            </Center>
+
+            <Grid columns={{minWidth: 300, max: 2}} gap={6}>
+              <Card variant="featured" padding={6} elevation="med">
+                <VStack gap={4} height="100%" justify="between">
+                  <VStack gap={3}>
+                    <HStack justify="between" align="center" gap={2}>
+                      <Text type="label" color="accent" weight="semibold">
+                        Current product
+                      </Text>
+                      <Badge variant="teal" label="Active" />
+                    </HStack>
+                    <Heading level={3}>DealX</Heading>
+                    <Text type="body" color="secondary">
+                      Commitment CRM with verifiable promises and an external proof portal.
+                    </Text>
+                  </VStack>
+
+                  <HStack justify="between" align="center" wrap="wrap" gap={3}>
+                    <Code color="secondary">dealx.ciphersuite.software</Code>
+                    <Button
+                      label="Explore DealX"
+                      variant="primary"
+                      href="#deep-dive"
+                      icon={<Icon icon={ArrowRight} size="sm" />}
+                    />
+                  </HStack>
+                </VStack>
+              </Card>
+
+              <Card padding={6} elevation="low">
+                <VStack gap={4} height="100%" justify="between">
+                  <VStack gap={3}>
+                    <HStack justify="between" align="center" gap={2}>
+                      <Text type="label" color="secondary" weight="semibold">
+                        Sister product
+                      </Text>
+                      <Badge variant="blue" label="Available" />
+                    </HStack>
+                    <Heading level={3}>Tallyx</Heading>
+                    <Text type="body" color="secondary">
+                      Cloud accounting, GST, inventory, payroll, and modular business operations for
+                      Indian SMBs and Chartered Accountants.
+                    </Text>
+                  </VStack>
+
+                  <HStack justify="between" align="center" wrap="wrap" gap={3}>
+                    <Code color="secondary">tallyx.ciphersuite.software</Code>
+                    <Button
+                      label="Visit Tallyx"
+                      variant="secondary"
+                      href="https://tallyx.ciphersuite.software"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      endContent={<Icon icon={ExternalLink} size="sm" />}
+                    />
+                  </HStack>
+                </VStack>
+              </Card>
+            </Grid>
+
+            <Center axis="horizontal" width="100%">
+              <Text type="supporting" color="secondary" justify="center">
+                Both products are built by Cipher Suite Solutions.
               </Text>
-              <HStack gap={3} wrap="wrap">
+            </Center>
+          </VStack>
+        </PageBand>
+
+        {/* 8. FAQ */}
+        <PageBand id="faq" variant="band-surface">
+          <VStack gap={6}>
+            <Center axis="horizontal" width="100%">
+              <VStack gap={2} align="center" maxWidth={720}>
+                <Text type="label" color="accent" weight="semibold" justify="center">
+                  FAQ
+                </Text>
+                <Heading level={2} justify="center">
+                  Frequently asked questions
+                </Heading>
+              </VStack>
+            </Center>
+
+            <Center axis="horizontal" width="100%">
+              <VStack width="100%" maxWidth={860}>
+                <Card padding={4} elevation="low">
+                  <CollapsibleGroup
+                    type="single"
+                    hasDividers
+                    defaultValue="faq-1"
+                    density="spacious"
+                  >
+                    {FAQ_ITEMS.map((item) => (
+                      <Collapsible
+                        key={item.id}
+                        value={item.id}
+                        trigger={
+                          <Text type="large" weight="semibold" color="primary">
+                            {item.question}
+                          </Text>
+                        }
+                      >
+                        <Text type="body" color="secondary">
+                          {item.answer}
+                        </Text>
+                      </Collapsible>
+                    ))}
+                  </CollapsibleGroup>
+                </Card>
+              </VStack>
+            </Center>
+          </VStack>
+        </PageBand>
+
+        {/* 9. Final CTA */}
+        <PageBand id="pilot" variant="band-page">
+          <Card variant="featured" padding={8} elevation="med">
+            <VStack gap={4} align="center">
+              <Badge variant="blue" label="Private design-partner beta" />
+              <Heading level={2} justify="center">
+                Start with one team, one client account, and one promise.
+              </Heading>
+              <Text type="large" color="secondary" weight="normal" justify="center">
+                We set up the commitment record, attach the evidence, and walk your client or
+                auditor through a real proof.
+              </Text>
+              <HStack gap={3} wrap="wrap" justify="center">
                 <Button
-                  label="Request a design-partner place"
+                  label="Request a DealX pilot"
                   variant="primary"
                   size="lg"
                   onClick={requestAccess}
@@ -688,33 +1116,102 @@ export function IndustrialLandingPage({
                   isDisabled={demoLoading}
                   onClick={onLaunchDemo}
                 />
-                {!isAuthenticated && (
-                  <Button label="Sign in" variant="ghost" size="lg" onClick={onEnterLogin} />
-                )}
               </HStack>
             </VStack>
           </Card>
+        </PageBand>
 
-          <Divider />
-          <HStack justify="between" align="center" wrap="wrap" gap={4}>
-            <VStack gap={0.5}>
-              <Text type="label">CipherSuite</Text>
-              <Text type="supporting">
-                Commitment CRM · Every promise is a hash-chained record, sealed by a signed
-                checkpoint.
-              </Text>
+        {/* Footer */}
+        <PageBand id="footer" variant="band-footer" dividers={['top']}>
+          <VStack as="footer" gap={6}>
+            <VStack as="nav" aria-label="Footer Navigation" gap={0}>
+              <Grid columns={{minWidth: 160, max: 5}} gap={6}>
+                <VStack gap={3} align="start">
+                  <DealXLogo variant="footer" />
+                  <Text type="label" weight="semibold" color="primary">
+                    A Cipher Suite Solutions Product
+                  </Text>
+                  <Text type="supporting" color="secondary">
+                    Private design-partner beta
+                  </Text>
+                </VStack>
+
+                <VStack gap={2} align="start">
+                  <Text type="label" weight="semibold" color="primary">
+                    DealX
+                  </Text>
+                  <Link href="#capabilities" color="secondary">
+                    Platform
+                  </Link>
+                  <Link href="/verify" color="secondary">
+                    Proof verifier
+                  </Link>
+                  <Link href="/security" color="secondary">
+                    Security
+                  </Link>
+                  <Link onClick={requestAccess} color="secondary">
+                    Request a pilot
+                  </Link>
+                </VStack>
+
+                <VStack gap={2} align="start">
+                  <Text type="label" weight="semibold" color="primary">
+                    Product family
+                  </Text>
+                  <Link href="https://tallyx.ciphersuite.software" isExternalLink color="secondary">
+                    Tallyx
+                  </Link>
+                  <Link href="#product-family" color="secondary">
+                    Cipher Suite Solutions
+                  </Link>
+                </VStack>
+
+                <VStack gap={2} align="start">
+                  <Text type="label" weight="semibold" color="primary">
+                    Company
+                  </Text>
+                  <Link onClick={requestAccess} color="secondary">
+                    Contact
+                  </Link>
+                  <Link href="/privacy" color="secondary">
+                    Privacy
+                  </Link>
+                  <Link href="/terms" color="secondary">
+                    Terms
+                  </Link>
+                  <Link href="/dpa" color="secondary">
+                    DPA
+                  </Link>
+                  <Link href="/subprocessors" color="secondary">
+                    Subprocessors
+                  </Link>
+                </VStack>
+
+                <VStack gap={2} align="start">
+                  <Text type="label" weight="semibold" color="primary">
+                    Status
+                  </Text>
+                  <Link href="/healthz" color="secondary">
+                    System status
+                  </Link>
+                  <Link href="/.well-known/security.txt" color="secondary">
+                    Security disclosure
+                  </Link>
+                </VStack>
+              </Grid>
             </VStack>
-            <HStack gap={4} wrap="wrap">
-              <Button label="Verify proof" variant="ghost" href="/verify" />
-              <Button label="Security" variant="ghost" href="/security" />
-              <Button label="Subprocessors" variant="ghost" href="/subprocessors" />
-              <Button label="Terms" variant="ghost" href="/terms" />
-              <Button label="Privacy" variant="ghost" href="/privacy" />
-              <Button label="DPA" variant="ghost" href="/dpa" />
+
+            <Divider />
+
+            <HStack justify="between" align="center" wrap="wrap" gap={3}>
+              <Text type="supporting" color="secondary">
+                DealX — A Cipher Suite Solutions Product
+              </Text>
+              <Code color="secondary">dealx.ciphersuite.software</Code>
             </HStack>
-          </HStack>
-        </VStack>
-      </Layout>
+          </VStack>
+        </PageBand>
+      </VStack>
     </AppShell>
   );
 }

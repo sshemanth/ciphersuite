@@ -145,9 +145,9 @@ export function AuditorPortalView() {
             </Heading>
             <Text type="supporting">
               Scoped, read-only, time-bound access to the granted company, account, commitment, or
-              date window. Confirm the company's out-of-band key fingerprint below to verify this
-              hash-chained event record, sealed by a signed Ed25519 checkpoint, locally in your
-              browser.
+              date window. The issuing company can revoke this portal grant at any time. Confirm the
+              out-of-band key fingerprint below to verify this hash-chained event record, sealed by a
+              signed Ed25519 checkpoint, locally in your browser.
             </Text>
           </VStack>
 

@@ -180,9 +180,10 @@ export function SecurityCentre() {
             <Text type="label">Security and trust · Updated {SECURITY_REVIEW_DATE}</Text>
             <Heading level={1}>Security designed as a proof system.</Heading>
             <Text type="body">
-              Every layer has a job: keep customer content in the browser, keep decryption tied to
-              customer-held keys, and make every commitment independently verifiable. This page
-              shows the architecture, the cryptography, and the controls that enforce it.
+              Every layer has a job: encrypt selected promise and evidence fields in the browser
+              when customer-held keys are enabled, isolate every record to its company, and make
+              commitments independently verifiable. This page shows the architecture, cryptography,
+              and controls that enforce it.
             </Text>
             <HStack gap={2} wrap="wrap">
               {CRYPTO_STACK.map((item) => (
@@ -210,9 +211,9 @@ export function SecurityCentre() {
               <Text type="label">Trust boundary</Text>
               <Heading level={2}>Where plaintext lives, and where it stops.</Heading>
               <Text type="body">
-                The browser is the only place where customer content is decrypted. The server
-                stores ciphertext, key envelopes, and the minimum metadata needed to route and
-                operate the record.
+                When customer-held keys (BYOK) are enabled, selected promise and evidence fields are
+                encrypted and decrypted only in the customer browser. Operational CRM tables remain
+                company-scoped on the server alongside ciphertext envelopes and wrapped data keys.
               </Text>
             </VStack>
             <FlowStrip
@@ -223,19 +224,19 @@ export function SecurityCentre() {
                 icon={Monitor}
                 label="01 · Customer"
                 title="Browser"
-                body="Content is written, encrypted, and decrypted here. The tenant key and private key stay in the customer key store."
+                body="When BYOK is active, selected promise and evidence fields are encrypted and decrypted here. Private keys stay in the customer browser."
               />
               <FlowNode
                 icon={Lock}
                 label="02 · Transport"
                 title="TLS 1.2+"
-                body="The browser sends ciphertext envelopes over TLS. Cloudflare terminates the edge and enforces HSTS."
+                body="The browser sends TLS-protected payloads and ciphertext envelopes. Cloudflare terminates the edge and enforces HSTS."
               />
               <FlowNode
                 icon={Server}
                 label="03 · Service"
                 title="CipherSuite"
-                body="The server stores ciphertext, nonces, versions, wrapped keys, tenant IDs, timestamps, and access metadata."
+                body="The server stores BYOK ciphertext envelopes, wrapped data keys, nonces, tenant IDs, timestamps, and operational CRM records."
               />
               <FlowNode
                 icon={ScanLine}
@@ -379,7 +380,7 @@ aad = company_id + ":" + record_id + ":" + field + ":" + version`}
                 icon={ScanLine}
                 label="03 · Decrypt"
                 title="Browser"
-                body="The portal serves ciphertext. Decryption happens inside the auditor browser."
+                body="When fields are BYOK-encrypted, the portal serves ciphertext envelopes and decryption happens inside the recipient browser."
               />
               <FlowNode
                 icon={CheckCircle2}
