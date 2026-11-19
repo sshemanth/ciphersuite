@@ -190,7 +190,7 @@ test('public security disclosure metadata is readable as text without authentica
     assert.match(response.headers.get('content-type') || '', /^text\/plain/);
     const body = await response.text();
     assert.match(body,/Contact: mailto:contact@ciphersuite\.software/);
-    assert.match(body,/Policy: https:\/\/ciphersuite\.software\/security/);
+    assert.match(body,/Policy: https:\/\/dealx\.ciphersuite\.software\/security/);
     assert.ok(new Date(body.match(/Expires: (.+)/)![1]).getTime()>new Date('2026-11-15').getTime());
   } finally { f.close(); }
 });

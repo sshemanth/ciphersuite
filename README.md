@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://ciphersuite.software"><img src="https://img.shields.io/badge/Live-ciphersuite.software-B45309?style=flat-square&logo=googlechrome&logoColor=white" alt="Live site" /></a>
+  <a href="https://dealx.ciphersuite.software"><img src="https://img.shields.io/badge/Live-ciphersuite.software-B45309?style=flat-square&logo=googlechrome&logoColor=white" alt="Live site" /></a>
   <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 22.13+" />
   <img src="https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19" />
