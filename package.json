@@ -47,13 +47,13 @@
     "tsx": "^4.21.0"
   },
   "devDependencies": {
-    "@astryxdesign/cli": "^0.7.16",
+    "@astryxdesign/cli": "^0.7.17",
     "@tailwindcss/vite": "^4.3.5",
     "@types/compression": "^1.8.1",
     "@types/express": "^4.17.21",
-    "@types/node": "^22.14.0",
+    "@types/node": "^26.6.11",
     "@types/qrcode": "^1.5.6",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "esbuild": "0.28.2",
